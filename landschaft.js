@@ -28,7 +28,6 @@ function lsBerge() {
   [...tage].sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([n, l]) => out.push({ n, hoch: Math.min(1.2, 0.75 + l.length * 0.12), klein: true, name: l.length === 1 ? l[0].subject || 'Aufgabe' : `${l.length} Aufgaben`, auf: () => showView('homework') }));
   return lsSetzen(out);
 }
-const lsBeispiel = () => lsSetzen([{ n: 1, hoch: 0.95, klein: true, name: '2 Aufgaben' }, { n: 2, hoch: 2.7, name: 'Mathe' }, { n: 4, hoch: 2.1, name: 'Englisch' }, { n: 5, hoch: 1, klein: true, name: 'Bio' }, { n: 7, hoch: 2.8, name: 'Physik' }, { n: 9, hoch: 2.3, name: 'Deutsch' }]);
 
 /* ---------- Gelände ---------- */
 const lsZufall = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -244,14 +243,8 @@ function lsKopf(t, aufgaben) {
   return kopf;
 }
 
-/* ---------- Ohne Premium: Flug über eine Beispielwoche ---------- */
-function lsVorschau() {
-  const box = el('div', { class: 'ls-feld' });
-  const tag = el('b', { class: 'ls-tag' }, 'Heute'), dlg = el('dialog', { class: 'ls', 'aria-labelledby': 'ls-titel' });
-  dlg.append(box, el('button', { type: 'button', class: 'nc-icon ls-zu', 'aria-label': 'Schließen', onclick: () => dlg.close() }, uiIcon('x')),
-    el('div', { class: 'ls-oben', 'aria-hidden': 'true' }, tag, el('span', {}, 'Beispiel')),
-    el('div', { class: 'ls-unten' }, el('div', {}, el('p', { class: 'pm-bald' }, uiIcon('crown'), 'Premium kommt bald'), el('h2', { id: 'ls-titel' }, 'Dein Tag als Landschaft'), el('p', {}, 'Jeder Test ist ein Berg. Je näher der Termin, desto größer.')), pmBescheid()));
-  document.body.append(dlg); dlg.showModal();
-  const b = lsBuehne(box, lsBeispiel(), { flug: true, weit: (n) => { tag.textContent = n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `In ${n} Tagen`; } });
-  box.addEventListener('click', () => b.puls()); dlg.addEventListener('close', () => { b.ende(); dlg.remove(); });
-}
+/* ---------- An- und ausschalten: Zeile in den Einstellungen, nur mit Premium ---------- */
+$('#berge-toggle').addEventListener('change', (e) => { if (e.target.checked) state.settings.heuteBild = 'land'; else delete state.settings.heuteBild; save(); applyTheme(); });
+{ const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') { $('#berge-zeile').hidden = !(MIT_PREMIUM && hatPremium()); $('#berge-toggle').checked = lsAn(); } return r; }; }
+// Früher gab es mehr Ansichten zur Auswahl. Der alte Wert wird nicht mehr gebraucht
+if (state.settings.heuteBild !== 'land') delete state.settings.heuteBild;

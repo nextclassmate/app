@@ -109,7 +109,7 @@ function pmBescheid() {
 // Schaltet Premium an oder aus und zeichnet die offene Seite neu
 function premiumSetzen(summe) {
   if (summe) state.settings.premiumCode = summe; else delete state.settings.premiumCode;
-  save(); $$('dialog.pm[open], dialog.ls[open]').forEach((d) => d.close());
+  save(); $$('dialog.pm[open]').forEach((d) => d.close());
   premiumZeichen(); applyTheme(); showView(currentView);
   toast(summe ? 'Premium ist an. Viel Spaß beim Ausprobieren!' : 'Premium ist wieder aus.');
 }
