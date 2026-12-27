@@ -95,10 +95,10 @@ function tbZahl(d) {
 // Auf Navy wäre der normale Pullover nicht zu sehen, deshalb ist er hier heller. Eine selbst gewählte Farbe bleibt.
 const tbPulli = () => { const p = nicoPulli(); return p.id === 'p-blau' ? { ...p, f: 'brightness(1.25) saturate(1.05)' } : p; };
 function tbNico(d) {
-  const pose = d.art === 'pause' ? 'fokus' : d.an >= 0 ? 'zeigt' : d.art === 'aus' ? 'jubelt' : 'schlaeft';
+  const szene = { gleich: 'morgens', stunde: 'unterricht', aus: 'schulaus', ferien: 'ferien', pause: '' }[d.art] ?? 'wochenende';
   // Die Liste rückt weiter, damit die laufende Stunde immer auf Höhe der Hand steht
   const liste = d.an >= 0 && el('ol', { class: 'tb-tafel', style: `--an:${d.an}`, 'aria-hidden': 'true' }, d.tag.map((x, i) => el('li', { class: i === d.an ? 'an' : x.war ? 'war' : '', style: `--n:${i}` }, el('time', {}, fmtMinutes(x.a)), el('span', {}, x.n))));
-  return ['b', tbKopf({ ...d, z3: '' }), el('div', { class: `tb-buehne ${liste ? '' : 'allein'}` }, nicoBild(pose, { cls: 'tb-nico', gross: true, pulli: tbPulli() }), liste)];
+  return ['b', tbKopf({ ...d, z3: '' }), el('div', { class: `tb-buehne ${liste ? '' : 'allein'} ${szene ? `ns-${szene}` : ''}` }, szene === 'schulaus' && nicoKonfetti(), szene ? nicoSzene(szene) : nicoBild('fokus', { cls: 'tb-nico', gross: true, pulli: tbPulli() }), liste)];
 }
 
 const TB_BAU = { bild: tbBild, regal: tbRegal, haus: tbHaus, zahl: tbZahl, nico: tbNico };
