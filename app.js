@@ -4478,6 +4478,7 @@ const REF_REWARD = 100, REF_WELCOME = 50;
 })();
 async function claimReferral() {
   const ref = localStorage.getItem(REF_KEY);
+  if (ref && !MIT_LOHN) { localStorage.removeItem(REF_KEY); return; } // ohne Belohnungen kein Zweck: nichts an den Server
   if (!ref || !isAccount()) return;
   try {
     const ok = await ClassStore.rpc('claim_referral', { ref });
@@ -4831,3 +4832,10 @@ $('#na-yes').addEventListener('click', async () => {
 $('#dlg-notify-ask').addEventListener('cancel', () => naLater(3));
 setTimeout(maybeAskNotify, 15000);
 
+
+// Die Klasse ist ausgeblendet. Wer früher in einer Klasse war, erfährt einmal, dass die alten Daten am 27.01.2027 gelöscht werden
+// (supabase/klasse-loeschen.sql). Kommt die Klasse zurück, vorher den Löschauftrag dort entfernen.
+if (!MIT_KLASSE && state.klasse?.cls && !localStorage.getItem('schulplaner.klasseLoeschHinweis') && Date.now() < Date.parse('2027-01-27')) {
+  localStorage.setItem('schulplaner.klasseLoeschHinweis', '1');
+  setTimeout(() => toast('Die Klassen-Funktion gibt es nicht mehr. Alte Beiträge und Ranglisten löschen wir am 27. Januar 2027 vom Server.'), 4000);
+}
