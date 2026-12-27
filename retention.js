@@ -70,7 +70,7 @@ function ncOnboarding() {
   if (!sheet || !form || document.getElementById('nc-onb')) return;
   const tryBtn = el('button', { class: 'login-btn primary nc-try', type: 'button', onclick: () => { ncTrack('login', 'try_first'); document.getElementById('login-local')?.click(); } }, 'Ohne Anmeldung loslegen');
   sheet.insertBefore(el('div', { id: 'nc-onb', class: 'nc-onb' },
-    el('p', { class: 'nc-claim' }, 'Lernzettel zu 20 Fächern, Aufgaben mit Lösungsweg und dein Stundenplan. Kostenlos und ohne Werbung.'),
+    el('p', { class: 'nc-claim' }, 'Lernzettel zu 27 Fächern, Aufgaben mit Lösungsweg und dein Stundenplan. Kostenlos und ohne Werbung.'),
     tryBtn, el('p', { class: 'nc-or' }, 'Oder mit Konto, dann ist alles auf jedem Gerät da:')), form);
   ncTrack('onboard', 'slide_1');
 }
@@ -209,6 +209,7 @@ if (localStorage.getItem('schulplaner.firstOpen')) {
   const b = document.getElementById('nc-boot'); if (!b) return;
   // Sobald alles bereit ist, geht es los. Nur ein kurzes Aufblitzen wird vermieden
   const wait = Math.max(0, 450 - (Date.now() - (window.ncBootT0 || Date.now())));
-  setTimeout(() => { clearInterval(window.ncBootTips); b.classList.add('done'); setTimeout(() => b.remove(), 300); }, wait);
+  // Die Flächen gleiten auseinander. Die App darunter lässt sich dabei schon bedienen
+  setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 650); }, wait);
 })();
 if (!document.getElementById('login')?.hidden) ncOnboarding();

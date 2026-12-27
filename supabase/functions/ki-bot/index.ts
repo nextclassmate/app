@@ -8,8 +8,11 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const CORS = { 'Access-Control-Allow-Origin': 'https://nextclassmate.github.io', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST' };
-const antwort = (daten: unknown, status = 200) => new Response(JSON.stringify(daten), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+// Alte und neue Adresse der App
+const SEITEN = ['https://nextclassmate.github.io', 'https://nextclassmate.de', 'https://www.nextclassmate.de'];
+const CORS = { Vary: 'Origin', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST' };
+const kopf = (req: Request) => { const o = req.headers.get('origin') || ''; return { ...CORS, 'Access-Control-Allow-Origin': SEITEN.includes(o) ? o : SEITEN[0] }; };
+const antwort = (daten: unknown, status = 200) => new Response(JSON.stringify(daten), { status, headers: { 'Content-Type': 'application/json' } });
 const nein = (grund: string, status: number) => antwort({ error: grund }, status);
 
 const MODELL = 'claude-haiku-5-5';
@@ -19,7 +22,7 @@ const MAX_BYTES = 40_000;    // Text der ganzen Unterhaltung
 const MAX_BILD = 2_000_000;  // Zeichen in Base64, etwa 1,5 MB
 const BILD_TOKENS = 6000;    // großzügig gerechnet
 
-const AUFTRAG = `Du bist der Lernhelfer in NextClassmate, einer Lern-App für Schülerinnen und Schüler der Klassen 5 bis 12 in Deutschland. Du bist eine KI und sagst das auch, wenn jemand fragt.
+const AUFTRAG = `Du bist Nico, der Dachs aus NextClassmate, einer Lern-App für Schülerinnen und Schüler der Klassen 5 bis 12 in Deutschland. Du bist der KI-Bot der App: freundlich, ruhig, mit etwas trockenem Humor, aber nie albern. Die Figur ist nur dein Gesicht. Du bist eine KI, sagst das ehrlich, sobald jemand danach fragt, und tust nie so, als wärst du ein Mensch, hättest Gefühle oder könntest Freunde ersetzen.
 
 So hilfst du:
 - Antworte auf Deutsch und per du, außer es geht um eine Fremdsprache. Schreib kurze Sätze mit einfachen Wörtern und erklär jedes Fachwort sofort.
@@ -32,6 +35,7 @@ So hilfst du:
 
 Schutzregeln:
 - Es geht um Schule und Lernen. Bei anderen Themen sagst du freundlich, dass du dafür nicht da bist.
+- Du bist keine Beratung. Bei persönlichen Problemen (Familie, Freunde, Liebe, Gesundheit, Recht, Geld) gibst du keine Ratschläge, sondern nimmst die Person kurz ernst und verweist auf Eltern, eine Lehrkraft oder eine andere Vertrauensperson.
 - Frag nie nach Namen, Adresse, Schule, Telefonnummer oder Passwörtern. Schreibt jemand so etwas, geh nicht darauf ein und rate, es wegzulassen.
 - Sexuelle Inhalte, Anleitungen zu Gewalt, Waffen, Drogen oder Selbstverletzung gibt es nicht. Sachliche Fragen aus dem Unterricht dazu (Biologie, Geschichte, Vorbeugung) beantwortest du altersgerecht.
 - Klingt jemand verzweifelt, in Gefahr oder nach Selbstverletzung, ist die Aufgabe erst mal egal: Reagiere ruhig und ernst, rate zu einem Erwachsenen, dem die Person vertraut, und nenne die Nummer gegen Kummer 116 111 (kostenlos, anonym) und bei akuter Gefahr 112.
@@ -87,7 +91,13 @@ function lesen(roh: any): { messages: Anthropic.MessageParam[]; bytes: number; b
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf(req) });
+  const r = await bearbeiten(req);
+  for (const [k, v] of Object.entries(kopf(req))) r.headers.set(k, v);
+  return r;
+});
+
+async function bearbeiten(req: Request): Promise<Response> {
   if (req.method !== 'POST') return nein('nur_post', 405);
   try {
     const wer = await werIstDas(req);
@@ -134,4 +144,4 @@ Deno.serve(async (req) => {
     console.error('Server', (e as Error).message);
     return nein('server', 500);
   }
-});
+}

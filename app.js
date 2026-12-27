@@ -85,6 +85,11 @@ function newDesign(s) {
   if ((s.designV || 0) >= 4) return s;
   return { ...s, designV: 4, accent: !s.accent || s.accent === 'lila' ? 'tinte' : s.accent, pattern: 'keins' };
 }
+// Farben landen in SVG-Text. Aus Sicherungen und vom Server deshalb nur echte Farbwerte annehmen
+function sichereFarben(subjects) {
+  Object.values(subjects).forEach((s, i) => { if (s && typeof s === 'object' && !/^#[0-9a-f]{3,8}$/i.test(s.color)) s.color = PALETTE[i % PALETTE.length]; });
+  return subjects;
+}
 function normalize(data) {
   const base = defaultState();
   if (!data || typeof data !== 'object') throw new Error('Ungültige Daten');
@@ -93,7 +98,7 @@ function normalize(data) {
     version: 1,
     settings: newDesign({ ...base.settings, designV: 0, accent: undefined, ...(data.settings || {}), colorsV: 3 }),
     periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
-    subjects: data.subjects && typeof data.subjects === 'object' ? (oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
+    subjects: data.subjects && typeof data.subjects === 'object' ? sichereFarben(oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
     homework: Array.isArray(data.homework) ? data.homework : [],
     events: Array.isArray(data.events) ? data.events : [],
@@ -473,8 +478,8 @@ function lessonLabel(l) {
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = state.settings.theme;
-  // „Heute“ ist immer dunkel, damit die Bilder leuchten; alle anderen Seiten folgen der Einstellung
-  const heute = currentView === 'today' && !document.body.classList.contains('logged-out');
+  // Nur die Landschaft auf „Heute“ ist immer dunkel, alles andere folgt der Einstellung
+  const heute = currentView === 'today' && Object.keys(state.timetable).length > 0 && typeof lsAn === 'function' && lsAn() && !document.body.classList.contains('logged-out');
   const dark = heute || t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.classList.toggle('nacht', heute);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -1924,7 +1929,17 @@ function refreshAccountCard() {
       btn('Neuen Notfall-Code erstellen', async () => { if (confirm('Neuen Notfall-Code erstellen? Der alte Code gilt danach nicht mehr.')) await showRecovery(); }),
       btn('Abmelden', async () => {
         if (getSync().dirty) await pushNow(true);
+        const gesichert = !getSync().dirty && !getSync().error;
+        // Die Anmeldung auch auf dem Server beenden, sonst gilt ihr Schlüssel weiter
+        try { await sb('/auth/v1/logout?scope=local', { method: 'POST', token: await accessToken(), body: {} }); } catch (e) { /* offline: Hier ist trotzdem abgemeldet */ }
         setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null });
+        // Auf geteilten Geräten sollen Noten und Termine nicht für den Nächsten liegen bleiben
+        if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.')) {
+          state = defaultState(); save();
+          const bleibt = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2'];
+          Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !bleibt.includes(k)).forEach((k) => localStorage.removeItem(k));
+          sessionStorage.clear(); location.reload(); return;
+        }
         showLogin(a.username);
       }),
       btn('Konto löschen', deleteAccount, 'btn danger'));
@@ -3365,7 +3380,7 @@ function showTutorial(fromStart = true) {
 function endTutorial() {
   $('#tutorial').hidden = true;
   localStorage.setItem(TUTORIAL_KEY, '1');
-  showView('today'); flB?.herein();
+  kopfNeu = true; showView('today');
 }
 /* Beta-Hinweis: einmal zeigen */
 const BETA_KEY = 'schulplaner.beta';
@@ -3387,6 +3402,7 @@ $('#tut-next').addEventListener('click', () => {
 });
 $('#tut-skip').addEventListener('click', endTutorial);
 $('#tutorial-again').addEventListener('click', () => showTutorial(true));
+$('#heute-wahl').addEventListener('click', () => twAuf());
 
 
 /* ---------- Packliste für morgen ---------- */
@@ -3770,7 +3786,7 @@ function shareApp() {
   const me = isAccount() && getAuth()?.username;
   const url = me && MIT_LOHN ? `${APP_URL}?ref=${encodeURIComponent(me.toLowerCase())}` : APP_URL;
   shareText('NextClassmate',
-    'NextClassmate: Lernzettel zu 20 Fächern, Aufgaben mit Lösungsweg, Karteikarten und dein Stundenplan an einem Ort. Kostenlos und ohne Werbung.'
+    'NextClassmate: Lernzettel zu 27 Fächern, Aufgaben mit Lösungsweg, Karteikarten und dein Stundenplan an einem Ort. Kostenlos und ohne Werbung.'
       + (me && MIT_LOHN ? ' Wenn du über diesen Link ein Konto erstellst, bekommst du 50 Münzen geschenkt' : '')
       + (MIT_LOHN ? ' Und mit dem Code LEOPOLD bekommst du noch 200 Münzen extra (Einstellungen, Gutschein-Code).' : '') + ' Hier geht es los:',
     url, 'Text und Link kopiert ✓');
@@ -4418,7 +4434,7 @@ async function loadWeather(force = false) {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     localStorage.setItem(WEATHER_KEY, JSON.stringify({ key, at: Date.now(), place: place.name, data: d }));
-    if (currentView === 'today') renderHero(new Date());
+    if (currentView === 'today') renderToday();
   } catch (e) { /* ohne Wetter weiter */ }
   weatherLoading = false;
 }
@@ -4462,6 +4478,7 @@ const REF_REWARD = 100, REF_WELCOME = 50;
 })();
 async function claimReferral() {
   const ref = localStorage.getItem(REF_KEY);
+  if (ref && !MIT_LOHN) { localStorage.removeItem(REF_KEY); return; } // ohne Belohnungen kein Zweck: nichts an den Server
   if (!ref || !isAccount()) return;
   try {
     const ok = await ClassStore.rpc('claim_referral', { ref });
@@ -4815,3 +4832,10 @@ $('#na-yes').addEventListener('click', async () => {
 $('#dlg-notify-ask').addEventListener('cancel', () => naLater(3));
 setTimeout(maybeAskNotify, 15000);
 
+
+// Die Klasse ist ausgeblendet. Wer früher in einer Klasse war, erfährt einmal, dass die alten Daten am 27.01.2027 gelöscht werden
+// (supabase/klasse-loeschen.sql). Kommt die Klasse zurück, vorher den Löschauftrag dort entfernen.
+if (!MIT_KLASSE && state.klasse?.cls && !localStorage.getItem('schulplaner.klasseLoeschHinweis') && Date.now() < Date.parse('2027-01-27')) {
+  localStorage.setItem('schulplaner.klasseLoeschHinweis', '1');
+  setTimeout(() => toast('Die Klassen-Funktion gibt es nicht mehr. Alte Beiträge und Ranglisten löschen wir am 27. Januar 2027 vom Server.'), 4000);
+}

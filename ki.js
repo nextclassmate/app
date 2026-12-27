@@ -76,7 +76,7 @@ const KI_KANN = [
 function kiMehr(p) {
   const tafel = p.bild && el('div', { class: `ki-tafel ${p.tafel}` });
   if (tafel) tafel.innerHTML = `<svg viewBox="0 0 400 210" ${p.bild === kiTafelHimmel ? 'preserveAspectRatio="xMidYMid slice"' : ''} aria-hidden="true">${p.bild()}</svg>`;
-  return el('div', { class: 'ki-mehr', id: 'ki-mehr' }, el('p', {}, p.text), tafel && el('div', { class: 'ki-beispiel' }, tafel, el('div', { class: 'ki-verlauf' }, p.beispiel.map(([wer, t]) => el('p', { class: wer }, el('span', { class: 'sr-only' }, wer === 'ich' ? 'Schüler: ' : 'Bot: '), t)))));
+  return el('div', { class: 'ki-mehr', id: 'ki-mehr' }, el('p', {}, p.text), tafel && el('div', { class: 'ki-beispiel' }, tafel, el('div', { class: 'ki-verlauf' }, p.beispiel.map(([wer, t]) => el('p', { class: wer }, el('span', { class: 'sr-only' }, wer === 'ich' ? 'Schüler: ' : 'Nico: '), t)))));
 }
 // Die Erklärung klappt unter der Kachel über die ganze Breite auf, es ist immer nur eine offen
 function kiKacheln() {
@@ -108,7 +108,7 @@ function kiVorschau() {
   if ($('#ki-main').firstChild) return; // Neuzeichnen lässt eine offene Kachel offen
   const zeile = (icon, titel, klein, auf, ende) => el('button', { type: 'button', class: 'ui-row', onclick: auf }, uiTile(icon, 'var(--gray)'), el('span', { class: 'ui-row-t' }, el('b', {}, titel), klein && el('small', {}, klein)), ende);
   $('#ki-main').replaceChildren(
-    el('p', { class: 'ki-kopf' }, `Der KI-Bot startet, wenn ${KI_AB_NUTZERN.toLocaleString('de-DE')} Leute NextClassmate nutzen. Bis dahin siehst du hier, was er können soll.`),
+    el('div', { class: 'ki-nico' }, nicoBild('hallo'), el('p', { class: 'ki-kopf' }, `Nico wird dein KI-Bot. Er startet, wenn ${KI_AB_NUTZERN.toLocaleString('de-DE')} Leute NextClassmate nutzen. Bis dahin siehst du hier, was er können soll.`)),
     kiKacheln(),
     el('div', { class: 'ui-group' }, zeile('share', 'Freunden zeigen', 'Dann geht es schneller los', () => shareApp(), el('span', { class: 'ui-chev' }, uiIcon('chevron-right'))),
       MIT_PREMIUM && zeile('crown', 'Das kommt mit Premium', '', () => premiumAuf(), pmZeichen(true))));

@@ -1,4 +1,4 @@
-/* NextClassmate – KI-Bot: das Gespräch. Wird von ki.js erst geladen, wenn der Server das Konto freigeschaltet hat (supabase/ki-bot.sql).
+/* NextClassmate – KI-Bot: das Gespräch mit Nico. Wird von ki.js erst geladen, wenn der Server das Konto freigeschaltet hat (supabase/ki-bot.sql).
    Fragen gehen an die Edge Function ki-bot, dort liegen Schlüssel, Regeln und Kostenlimit. Das Gespräch steht nur im Speicher und ist nach dem Neuladen weg. */
 'use strict';
 
@@ -9,10 +9,10 @@ const KC_START = [
   ['lernzettel', 'file-text', 'Lernzettel', 'Welches Thema?'],
 ];
 const KC_FEHLER = {
-  offline: 'Keine Internetverbindung.', anmelden: 'Bitte melde dich neu an.', gesperrt: 'Der KI-Bot ist für dieses Konto nicht freigeschaltet.', aus: 'Der KI-Bot ist gerade ausgeschaltet.',
+  offline: 'Keine Internetverbindung.', anmelden: 'Bitte melde dich neu an.', gesperrt: 'Nico ist für dieses Konto nicht freigeschaltet.', aus: 'Nico ist gerade ausgeschaltet.',
   tag: 'Für heute sind alle Fragen verbraucht. Morgen geht es weiter.', budget: 'Das Geld für diesen Monat ist aufgebraucht. Am 1. geht es weiter.',
   kein_schluessel: 'Auf dem Server fehlt noch der KI-Schlüssel (ANTHROPIC_API_KEY).', schluessel_falsch: 'Der KI-Schlüssel auf dem Server stimmt nicht oder ist abgelaufen.', guthaben: 'Bei Anthropic ist das Guthaben oder das Limit aufgebraucht.',
-  ki_voll: 'Die KI ist gerade überlastet. Versuch es gleich noch mal.', ki_weg: 'Die Antwort hat zu lange gedauert. Versuch es noch mal.', zu_gross: 'Das Foto ist zu groß.', eingabe: 'Das ist zu lang. Kürz die Frage oder fang ein neues Gespräch an.',
+  ki_voll: 'Nico hat gerade zu viel zu tun. Versuch es gleich noch mal.', ki_weg: 'Die Antwort hat zu lange gedauert. Versuch es noch mal.', zu_gross: 'Das Foto ist zu groß.', eingabe: 'Das ist zu lang. Kürz die Frage oder fang ein neues Gespräch an.',
 };
 
 // Foto verkleinern und neu als JPEG speichern. Dabei fallen auch Ort und Gerät aus den Bilddaten weg
@@ -30,8 +30,9 @@ async function kcFoto(datei) {
 // Zeichnungen aus Lernzetteln (svg, graph) sind für die Antworten der KI gesperrt, sie erscheinen als Text
 const kcHtml = (t) => wHtml(t.replace(/^\s*```.*$/gm, '```').replace(/^#(?=\s)/gm, '##').replace(/^#{4,}(?=\s)/gm, '###'));
 
+const kcNico = (blase) => el('div', { class: 'kc-nico' }, nicoBild('kopf'), blase);
 function kcBlase(m) {
-  if (m.rolle === 'bot') return el('div', { class: 'kc-bot w-text' }, el('span', { class: 'sr-only' }, 'KI-Bot: '), ...kcHtml(m.text), m.gekuerzt && el('p', { class: 'kc-klein' }, 'Hier war die Antwort zu lang. Schreib „weiter“, dann geht es weiter.'));
+  if (m.rolle === 'bot') return kcNico(el('div', { class: 'kc-bot w-text' }, el('span', { class: 'sr-only' }, 'Nico: '), ...kcHtml(m.text), m.gekuerzt && el('p', { class: 'kc-klein' }, 'Hier war die Antwort zu lang. Schreib „weiter“, dann geht es weiter.')));
   return el('div', { class: 'kc-ich' }, el('span', { class: 'sr-only' }, 'Du: '), m.bild && el('img', { src: m.bild, alt: 'Dein Foto' }), m.text && el('p', {}, m.text));
 }
 // Höchstens 10 Runden mitschicken und nur das neueste Foto. Das hält die Kosten klein
@@ -64,8 +65,8 @@ function kcNeu() { Object.assign(kc, { verlauf: [], art: '', bild: null, laeuft:
 
 function kcZeigen(fehler = '') {
   const leer = !kc.verlauf.length;
-  $('#kc-verlauf').replaceChildren(...(leer ? [el('div', { class: 'kc-start' }, KC_START.map(([art, icon, titel, tipp]) => el('button', { type: 'button', onclick: () => { kc.art = art; kcZeigen(); $('#kc-text').placeholder = tipp; $('#kc-text').focus(); } }, uiIcon(icon), titel)))] : kc.verlauf.map(kcBlase)),
-    ...(kc.laeuft ? [el('div', { class: 'kc-bot kc-denkt' }, 'Ich denke nach …')] : []));
+  $('#kc-verlauf').replaceChildren(...(leer ? [el('div', { class: 'kc-hallo' }, nicoBild('hallo'), el('div', {}, el('h2', {}, 'Hallo, ich bin Nico'), el('p', {}, 'Ich bin dein KI-Bot fürs Lernen. Wobei soll ich helfen?'))), el('div', { class: 'kc-start' }, KC_START.map(([art, icon, titel, tipp]) => el('button', { type: 'button', onclick: () => { kc.art = art; kcZeigen(); $('#kc-text').placeholder = tipp; $('#kc-text').focus(); } }, uiIcon(icon), titel)))] : kc.verlauf.map(kcBlase)),
+    ...(kc.laeuft ? [el('div', { class: 'kc-nico kc-denkt' }, nicoBild('denkt'), el('p', {}, 'Nico denkt nach …'))] : []));
   $('#kc-fehler').textContent = fehler; $('#kc-fehler').hidden = !fehler;
   $('#kc-anhang').replaceChildren(...[
     kc.bild && el('button', { type: 'button', 'aria-label': 'Foto entfernen', onclick: () => { kc.bild = null; kcZeigen(); } }, el('img', { src: kc.bild, alt: '' }), uiIcon('x')),
@@ -90,6 +91,6 @@ function kiChat(status) {
         el('button', { type: 'button', class: 'kc-foto', 'aria-label': 'Foto hinzufügen', onclick: () => datei.click() }, uiIcon('camera')),
         el('textarea', { id: 'kc-text', rows: 1, maxlength: 4000, 'aria-label': 'Deine Frage', oninput: kcHoehe, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover: hover)').matches) { e.preventDefault(); kcFragen(); } } }),
         el('button', { id: 'kc-los', 'aria-label': 'Abschicken' }, uiIcon('arrow-up'))),
-      el('p', { class: 'kc-klein' }, 'Du schreibst mit einer KI (Claude von Anthropic, USA). Sie kann sich irren. Schick keine Namen oder Adressen, auch nicht auf Fotos.'))));
+      el('p', { class: 'kc-klein' }, 'Nico ist eine KI (Claude von Anthropic, USA) und kann sich irren. Schick keine Namen oder Adressen, auch nicht auf Fotos.'))));
   kcZeigen();
 }
