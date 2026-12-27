@@ -124,7 +124,7 @@ function snLesen() {
   return [sn.ab ? abKopf((sn.n + 1) / t.length * 0.5) : snSchritte((sn.n + 1) / t.length), el('p', { class: 'sn-meta' }, el('span', {}, !sn.ab ? sn.a.titel : t.length > 1 ? `Abschnitt ${sn.n + 1} von ${t.length}` : 'Kurzfassung'), el('span', {}, `Noch etwa ${snRest()} Min.`)), body,
     el('div', { class: 'sn-fuss' }, sn.n > 0 && el('button', { type: 'button', class: 'btn', 'aria-label': 'Voriger Abschnitt', onclick: () => geh(-1) }, uiIcon('chevron-left')),
       el('button', { type: 'button', class: 'btn primary', onclick: () => geh(1) }, sn.n + 1 < t.length ? 'Weiter' : 'Jetzt üben')),
-    sn.n + 1 < t.length && el('button', { type: 'button', class: 'nc-link sn-skip', onclick: () => geh(t.length - sn.n) }, 'Kenne ich schon, direkt üben'), nicoSagt('liest', sn.n ? '' : 'Ich lese mit.', { weg: !sn.n })];
+    sn.n + 1 < t.length && el('button', { type: 'button', class: 'nc-link sn-skip', onclick: () => geh(t.length - sn.n) }, 'Kenne ich schon, direkt üben'), nicoKommentar('liest', sn.n ? '' : 'Ich lese mit.', { weg: !sn.n })];
 }
 
 /* ---------- 3. Üben: Fragen und Aufgaben, Falsches kommt am Ende noch einmal ---------- */

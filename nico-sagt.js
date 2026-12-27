@@ -33,7 +33,7 @@ function nsZufall(liste) { return (nsZuletzt = fq.pick(liste.filter((t) => t !==
 const nsFest = (liste, n) => liste[(new Date().getDate() + n) % liste.length];
 function nsStufe(stufen, wert, n) { const [, pose, texte] = stufen.find(([ab]) => wert >= ab) || stufen[stufen.length - 1]; return [pose, nsFest(texte, n)]; }
 
-function nicoSagt(pose, text, { weg = false } = {}) {
+function nicoKommentar(pose, text, { weg = false } = {}) {
   if (!nicoAn()) return null;
   return el('aside', { class: 'ns', 'aria-label': 'Nico' }, nicoBild(pose), text && el('p', {}, text),
     weg && el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Nico ausblenden', title: 'Nico ausblenden', onclick: nicoWeg }, uiIcon('x')));
@@ -50,34 +50,34 @@ function nicoWeg() { nicoStellen(false); undoToast('Nico ist ausgeblendet. Zurü
 /* ---------- Beim Lernen ---------- */
 // Steht unter einer Frage. davor: ob die letzte Antwort stimmte, wenn gleich danach die nächste Frage kommt
 function nicoDabei(erste, davor) {
-  if (erste) { nsSerie = 0; return nicoSagt('hallo', nsZufall(NS_START), { weg: true }); }
-  return davor == null ? nicoSagt('denkt') : nicoSagt(...nsAntwort(davor));
+  if (erste) { nsSerie = 0; return nicoKommentar('hallo', nsZufall(NS_START), { weg: true }); }
+  return davor == null ? nicoKommentar('denkt') : nicoKommentar(...nsAntwort(davor));
 }
 function nsAntwort(gut) {
   nsSerie = gut ? nsSerie + 1 : 0;
   if (!gut) return ['zeigt', nsZufall(NS_FALSCH)];
   return nsSerie >= 3 ? ['jubelt', `${nsSerie} am Stück!`] : ['daumen', nsZufall(NS_GUT)];
 }
-function nicoAntwort(box, gut) { const n = $('.ns', box); if (n) n.replaceWith(nicoSagt(...nsAntwort(gut))); }
-const nicoFazit = (richtig, von) => (von ? nicoSagt(...nsStufe(NS_FAZIT, richtig / von, richtig), { weg: true }) : null);
-const nicoLernzettel = (r) => (r == null ? nicoSagt('liest', 'Fertig gelesen? Dann sag mir, wie es war.', { weg: true }) : nicoSagt(...NS_SICHER[r], { weg: true }));
+function nicoAntwort(box, gut) { const n = $('.ns', box); if (n) n.replaceWith(nicoKommentar(...nsAntwort(gut))); }
+const nicoFazit = (richtig, von) => (von ? nicoKommentar(...nsStufe(NS_FAZIT, richtig / von, richtig), { weg: true }) : null);
+const nicoLernzettel = (r) => (r == null ? nicoKommentar('liest', 'Fertig gelesen? Dann sag mir, wie es war.', { weg: true }) : nicoKommentar(...NS_SICHER[r], { weg: true }));
 
 /* ---------- Bei den Noten ---------- */
 // Im Fach: neu ist die Note, die gerade eingetragen wurde
 function nicoFach(grades, avg, scale, neu) {
-  const n = grades.length, sag = (pose, text) => nicoSagt(pose, text, { weg: true });
+  const n = grades.length, sag = (pose, text) => nicoKommentar(pose, text, { weg: true });
   if (!n) return sag('hallo', 'Hier steht noch nichts. Trag einfach deine erste Note ein.');
   if (neu) return sag(...nsStufe(NS_NOTE_NEU, goodness(gradeNumber(neu), scale), n));
   const t = gradeTrend(grades, scale);
-  if (t > 0) return sag('jubelt', 'Deine letzte Note war besser als die davor. Weiter so!');
+  if (t > 0) return sag('jubelt', 'Deine letzte Note war besser als dein Schnitt davor. Weiter so!');
   if (t < 0) return sag('hallo', 'Eine schwächere Note passiert jedem. Das holst du wieder auf.');
   return sag(...nsStufe(NS_SCHNITT, goodness(avg, scale), n));
 }
 // In der Übersicht: Geht es in einem Fach nach oben, erzählt Nico abwechselnd davon
 function nicoNoten(faecher, avg, scale) {
   const n = faecher.reduce((s, f) => s + f.count, 0), auf = faecher.filter((f) => gradeTrend(f.grades, scale) > 0);
-  if (auf.length && n % 2) return nicoSagt('jubelt', `In ${nsFest(auf, n).name} geht es gerade nach oben!`, { weg: true });
-  return nicoSagt(...nsStufe(NS_SCHNITT, goodness(avg, scale), n), { weg: true });
+  if (auf.length && n % 2) return nicoKommentar('jubelt', `In ${nsFest(auf, n).name} geht es gerade nach oben!`, { weg: true });
+  return nicoKommentar(...nsStufe(NS_SCHNITT, goodness(avg, scale), n), { weg: true });
 }
 
 document.getElementById('nico-toggle').addEventListener('change', (e) => nicoStellen(e.target.checked));

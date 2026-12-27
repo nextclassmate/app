@@ -2144,14 +2144,16 @@ function renderGrades() {
   const allGrades = state.grades.filter((g) => (g.scale || 'noten') === scale);
   renderChartCard(avgs, scale); $('#grades-chart-card').hidden = !withAvg.length;
   const best = withAvg.slice().sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale))[0];
+  const nico = allGrades.length ? nicoNoten(withAvg, total, scale) : null;
   $('#grades-hero').replaceChildren(...[
     el('div', { class: 'ring-row' },
       gradeRing(total, scale),
       el('div', { class: 'ring-side' },
         el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Dein Schnitt'),
         best && el('p', { class: 'ring-best' }, `Stärkstes Fach: ${best.name}`),
-        allGrades.length > 0 && (nicoNoten(withAvg, total, scale) || el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale))),
+        !nico && el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale)),
         el('p', { class: 'ring-zahl' }, `${allGrades.length} ${allGrades.length === 1 ? 'Note' : 'Noten'} in ${withAvg.length} von ${subjects.length} Fächern`))),
+    nico,
   ].filter(Boolean));
   $('#grades-hero').hidden = !allGrades.length;
   if (typeof npZeigen === 'function') npZeigen(); // Was wäre wenn, Ziel und Bericht (noten-plus.js)
