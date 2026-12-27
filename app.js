@@ -797,6 +797,7 @@ function renderSettings() {
   $('#p-grade-label').textContent = fillGradeSelect($('#p-grade'), state.profile?.school, state.profile?.grade, '–').label;
   $('#p-land').value = state.profile?.land || '';
   $('#p-city').value = state.profile?.weatherPlace?.name || '';
+  $('#nico-toggle').checked = nicoAn();
   farbenKnopf();
   $$('#accent-picker [data-accent]').forEach((b) => {
     b.classList.toggle('active', !farbeEigen() && b.dataset.accent === (state.settings.accent || 'tinte'));
@@ -2149,7 +2150,7 @@ function renderGrades() {
       el('div', { class: 'ring-side' },
         el('p', { class: 'date' }, scale === 'punkte' ? 'Punkteschnitt' : 'Dein Schnitt'),
         best && el('p', { class: 'ring-best' }, `Stärkstes Fach: ${best.name}`),
-        el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale)),
+        allGrades.length > 0 && (nicoNoten(withAvg, total, scale) || el('p', { class: 'hero-motivate' }, motivation(allGrades, total, scale))),
         el('p', { class: 'ring-zahl' }, `${allGrades.length} ${allGrades.length === 1 ? 'Note' : 'Noten'} in ${withAvg.length} von ${subjects.length} Fächern`))),
   ].filter(Boolean));
   $('#grades-hero').hidden = !allGrades.length;
@@ -2182,9 +2183,10 @@ $('#weight-default').addEventListener('input', (e) => {
 
 let gradeSubject = null;
 let gradeKind = 'schriftlich';
+let gradeNeu = null; // zuletzt eingetragene Note, solange das Fach offen ist
 const dlgGrades = $('#dlg-grades');
 function openGrades(subject) {
-  gradeSubject = subject;
+  gradeSubject = subject; gradeNeu = null;
   $('#g-title').textContent = subject;
   $('#g-tag').style.setProperty('--c', subjectColor(subject));
   $('#g-tag').textContent = '';
@@ -2198,7 +2200,7 @@ function renderGradeDialog() {
   const a = subjectAverage(gradeSubject);
   $('#g-avg').textContent = fmtAvg(a.avg, scale);
   $('#g-avg').className = `g-avg ${avgClass(a.avg, scale)}`;
-  $('#g-motivate').textContent = motivation(a.grades, a.avg, scale);
+  $('#g-motivate').replaceChildren(nicoFach(a.grades, a.avg, scale, a.grades.find((g) => g.id === gradeNeu)) || el('p', { class: 'motivate' }, motivation(a.grades, a.avg, scale)));
   $('#g-chart').innerHTML = gradeLineChart(a.grades, scale, subjectColor(gradeSubject));
   $('#g-list').replaceChildren(...(a.grades.length ? a.grades.map((g) => el('li', {},
     el('span', { class: `g-chip ${g.kind}` }, String(g.value)),
@@ -2224,7 +2226,8 @@ function renderGradeDialog() {
 }
 function addGrade(v) {
   const f = $('form', dlgGrades);
-  state.grades.push({ id: uid(), subject: gradeSubject, value: v, scale: gradeScale(), kind: gradeKind, label: f.label.value.trim(), date: f.gdate.value || todayIso() });
+  gradeNeu = uid();
+  state.grades.push({ id: gradeNeu, subject: gradeSubject, value: v, scale: gradeScale(), kind: gradeKind, label: f.label.value.trim(), date: f.gdate.value || todayIso() });
   f.label.value = '';
   save(); renderGradeDialog(); renderGrades();
   toast(`Note ${v} eingetragen`);

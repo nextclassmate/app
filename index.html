@@ -100,6 +100,7 @@
   <link rel="stylesheet" href="abend.css?v=12.11">
   <link rel="stylesheet" href="premium-lernen.css?v=12.11">
   <link rel="stylesheet" href="netz.css?v=12.11">
+  <link rel="stylesheet" href="nico-sagt.css?v=12.11">
   <link rel="stylesheet" href="tablet.css?v=12.11">
   <link rel="stylesheet" href="anmeldung.css?v=12.11">
   <!-- Altersabfrage beim ersten Öffnen. Normalerweise übernimmt anmeldung.js, das hier ist der Ersatz, falls die Datei fehlt -->
@@ -650,6 +651,7 @@
         <button class="ui-row" id="heute-wahl" type="button"><i data-ic="layout-grid" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Ansicht von „Heute“</b><small>Satz, Bild, Bücherregal, Schulhaus oder Zahl</small></span><span class="ui-chev"><i data-ic="chevron-right"></i></span></button>
         <label class="ui-row"><i data-ic="a-large-small" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Große Schrift</b><small>Alles etwas größer und leichter zu lesen</small></span><input type="checkbox" id="gross-toggle" class="switch"></label>
         <label class="ui-row"><i data-ic="handshake" data-tile="var(--green)"></i><span class="ui-row-t"><b>Hilfe nach einer schlechten Note</b><small>Ein Hinweis auf „Heute“ mit dem passenden Thema</small></span><input type="checkbox" id="hilfe-toggle" class="switch" checked></label>
+        <label class="ui-row"><i data-ic="message-square" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Kommentare von Nico</b><small>Beim Lernen und bei den Noten</small></span><input type="checkbox" id="nico-toggle" class="switch" checked></label>
       </div>
 
       </div><div class="set-teil">
@@ -782,7 +784,7 @@
   <dialog id="dlg-grades">
     <form method="dialog" class="dlg">
       <div class="row gap"><span class="subj-tag" id="g-tag"></span><h2 id="g-title">Fach</h2><span class="spacer"></span><b id="g-avg" class="g-avg"></b></div>
-      <p class="motivate" id="g-motivate"></p>
+      <div id="g-motivate"></div>
       <div id="g-chart" class="g-chart"></div>
       <ul id="g-list" class="g-list"></ul>
       <div class="g-add">
@@ -1129,6 +1131,7 @@
   <script src="icons.js?v=12.11"></script>
   <script src="namen.js?v=12.11"></script>
   <script src="nico.js?v=12.11"></script>
+  <script src="nico-sagt.js?v=12.11"></script>
   <script src="netz.js?v=12.11"></script>
   <script src="ferien-data.js?v=12.11"></script>
   <script src="heute.js?v=12.11"></script>
