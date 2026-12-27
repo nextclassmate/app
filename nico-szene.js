@@ -8,11 +8,13 @@ const NS_LAGE = {
   schulaus: {w: 733, h: 890, teile: {arml: [0.0, 18.65, 21.96, 33.03], armr: [77.63, 18.54, 22.37, 32.58], koerper: [8.32, 38.2, 82.81, 61.8], kopf: [17.73, 0.0, 65.21, 44.05], zu: [17.73, 0.0, 65.21, 44.05]}, dreh: {arml: [68.6, 82.9], armr: [30.3, 82.9], kopf: [49.4, 91.2]}},
   wochenende: {w: 794, h: 895, teile: {koerper: [0.0, 27.93, 87.66, 72.07], kopf: [11.34, 0.0, 59.95, 44.92], ball: [72.04, 6.26, 27.96, 24.47]}, dreh: {kopf: [48.7, 90.4]}},
 };
+// Installierte Apps merken sich Bilder unter ihrem Namen. Wird eine Szene neu gerendert, braucht sie deshalb einen neuen Ordner, sonst mischen sich alte und neue Teile
+const NS_ORDNER = { ferien: 'bett' };
 const NS_PULLI = ['koerper', 'arml', 'armr'];
 const NS_FOLGE = ['koerper', 'arml', 'armr', 'kopf', 'zu', 'decke', 'pfote', 'ball'];
 function nicoSzene(name) {
   const farbe = tbPulli(), l = NS_LAGE[name], teil = (k, p) => {
-    const [x, y, w, h] = l.teile[k], d = l.dreh?.[k === 'zu' ? 'kopf' : k], lage = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;${d ? `transform-origin:${d[0]}% ${d[1]}%;` : ''}`, src = `img/nico/szene/${name}/${k}${p ? '-p' : ''}.webp`;
+    const [x, y, w, h] = l.teile[k], d = l.dreh?.[k === 'zu' ? 'kopf' : k], lage = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;${d ? `transform-origin:${d[0]}% ${d[1]}%;` : ''}`, src = `img/nico/szene/${NS_ORDNER[name] || name}/${k}${p ? '-p' : ''}.webp`;
     return k === 'ball' ? el('i', { class: k, style: `${lage}background-image:url(${src})` }) : el('img', { class: k, src, alt: '', style: lage + (p ? `filter:${farbe.f}` : ''), decoding: 'async', draggable: 'false' });
   };
   const box = el('span', { class: `ns ns-ganz ns-${name}`, style: `aspect-ratio:${l.w}/${l.h}`, 'aria-hidden': 'true' }, NS_FOLGE.filter((k) => l.teile[k]).flatMap((k) => [teil(k), name !== 'ferien' && NS_PULLI.includes(k) && teil(k, true)]));
