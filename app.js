@@ -3402,6 +3402,7 @@ $('#tut-next').addEventListener('click', () => {
 });
 $('#tut-skip').addEventListener('click', endTutorial);
 $('#tutorial-again').addEventListener('click', () => showTutorial(true));
+$('#heute-wahl').addEventListener('click', () => twAuf());
 
 
 /* ---------- Packliste für morgen ---------- */
@@ -4433,7 +4434,7 @@ async function loadWeather(force = false) {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     localStorage.setItem(WEATHER_KEY, JSON.stringify({ key, at: Date.now(), place: place.name, data: d }));
-    if (currentView === 'today') renderHero(new Date());
+    if (currentView === 'today') renderToday();
   } catch (e) { /* ohne Wetter weiter */ }
   weatherLoading = false;
 }
