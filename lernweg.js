@@ -74,12 +74,13 @@ window.addEventListener('resize', () => { const w = currentView === 'lernweg' &&
 
 /* ---------- Eine Station spielen ---------- */
 function lwSchliessen() { const l = lw.lauf; if (!l) return; lw.lauf = null; clearInterval(l.uhr); l.aus?.(); l.buehne.remove(); document.body.classList.remove('lw-an'); try { speechSynthesis?.cancel(); } catch (e) { /* egal */ } }
-function lwSpielen(w, s) {
+// plan: aus einer Runde im Lernplan heraus, { box, zu(), fertig(gut, gesamt) }. Dann geht es danach dort weiter
+function lwSpielen(w, s, plan = null) {
   lwSchliessen();
   const innen = el('div', { class: 'lw-innen' }), mitte = el('div', { class: 'lw-mitte' }, innen), unten = el('div', { class: 'lw-unten', 'aria-live': 'polite', hidden: true }), balken = el('i', { style: 'width:0%' }), zeit = el('span', { class: 'lw-zeit' }), serie = el('span', { class: 'lw-serie', hidden: true });
-  const zu = () => { lwSchliessen(); if (currentView === 'lernweg') renderLernweg(); };
+  const zu = () => { lwSchliessen(); if (plan) plan.zu(); else if (currentView === 'lernweg') renderLernweg(); };
   const buehne = el('section', { class: 'lw-spiel', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${w.titel}: ${s.name}` }, el('div', { class: 'lw-oben' }, el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Station verlassen', onclick: zu }, uiIcon('x')), el('div', { class: 'ui-bar' }, balken), serie, zeit), mitte, unten);
-  lw.lauf = { w, s, buehne, innen, mitte, unten, balken, zeit, serie_: serie, zu }; document.body.classList.add('lw-an'); $('#lernweg-main').append(buehne);
+  lw.lauf = { w, s, buehne, innen, mitte, unten, balken, zeit, serie_: serie, zu, plan }; document.body.classList.add('lw-an'); (plan?.box || $('#lernweg-main')).append(buehne);
   lwStart();
 }
 function lwStart() {
@@ -135,15 +136,15 @@ function lwErgebnis() {
     zeit = `Zeit: ${lwDauer(ms)}${neu ? (best ? ', deine neue Bestzeit' : '') : best ? `. Deine Bestzeit ohne Fehler ist ${lwDauer(best)}.` : ''}`;
   }
   if (n === 3) confetti(60); sfx(n === 3 ? 'win' : 'point');
-  const i = w.stationen.indexOf(s), next = w.stationen[i + 1], satz = s.film ? 'Jetzt weißt du, worum es geht. Als Nächstes wird gespielt.' : n === 3 ? 'Das sitzt richtig gut.' : n === 2 ? 'Gut gemacht. Mit einer zweiten Runde sitzt auch der Rest.' : 'Geschafft! Beim nächsten Mal klappt schon mehr.';
+  const i = w.stationen.indexOf(s), next = w.stationen[i + 1], satz = s.film ? `Jetzt weißt du, worum es geht.${l.plan ? '' : ' Als Nächstes wird gespielt.'}` : n === 3 ? 'Das sitzt richtig gut.' : n === 2 ? 'Gut gemacht. Mit einer zweiten Runde sitzt auch der Rest.' : 'Geschafft! Beim nächsten Mal klappt schon mehr.';
   l.innen.replaceChildren(el('div', { class: 'lw-start' }, lwNico() && nicoBild(n === 3 ? 'jubelt' : 'daumen'), lwSterneBild(n), el('h1', {}, s.film ? 'Alles gesehen' : `${l.gut} von ${l.gesamt} auf Anhieb`), el('p', {}, satz), zeit && el('p', {}, zeit),
-    el('div', { class: 'nc-btns' }, next ? el('button', { class: 'btn primary', onclick: () => lwSpielen(w, next) }, `Weiter: ${next.name}`) : el('button', { class: 'btn primary', onclick: l.zu }, 'Zum Lernweg'), el('button', { class: 'btn', onclick: () => (s.zeit ? lwStart() : lwRunde(false)) }, 'Noch einmal'), next && el('button', { class: 'btn', onclick: l.zu }, 'Zum Lernweg')),
+    l.plan ? el('div', { class: 'nc-btns' }, el('button', { class: 'btn primary', onclick: () => { lwSchliessen(); l.plan.fertig(s.film ? 0 : l.gut, s.film ? 0 : l.gesamt); } }, 'Weiter im Lernplan'), el('button', { class: 'btn', onclick: () => (s.zeit ? lwStart() : lwRunde(false)) }, 'Noch einmal')) : el('div', { class: 'nc-btns' }, next ? el('button', { class: 'btn primary', onclick: () => lwSpielen(w, next) }, `Weiter: ${next.name}`) : el('button', { class: 'btn primary', onclick: l.zu }, 'Zum Lernweg'), el('button', { class: 'btn', onclick: () => (s.zeit ? lwStart() : lwRunde(false)) }, 'Noch einmal'), next && el('button', { class: 'btn', onclick: l.zu }, 'Zum Lernweg')),
     l.falsch.length > 0 && el('div', { class: 'lw-fehler' }, el('b', {}, 'Das schaust du dir am besten noch einmal an'), el('ul', {}, l.falsch.slice(0, 5).map((q) => el('li', {}, lwText(lwKurz(q)), el('small', {}, lwText([lwLoesung(q), q.info].filter(Boolean).join('. ').replace(/([.?!])\. /, '$1 ')))))))));
   l.mitte.scrollTop = 0; $('.btn.primary', l.innen).focus({ preventScroll: true });
 }
 document.addEventListener('keydown', (e) => {
   const l = lw.lauf; if (!l || document.querySelector('dialog[open]')) return;
-  if (e.key === 'Escape') { l.zu(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); l.zu(); return; }
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') { const b = $('.lw-weiter', l.unten); if (b && !l.unten.hidden) { e.preventDefault(); b.click(); } }
   if (/^[1-6]$/.test(e.key) && e.target.tagName !== 'INPUT') $$('.lw-opts .lw-knopf, .lw-koerbe .lw-knopf', l.innen)[Number(e.key) - 1]?.click();
 });

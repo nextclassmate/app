@@ -84,13 +84,27 @@ function thProben(box, proben) {
 
 /* ---------- Quiz aus den Karten des Themas ---------- */
 const thBelohnt = new Set();
-function thFragen(a) {
-  return shuffle(a.karten.slice()).map(([q, x]) => {
-    const andere = [...new Set(a.karten.map((k) => k[1]))].filter((y) => y.trim().toLowerCase() !== x.trim().toLowerCase());
-    // Ähnlich lange Antworten, damit die Länge nichts verrät
-    return { q, x, w: shuffle([x, ...andere.sort((m, n) => Math.abs(m.length - x.length) - Math.abs(n.length - x.length)).slice(0, 3)]) };
-  }).filter((f) => f.w.length > 1);
+// Auswahl gibt es nur, wenn die falschen Antworten wirklich passen: entweder sind sie eigens geschrieben (quiz-antworten.js), oder gesucht ist
+// der Begriff zu einer Erklärung, dann sind die anderen Begriffe des Themas die Auswahl. Alle übrigen Karten (ohne w) prüft man selbst.
+// k ist die Frage, wie sie auf der Karte steht, damit merken sich die anderen Module, was saß
+const thWorte = (t) => t.replace(/\$[^$]*\$/g, ' x ').match(/[\p{L}\p{N}]+/gu) || [];
+const thIstFrage = (q) => /\?[\s*$]*$/.test(q);
+function thBegriff([q, x]) {
+  const w = thWorte(q), lang = x.toLowerCase();
+  return !thIstFrage(q) && w.length <= 3 && q.length <= 34 && !/[$*:;.,…+=→/\d]|^(so|wie|was|die|der|das|\p{Ll})\s/iu.test(q) && /^\p{Lu}/u.test(q) && thWorte(x).length >= 4 && !w.some((y) => y.length > 3 && lang.includes(y.slice(0, 5).toLowerCase()));
 }
+function thFragen(a) {
+  const begriffe = a.karten.filter(thBegriff);
+  return shuffle(a.karten.slice()).map((karte) => {
+    const [q, x] = karte, eigene = typeof QUIZ_FALSCH !== 'undefined' && QUIZ_FALSCH[`${a.fach}|${q}`];
+    if (eigene) return { k: q, q, x, w: shuffle([x, ...eigene]) };
+    // Begriffe mit gleich vielen Wörtern zuerst, damit die Form nichts verrät
+    const n = thWorte(q).length, andere = begriffe.includes(karte) ? shuffle(begriffe.filter((y) => y[0] !== q)).sort((y, z) => Math.abs(thWorte(y[0]).length - n) - Math.abs(thWorte(z[0]).length - n)).slice(0, 3).map((y) => y[0]) : [];
+    return andere.length === 3 ? { k: q, vor: 'Welcher Begriff passt?', q: x, x: q, w: shuffle([q, ...andere]) } : { k: q, q, x };
+  }).sort((y, z) => !y.w - !z.w);
+}
+// Für Runden: Auswahl oder zum Selbstprüfen wie eine kurze Aufgabe
+const thSchritte = (a) => thFragen(a).map((f) => (f.w ? { art: 'quiz', ...f } : { art: 'aufgabe', karte: true, k: f.k, q: f.q, a: f.x }));
 function thQuiz(box, a, { mehr = [], fertig }) {
   let liste = thFragen(a), n = 0, ok = 0, falsch = [];
   const los = (l) => { liste = l; n = 0; ok = 0; falsch = []; zeichnen(); };
@@ -101,11 +115,17 @@ function thQuiz(box, a, { mehr = [], fertig }) {
       if (!thBelohnt.has(key) && ok >= liste.length / 2) { thBelohnt.add(key); earn(5, 'Quiz geschafft', null); }
       box.replaceChildren(...[el('div', { class: 'th-quiz' }, ergebnisRing(ok, liste.length), el('h2', {}, `${ok} von ${liste.length} richtig`),
         el('p', {}, ok === liste.length ? 'Alles gewusst. Wiederhole das Thema in ein paar Tagen noch einmal.' : falsch.length === 1 ? 'Eine Frage lohnt sich noch einmal.' : `${falsch.length} Fragen lohnen sich noch einmal.`),
-        el('div', { class: 'nc-btns' }, falsch.length > 0 && el('button', { class: 'btn primary', onclick: () => { const s = new Set(falsch.map((y) => y.q)); los(thFragen(a).filter((y) => s.has(y.q))); } }, 'Fehler wiederholen'), el('button', { class: 'btn', onclick: () => los(thFragen(a)) }, 'Neue Runde')), nicoFazit(ok, liste.length)),
+        el('div', { class: 'nc-btns' }, falsch.length > 0 && el('button', { class: 'btn primary', onclick: () => { const s = new Set(falsch.map((y) => y.k)); los(thFragen(a).filter((y) => s.has(y.k))); } }, 'Fehler wiederholen'), el('button', { class: 'btn', onclick: () => los(thFragen(a)) }, 'Neue Runde')), nicoFazit(ok, liste.length)),
       fertig(), mehr.length > 0 && wHead('Mehr Quizze dazu'), mehr.length > 0 && el('div', { class: 'ui-group' }, mehr.map(enZeile))].filter(Boolean));
       return;
     }
     const weiter = el('div', { class: 'th-weiter', 'aria-live': 'polite' });
+    const kopf = [el('p', { class: 'w-meta' }, `Frage ${n + 1} von ${liste.length}`), el('div', { class: 'ui-bar' }, el('i', { style: `width:${100 * n / liste.length}%` }))], dazu = mehr.length ? [wHead('Mehr Quizze dazu'), el('div', { class: 'ui-group' }, mehr.map(enZeile))] : [];
+    if (!f.w) { // selbst prüfen
+      const loesung = el('div', { class: 'w-a', hidden: true }, wInline(f.x)), fuss = el('div', { class: 'nc-btns' }), sag = (gut) => { if (gut) ok++; else falsch.push(f); n++; zeichnen(); };
+      fuss.append(el('button', { class: 'btn primary', onclick: () => { loesung.hidden = false; fuss.replaceChildren(el('button', { class: 'btn', onclick: () => sag(false) }, 'Noch nicht'), el('button', { class: 'btn primary', onclick: () => sag(true) }, 'Wusste ich')); } }, 'Antwort zeigen'));
+      box.replaceChildren(el('div', { class: 'th-quiz' }, ...kopf, el('h2', {}, wInline(f.q)), el('p', { class: 'muted' }, 'Sag es erst selbst, laut oder im Kopf.'), loesung, fuss, nicoDabei(!n)), ...dazu); return;
+    }
     const antworten = f.w.map((t) => el('button', { class: 'th-antwort', onclick: (e) => {
       const gut = t === f.x; if (gut) ok++; else falsch.push(f);
       antworten.forEach((b, i) => { b.disabled = true; if (f.w[i] === f.x) b.classList.add('richtig'); }); if (!gut) e.currentTarget.classList.add('falsch');
@@ -113,9 +133,9 @@ function thQuiz(box, a, { mehr = [], fertig }) {
       nicoAntwort(box, gut);
       weiter.lastChild.focus({ preventScroll: true }); weiter.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     } }, wInline(t)));
-    box.replaceChildren(el('div', { class: 'th-quiz' }, el('p', { class: 'w-meta' }, `Frage ${n + 1} von ${liste.length}`), el('div', { class: 'ui-bar' }, el('i', { style: `width:${100 * n / liste.length}%` })),
+    box.replaceChildren(el('div', { class: 'th-quiz' }, ...kopf, f.vor && el('p', { class: 'sn-was' }, f.vor),
       el('h2', {}, wInline(f.q)), el('div', { class: 'th-antworten' }, antworten), weiter, nicoDabei(!n)),
-    ...(mehr.length ? [wHead('Mehr Quizze dazu'), el('div', { class: 'ui-group' }, mehr.map(enZeile))] : []));
+    ...dazu);
   };
   zeichnen();
 }
