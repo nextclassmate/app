@@ -1,6 +1,6 @@
 # Systemarchitektur NextClassmate
 
-Stand 26. Dezember 2026 · Version 11.6, aus dem Quellcode gelesen
+Stand 27. Dezember 2026 · Version 12.22, aus dem Quellcode gelesen
 
 NextClassmate ist eine statische Web-App ohne eigenen Anwendungsserver. Rechenarbeit und Daten liegen auf dem Gerät. Supabase übernimmt Anmeldung, Postgres-Datenbank und Zugriffsschutz für alle, die ein Konto haben.
 
@@ -26,7 +26,7 @@ Push-Nachrichten an den Betreiber laufen zusätzlich über den Push-Dienst seine
 
 ## Komponenten
 
-Der größte Teil des Systems ist JavaScript im Browser. Auf dem Server gibt es Tabellen, Datenbankfunktionen und zwei kleine Edge Functions.
+Der größte Teil des Systems ist JavaScript im Browser. Auf dem Server gibt es Tabellen, Datenbankfunktionen und drei kleine Edge Functions.
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ flowchart LR
 | --- | --- | --- |
 | Oberfläche | Seiten für Heute, Lernen, Plan und Tools | HTML und CSS, `index.html`, `heute.js`, `plan.js` |
 | Kern | Zustand, Navigation, Notenberechnung, Speichern | JavaScript ohne Framework, `app.js` |
-| Lernmodule | 486 Lernzettel, Übungen, Quiz, Karteikarten | Markdown in `wissen/`, `wissen.js`, je Fach eigene Dateien |
+| Lernmodule | 594 Lernzettel, Übungen, Quiz, Karteikarten | Markdown in `wissen/`, `wissen.js`, je Fach eigene Dateien |
 | Texterkennung | Stundenplan und Vokabeln aus Fotos lesen | Tesseract als WebAssembly auf dem Gerät, `scan.js` |
 | Formeln und Rechnen | Formeln setzen, Ausdrücke und Graphen berechnen | KaTeX und math.js, beide lokal in `vendor/` |
 | Konto und Abgleich | Anmeldung, Token, Synchronisierung | `fetch` ohne Supabase-Bibliothek, `app.js`, `anmeldung.js` |
@@ -65,10 +65,10 @@ flowchart LR
 | Supabase Auth | Passwörter prüfen, Token ausstellen | Dienst von Supabase |
 | Postgres | Konten, App-Daten, Bestenliste, Ereignisse | `supabase/*.sql` |
 | Edge Function `admin-push` | Push-Nachrichten an den Betreiber | Deno, alle 5 Minuten von der Datenbank angestoßen |
-| Edge Function `lernplan-push` | Erinnerung an den Lernplan, leere Push-Nachricht ohne Inhalt | Deno, stündlich von der Datenbank angestoßen, nur ab 16 |
+| Edge Function `lernplan-push` | Erinnerung an den Lernplan, leere Push-Nachricht ohne Inhalt | Deno, stündlich von der Datenbank angestoßen, nur ab 16, in der App noch ausgeschaltet (`MIT_LERNPUSH = false`) |
 | Edge Function `melde-mail` | E-Mail bei gemeldeten Klassenbeiträgen | Deno und Resend, gehört zur ausgeblendeten Klasse |
 | Admin-Board | Nutzung, Feedback und Fehler ansehen | `admin/`, nur für ein festgelegtes Konto |
-| Alte Adresse | Weiterleitung und ältere installierte Apps | eigenes Repository mit eigenem Service Worker |
+| Alte Adressen | Weiterleitung, Datenumzug und ältere installierte Apps | eigene Repositories mit eigenem Service Worker |
 
 ## Architekturprinzipien
 
@@ -87,13 +87,13 @@ Fast jede Entscheidung spart Betrieb und Kosten und verschiebt dafür Verantwort
 
 | Entscheidung | Nutzen | Preis |
 | --- | --- | --- |
-| Statische Seite auf GitHub Pages | Kein Server zu warten, einfache Veröffentlichung | Keine eigenen HTTP-Header, keine HttpOnly-Cookies |
+| Statische Seite auf GitHub Pages, Adresse nextclassmate.de | Kein Server zu warten, einfache Veröffentlichung | Keine eigenen HTTP-Header, keine HttpOnly-Cookies |
 | Supabase für Anmeldung und Datenbank | Geprüfte Anmeldung und Postgres aus einer Hand | Abhängigkeit von einem Anbieter, Regeln müssen exakt stimmen |
 | Browser spricht direkt mit der Datenbank-API | Keine Zwischenschicht | Zeilenregeln sind die entscheidende Schranke |
 | Ein JSON-Dokument pro Konto | Einfacher Abgleich, gleiche Form lokal und auf dem Server | Kein Zusammenführen einzelner Änderungen |
 | Benutzername statt E-Mail | Weniger personenbezogene Daten | Passwort lässt sich nur mit dem Notfall-Code zurücksetzen |
 | Token im localStorage | Funktioniert ohne eigenen Server, Anmeldung bleibt erhalten | Eingeschleuster Code könnte die Token lesen |
-| JavaScript ohne Framework und Build | Wenig Abhängigkeiten, direkt lesbar | 108 einzelne Skripte teilen sich einen globalen Namensraum |
+| JavaScript ohne Framework und Build | Wenig Abhängigkeiten, direkt lesbar | 114 einzelne Skripte teilen sich einen globalen Namensraum |
 
 ## Authentifizierung
 
@@ -129,18 +129,23 @@ Die Regeln in `supabase/setup.sql` vergleichen jede Zeile mit `auth.uid()` aus d
 
 Das Risiko ist eingeschleuster Code (XSS), denn Skripte auf der Seite können den localStorage lesen. Eine Content-Security-Policy in der App erlaubt nur eigene Skripte und keinen Inline-Code.
 
-HttpOnly-Cookies wären gegen das Auslesen stärker. Sie bräuchten einen eigenen Server vor Supabase und eine eigene Domain. Der localStorage ist damit ein bewusster Kompromiss der statischen Seite.
+HttpOnly-Cookies wären gegen das Auslesen stärker. Sie bräuchten einen eigenen Server vor Supabase. Der localStorage ist damit ein bewusster Kompromiss der statischen Seite.
 
 ### Passwort vergessen
 
 1. Beim Anlegen des Kontos erzeugt die App einen Notfall-Code mit 16 Zeichen und zeigt ihn an.
 2. Auf dem Server liegt nur sein SHA-256-Hash.
 3. Eine Datenbankfunktion prüft den Code und setzt das neue Passwort. Der Code ist danach verbraucht.
-4. Laut SQL sind höchstens 5 falsche Codes pro Benutzername und Stunde möglich.
+4. Alle bestehenden Sitzungen des Kontos werden beendet.
+5. Pro Benutzername sind höchstens 5 falsche Codes in der Stunde möglich.
+
+### Abmelden
+
+Abmelden beendet die Sitzung auf dem Server. Auf Wunsch löscht die App dabei auch die Daten auf dem Gerät. In fremden Rahmen starten App und Admin-Board nicht, das schützt vor untergeschobenen Klicks.
 
 ## Datenhaltung
 
-Das Gerät ist der erste Speicherort. Mit Konto liegt eine Kopie als ein JSON-Dokument in der Tabelle `planner`, laut SQL höchstens 5 MB pro Konto.
+Das Gerät ist der erste Speicherort. Mit Konto liegt eine Kopie als ein JSON-Dokument in der Tabelle `planner`, höchstens 5 MB pro Konto.
 
 ```mermaid
 sequenceDiagram
