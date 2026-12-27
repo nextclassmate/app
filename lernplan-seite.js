@@ -9,7 +9,9 @@ const lpSumme = (l = []) => l.reduce((n, a) => n + a.min, 0);
 const lpArt = (a) => (a.von > 1 ? `${a.runde}. Mal üben` : LP_ART[a.art]);
 // Was genau dran ist: erst lesen, dann abwechselnd Quiz und Aufgaben, zum Schluss das große Quiz. Danach richtet sich auch die Lernrunde
 const lpEigene = (e, t) => e.karten?.[t] || [];
-const lpModus = (a) => (a.art === 'wdh' ? 'Großes Quiz' : a.art === 'lernen' ? (a.z ? 'Lesen' : 'Nachlesen') : a.z ? (a.runde % 2 ? 'Quiz' : 'Aufgaben') : lpEigene(a.e, a.t).length ? 'Abfragen' : 'Üben');
+// Gibt es zum Thema einen Lernweg (lernweg.js), ist beim Lernen und Üben auch eine Station daraus dabei
+const lpLernweg = (a) => (a.z && typeof lwZu === 'function' && lwZu(`${a.z.f}/${a.z.i}`)) || null;
+const lpModus = (a) => (a.art === 'wdh' ? 'Großes Quiz' : a.art === 'lernen' ? (a.z ? 'Lesen' : 'Nachlesen') : a.z ? `${lpLernweg(a) ? 'Spiel und ' : ''}${a.runde % 2 ? 'Quiz' : 'Aufgaben'}` : lpEigene(a.e, a.t).length ? 'Abfragen' : 'Üben');
 const lpTitel = (a) => `${lpModus(a)}: ${a.t}`;
 const lpWas = (e) => EVENT_TYPES[e.type] || 'Test';
 const lpName = (e) => e.subject || e.title || lpWas(e);

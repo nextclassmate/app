@@ -10,7 +10,7 @@ const LPR_EIGEN = [['book-open', 'Lies nach', 'Schlag dein Heft oder Buch auf un
 let lprPause = null; // angefangene Aufgabe von heute
 
 const lprMix = (l, e) => { const rang = (x) => ({ 0: 0, 1: 2 }[e.fragen?.[x.id]] ?? 1); return shuffle(l).sort((x, y) => rang(x) - rang(y)); }; // zuerst, was falsch war, dann Neues
-const lprPool = (a, z) => ({ quiz: thFragen(a).map((f) => ({ art: 'quiz', ...f, id: `${z.f}/${z.i}|${f.q}`, von: a.titel })), auf: a.aufgaben.map((x) => ({ art: 'aufgabe', q: x.q, a: x.a, id: `${z.f}/${z.i}|${x.q}`, von: a.titel })) });
+const lprPool = (a, z) => ({ quiz: thSchritte(a).map((f) => ({ ...f, id: `${z.f}/${z.i}|${f.k}`, von: a.titel })), auf: a.aufgaben.map((x) => ({ art: 'aufgabe', q: x.q, a: x.a, id: `${z.f}/${z.i}|${x.q}`, von: a.titel })) });
 // Eigene Fragen zu Themen, die es bei uns nicht gibt: Der Plan fragt sie später ab
 const lprEigene = (e, t) => lpEigene(e, t).map(([q, a]) => ({ art: 'aufgabe', eigen: true, q, a, id: `${t}|${q}`, von: t }));
 async function lprLaden(z) { const a = (await wFile(z.f)).find((x) => x.id === z.i); if (a) await wNeeds(a); return a; }
@@ -25,9 +25,11 @@ async function lprSchritte(b) {
     return shuffle(out).slice(0, 24);
   }
   const a = b.z && await lprLaden(b.z); if (!a) return eigen();
-  const p = lprPool(a, b.z), rest = b.min - (b.art === 'lernen' ? b.z.w : 0), teil = { Quiz: 0.8, Aufgaben: 0.25 }[lpModus(b)] || 0.5; // so viel der Zeit gehört den Fragen
+  // Aus dem Lernweg die nächste offene Station, danach eine beliebige. Die bewegte Erklärung kommt vor dem Lesen
+  const weg = lpLernweg(b), st = weg && (lwDran(weg) || shuffle(weg.stationen.filter((s) => !s.film && !s.zeit))[0]), spiel = st ? [{ art: 'spiel', w: weg.id, s: st.id }] : [];
+  const p = lprPool(a, b.z), rest = Math.max(4, b.min - (b.art === 'lernen' ? b.z.w : 0) - (st ? 4 : 0)), teil = b.art === 'lernen' ? 0.5 : b.runde % 2 ? 0.8 : 0.25; // so viel der Zeit gehört den Fragen
   const auf = lprMix(p.auf, b.e).slice(0, Math.max(1, Math.min(8, Math.round(rest * (1 - teil) / 1.5)))), quiz = lprMix(p.quiz, b.e).slice(0, Math.max(3, Math.min(20, Math.round(rest * teil / 0.5))));
-  return [...(b.art === 'lernen' ? lesen(a) : []), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
+  return [...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
 }
 
 async function lprAuf(b) {
@@ -35,7 +37,7 @@ async function lprAuf(b) {
   let l = [], n = 0, erg = [], sek = 0, tipp = Date.now(), laeuft = true; const davor = document.activeElement;
   const ball = el('i', { class: 'lpr-ball' }), bahn = el('div', { class: 'lpr-bahn', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': 0 }, el('i'), ball, uiIcon('flag')), kopf = el('b'), art = el('span'), mitte = el('div', { class: 'lpr-mitte' }), fuss = el('footer', { class: 'lpr-fuss' });
   const box = el('div', { class: 'lpr', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lernrunde' }, el('header', { class: 'lpr-oben' }, el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Runde unterbrechen', onclick: () => zu(true) }, uiIcon('x')), el('div', {}, el('p', {}, kopf, art), bahn)), mitte, fuss);
-  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); zu(true); } };
+  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); zu(true); } };
   for (const k of ['pointerdown', 'keydown', 'wheel', 'touchmove']) box.addEventListener(k, () => { tipp = Date.now(); }, { passive: true });
   const uhr = setInterval(() => { if (!document.hidden && Date.now() - tipp < 90000) sek++; }, 1000);
   document.body.classList.add('lpn-offen'); draussen.forEach((x) => { x.inert = true; }); addEventListener('keydown', taste); document.body.append(box);
@@ -47,7 +49,7 @@ async function lprAuf(b) {
   }
   const knopf = (t, tun, cls = 'primary') => el('button', { type: 'button', class: `btn ${cls}`, onclick: tun }, t);
   const zeig = (cls, inhalt, knoepfe) => { box.dataset.art = cls; mitte.replaceChildren(...inhalt.filter(Boolean)); fuss.replaceChildren(...knoepfe.filter(Boolean)); mitte.scrollTop = 0; const h = $('h1, h2', mitte); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); };
-  const stand = () => { const p = l.length ? n / l.length : 0; bahn.style.setProperty('--p', p); bahn.setAttribute('aria-valuemax', l.length); bahn.setAttribute('aria-valuenow', n); kopf.textContent = b.t; art.textContent = lpModus(b); };
+  const stand = () => { const p = l.length ? n / l.length : 0; bahn.style.setProperty('--p', p); bahn.setAttribute('aria-valuemax', l.length); bahn.setAttribute('aria-valuenow', n); kopf.textContent = b.t; art.textContent = { lesen: 'Lesen', quiz: 'Quiz', aufgabe: l[n]?.karte || l[n]?.eigen ? 'Abfragen' : 'Aufgaben', spiel: 'Spiel', karten: 'Eigene Fragen', eigen: 'Heft und Buch' }[l[n]?.art] || ''; };
   const weiter = () => { n++; stand(); if (n >= l.length) ende(); else schritt(); };
   const merk = (x, gut) => { if (x.nochmal) return; erg.push({ x, gut }); b.e.fragen = { ...b.e.fragen, [x.id]: gut ? 1 : 0 }; if (!gut) l.push({ ...x, w: x.w && shuffle(x.w.slice()), nochmal: true }); };
 
@@ -56,7 +58,8 @@ async function lprAuf(b) {
     if (x.art === 'lesen') { const k = el('div', { class: 'w-body' }); k.append(...wHtml(x.t)); return zeig('lesen', [x.n > 1 && el('p', { class: 'lpr-was' }, `Abschnitt ${x.i + 1} von ${x.n}`), k], [n > 0 && knopf('Zurück', () => { n--; schritt(); }, ''), knopf(l[n + 1]?.art === 'lesen' ? 'Weiter' : 'Verstanden, jetzt üben', weiter)]); }
     if (x.art === 'eigen') return zeig('eigen', [el('div', { class: 'lpr-eigen' }, el('span', {}, uiIcon(x.icon)), el('h1', {}, x.titel), el('p', {}, x.text))], [knopf('Erledigt', weiter)]);
     if (x.art === 'karten') return kartenSeite();
-    const was = el('p', { class: 'lpr-was' }, x.nochmal ? 'Noch einmal' : b.art === 'wdh' ? x.von : x.eigen ? 'Deine Frage' : x.art === 'quiz' ? 'Frage' : 'Aufgabe');
+    if (x.art === 'spiel') return spielSeite(x);
+    const was = el('p', { class: 'lpr-was' }, x.nochmal ? 'Noch einmal' : b.art === 'wdh' ? x.von : x.eigen ? 'Deine Frage' : x.vor ? x.vor : x.karte ? 'Weißt du es noch?' : x.art === 'quiz' ? 'Frage' : 'Aufgabe');
     if (x.art === 'quiz') {
       const tasten = x.w.map((t) => el('button', { type: 'button', class: 'th-antwort', onclick: (ev) => {
         const gut = t === x.x; merk(x, gut); buzz(gut ? 10 : [20, 40, 20]); tasten.forEach((k, i) => { k.disabled = true; if (x.w[i] === x.x) k.classList.add('richtig'); }); if (!gut) ev.currentTarget.classList.add('falsch');
@@ -64,8 +67,15 @@ async function lprAuf(b) {
       } }, wInline(t)));
       return zeig('quiz', [was, el('h1', {}, wInline(x.q)), el('div', { class: 'lpr-antworten' }, tasten)], [el('p', {}, 'Tippe auf eine Antwort.')]);
     }
-    const q = el('div', { class: 'w-q' }), s = el('div', { class: 'w-a', hidden: true }), sag = (gut) => { merk(x, gut); weiter(); }; if (x.eigen) { q.append(el('p', {}, x.q)); s.append(el('p', {}, x.a)); } else { q.append(...wHtml(x.q)); s.append(...wHtml(x.a)); }
-    zeig('aufgabe', [was, q, s], [el('p', {}, 'Lös sie erst selbst, im Kopf oder auf Papier.'), knopf('Lösung zeigen', () => { s.hidden = false; fuss.replaceChildren(knopf('Noch nicht', () => sag(false), ''), knopf('Hatte ich richtig', () => sag(true))); s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); })]);
+    const q = el('div', { class: 'w-q' }), s = el('div', { class: 'w-a', hidden: true }), sag = (gut) => { merk(x, gut); weiter(); }; if (x.karte) { q.className = ''; q.append(el('h1', {}, wInline(x.q))); s.append(el('p', {}, wInline(x.a))); } else if (x.eigen) { q.append(el('p', {}, x.q)); s.append(el('p', {}, x.a)); } else { q.append(...wHtml(x.q)); s.append(...wHtml(x.a)); }
+    zeig('aufgabe', [was, q, s], [el('p', {}, x.karte || x.eigen ? 'Sag es erst selbst, laut oder im Kopf.' : 'Lös sie erst selbst, im Kopf oder auf Papier.'), knopf(x.karte || x.eigen ? 'Antwort zeigen' : 'Lösung zeigen', () => { s.hidden = false; fuss.replaceChildren(knopf('Noch nicht', () => sag(false), ''), knopf(x.karte || x.eigen ? 'Wusste ich' : 'Hatte ich richtig', () => sag(true))); s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); })]);
+  }
+
+  // Eine Station aus dem Lernweg, sie läuft über der Runde und kehrt hierher zurück
+  function spielSeite(x) {
+    const w = LW.find((y) => y.id === x.w), s = w?.stationen.find((y) => y.id === x.s); if (!s) return weiter();
+    const los = () => lwSpielen(w, s, { box, zu: () => $('.primary', fuss)?.focus({ preventScroll: true }), fertig: (gut, alle) => { for (let i = 0; i < alle; i++) erg.push({ spiel: true, gut: i < gut }); weiter(); } });
+    return zeig('spiel', [el('div', { class: 'lpr-spiel' }, lwBild(w), el('p', { class: 'lpr-was' }, s.film ? 'Bewegte Erklärung' : 'Spiel'), el('h1', {}, s.name), el('p', {}, s.start))], [knopf('Überspringen', weiter, ''), knopf(s.film ? 'Ansehen' : 'Spielen', los)]);
   }
 
   // Selbst Fragen aufschreiben. Gemerkt wird schon beim Tippen, gefragt gleich danach und an den nächsten Tagen
@@ -80,7 +90,7 @@ async function lprAuf(b) {
 
   /* Wie lief es? Der Plan passt sich gleich an */
   function ende() {
-    lprPause = null; const gut = erg.filter((x) => x.gut).length, q = erg.length ? gut / erg.length : 0.6; if (erg.length) track('quiz', erg.length);
+    lprPause = null; const gut = erg.filter((x) => x.gut).length, q = erg.length ? gut / erg.length : 0.6; const eigene = erg.filter((x) => !x.spiel).length; if (eigene) track('quiz', eigene); // das Spiel zählt seine Fragen selbst
     if (!lpDaten().fertig[b.id]) lpHaken(b);
     if (b.art === 'wdh') return fertig(gut);
     const e = b.e, t = b.t, alt = { stand: { ...e.stand }, mehr: { ...e.mehr } }; let wahl = q >= 0.9 ? 2 : q >= 0.6 ? 1 : 0;
@@ -91,7 +101,7 @@ async function lprAuf(b) {
       let naechste = lpPlan().aufgaben.filter((x) => x.e === e && x.t === t && !x.fertig).sort((x, y) => x.tag.localeCompare(y.tag))[0];
       if (!k && !naechste) { e.mehr[t] = Math.min(3, (e.mehr[t] || 0) + 1); naechste = lpPlan().aufgaben.filter((x) => x.e === e && x.t === t && !x.fertig)[0]; }
       save(); [...reihe.children].forEach((x, i) => x.setAttribute('aria-pressed', String(i === k)));
-      const wann = naechste && lpTagName(naechste.tag, todayIso()), tag = wann === 'Morgen' ? 'morgen' : `am ${wann}`;
+      const wann = naechste && lpTagName(naechste.tag, todayIso()), tag = wann === 'Morgen' ? 'morgen' : wann === 'Heute' ? 'heute' : `am ${wann}`;
       satz.textContent = !naechste ? 'Das Thema kommt am letzten Lerntag in der Wiederholung noch einmal dran.' : k === 2 ? `Stark. ${tag[0].toUpperCase()}${tag.slice(1)} frischst du es nur kurz auf.` : k ? `${tag[0].toUpperCase()}${tag.slice(1)} übst du es noch einmal.` : `Kein Problem. ${tag[0].toUpperCase()}${tag.slice(1)} üben wir es noch einmal, und danach öfter.`;
     };
     reihe.append(...LP_STAND.map((x, k) => el('button', { type: 'button', onclick: () => { buzz(6); nimm(k); } }, el('span', { 'aria-hidden': 'true' }, [0, 1, 2].map((i) => el('i', { class: i <= k ? 'da' : '' }))), x)));

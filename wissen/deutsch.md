@@ -309,7 +309,7 @@ Mehrteilige Datumsangaben bekommen nach der neuen Fassung auch ein schließendes
 - Komma zwischen Hauptsätzen mit *und*? :: Freigestellt
 - Komma vor *als* im Vergleich? :: Nur, wenn ein Nebensatz mit eigenem Verb folgt
 - Wie viele Kommas braucht ein eingeschobener Nebensatz? :: Zwei, eines davor und eines danach
-- Ab wann ist die neue Fassung der Regeln in Schulen verbindlich? :: Spätestens ab dem Schuljahr 2027/28
+- Kommas bei *Berlin die Hauptstadt wächst*? :: Zwei: *Berlin, die Hauptstadt, wächst.*
 
 # Zeitformen: Tempus im Deutschen
 id: zeitformen

@@ -105,7 +105,7 @@ function snRest() {
   const a = sn.a, uebung = a ? Math.min(SN_QUIZ, a.karten.length) * 0.5 + Math.min(SN_AUFGABEN, a.aufgaben.length) * 1.5 : 0;
   if (sn.teil === 'lesen' && sn.ab) return Math.max(1, Math.round(sn.ab.lese * (1 - sn.n / snAbschnitte(a).length) + abUebung(sn.ab)));
   if (sn.teil === 'lesen') return Math.max(1, Math.round((wFind(sn.id)?.w || 3) * (1 - sn.n / snAbschnitte(a).length) + uebung));
-  return Math.max(1, Math.round(sn.liste.slice(sn.n).reduce((m, x) => m + (x.art === 'quiz' ? 0.5 : 1.5), 0)));
+  return Math.max(1, Math.round(sn.liste.slice(sn.n).reduce((m, x) => m + (x.art === 'quiz' || x.karte ? 0.5 : 1.5), 0)));
 }
 
 /* ---------- 2. Kurz lesen: ein Abschnitt nach dem anderen ---------- */
@@ -129,7 +129,7 @@ function snLesen() {
 
 /* ---------- 3. Üben: Fragen und Aufgaben, Falsches kommt am Ende noch einmal ---------- */
 function snListe(nur) {
-  const a = sn.a, quiz = thFragen(a).map((f) => ({ art: 'quiz', id: f.q, ...f })), auf = a.aufgaben.map((x) => ({ art: 'aufgabe', id: x.q, ...x }));
+  const a = sn.a, quiz = thSchritte(a).map((f) => ({ id: f.k, ...f })), auf = a.aufgaben.map((x) => ({ art: 'aufgabe', id: x.q, ...x }));
   if (nur) return [...quiz, ...auf].filter((x) => nur.has(x.id));
   return [...quiz.slice(0, SN_QUIZ), ...auf.slice(0, SN_AUFGABEN)];
 }
@@ -142,7 +142,7 @@ function snUeben() {
   if (!sn.liste) { sn.liste = sn.ab ? abListe(sn.ab) : snListe(); sn.erg = []; sn.n = 0; }
   const x = sn.liste[sn.n], nico = nicoDabei(!sn.n, sn.zuletzt), weiter = el('div', { class: 'th-weiter', 'aria-live': 'polite' });
   const naechste = (gut = null) => { sn.n++; sn.zuletzt = gut; if (sn.n >= sn.liste.length) snFertig(); renderSchnell(true); };
-  const check = sn.ab?.art === 'check', kopf = [sn.ab ? abKopf(sn.ab.art === 'lernen' ? 0.5 + sn.n / sn.liste.length / 2 : sn.n / sn.liste.length) : snSchritte(sn.n / sn.liste.length), el('p', { class: 'sn-meta' }, el('span', {}, x.nochmal ? 'Noch einmal' : `${x.art === 'quiz' ? 'Frage' : 'Aufgabe'} ${sn.n + 1} von ${sn.liste.length}`), el('span', {}, `Noch etwa ${snRest()} Min.`))];
+  const check = sn.ab?.art === 'check', kopf = [sn.ab ? abKopf(sn.ab.art === 'lernen' ? 0.5 + sn.n / sn.liste.length / 2 : sn.n / sn.liste.length) : snSchritte(sn.n / sn.liste.length), el('p', { class: 'sn-meta' }, el('span', {}, x.nochmal ? 'Noch einmal' : `${x.art === 'quiz' || x.karte ? 'Frage' : 'Aufgabe'} ${sn.n + 1} von ${sn.liste.length}`), el('span', {}, `Noch etwa ${snRest()} Min.`))];
   if (x.art === 'quiz') {
     const antwort = (t, knopf) => {
       const gut = t === x.x; snAntwort(x, gut); $('.ab-weissnicht', box)?.remove();
@@ -152,14 +152,14 @@ function snUeben() {
       weiter.lastChild.focus({ preventScroll: true }); weiter.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
     const antworten = x.w.map((t) => el('button', { type: 'button', class: 'th-antwort', onclick: (e) => antwort(t, e.currentTarget) }, wInline(t)));
-    const box = el('div', { class: 'th-quiz' }, !/\?\s*$/.test(x.q) && el('p', { class: 'sn-was' }, 'Was gehört dazu?'), el('h2', {}, wInline(x.q)), el('div', { class: 'th-antworten' }, antworten), check && el('button', { type: 'button', class: 'nc-link ab-weissnicht', onclick: () => antwort(null) }, 'Weiß ich nicht'), weiter, nico);
+    const box = el('div', { class: 'th-quiz' }, x.vor && el('p', { class: 'sn-was' }, x.vor), el('h2', {}, wInline(x.q)), el('div', { class: 'th-antworten' }, antworten), check && el('button', { type: 'button', class: 'nc-link ab-weissnicht', onclick: () => antwort(null) }, 'Weiß ich nicht'), weiter, nico);
     return [...kopf, box];
   }
   const q = el('div', { class: 'w-q' }), s = el('div', { class: 'w-a', hidden: true }), act = el('div', { class: 'sn-fuss' });
   q.append(...wHtml(x.q)); s.append(...wHtml(x.a));
   const sag = (gut) => { snAntwort(x, gut); naechste(gut); };
-  act.append(el('button', { type: 'button', class: 'btn primary', onclick: () => { s.hidden = false; act.replaceChildren(el('button', { type: 'button', class: 'btn', onclick: () => sag(false) }, 'Noch nicht'), el('button', { type: 'button', class: 'btn primary', onclick: () => sag(true) }, 'Hatte ich richtig')); act.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 'Lösung zeigen'));
-  return [...kopf, el('div', { class: 'sn-aufgabe' }, el('p', { class: 'muted' }, 'Löse sie erst selbst, im Kopf oder auf Papier.'), q, s, act, nico)];
+  act.append(el('button', { type: 'button', class: 'btn primary', onclick: () => { s.hidden = false; act.replaceChildren(el('button', { type: 'button', class: 'btn', onclick: () => sag(false) }, 'Noch nicht'), el('button', { type: 'button', class: 'btn primary', onclick: () => sag(true) }, x.karte ? 'Wusste ich' : 'Hatte ich richtig')); act.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, x.karte ? 'Antwort zeigen' : 'Lösung zeigen'));
+  return [...kopf, el('div', { class: 'sn-aufgabe' }, el('p', { class: 'muted' }, x.karte ? 'Sag es erst selbst, laut oder im Kopf.' : 'Löse sie erst selbst, im Kopf oder auf Papier.'), q, s, act, nico)];
 }
 
 /* ---------- 4. Ergebnis: Was sitzt, was noch nicht? ---------- */

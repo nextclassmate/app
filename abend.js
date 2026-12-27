@@ -192,10 +192,10 @@ const abKurzfassung = (a) => [a.kurz, ...abMerke(a), '## Das musst du wissen', a
 /* ---------- Fragen auswählen ---------- */
 const abKey = (id, q) => `${id}|${q}`;
 function abPool(id, art) {
-  const a = abThemen[id], l = art === 'quiz' ? thFragen(a).map((f) => ({ art, ...f })) : shuffle(a.aufgaben.slice()).map((x) => ({ art, ...x }));
+  const a = abThemen[id], l = art === 'quiz' ? thSchritte(a) : shuffle(a.aufgaben.slice()).map((x) => ({ art, ...x }));
   // Zuerst, was falsch war, dann Neues, zuletzt, was schon saß
-  const rang = (x) => ({ 0: 0, 1: 2 }[ab.war[abKey(id, x.q)]] ?? 1);
-  return l.map((x) => ({ ...x, von: id, id: abKey(id, x.q) })).sort((x, y) => rang(x) - rang(y));
+  const rang = (x) => ({ 0: 0, 1: 2 }[ab.war[abKey(id, x.k || x.q)]] ?? 1);
+  return l.map((x) => ({ ...x, von: id, id: abKey(id, x.k || x.q) })).sort((x, y) => rang(x) - rang(y));
 }
 // Reihum aus jedem Thema: Gemischt fühlt es sich schwerer an, bleibt aber besser hängen
 function abReihum(ids, art, n) {
