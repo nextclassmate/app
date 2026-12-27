@@ -50,6 +50,7 @@ body.lw-an { overflow: hidden; }
   .lw-innen .qa-chip { min-height: 60px; padding: 0 20px; font-size: 21px; } .lw-innen .qa-pair { min-height: 72px; font-size: 19px; } .lw-innen .qa-check { min-height: 58px; font-size: 18px; } .lw-innen .lw-fall p, .lw-innen .lw-fall dl { font-size: 19px; } .lw-innen .lw-fall h2 { font-size: 20px; }
   .lw-innen .lw-schritte { font-size: 22px; } .lw-innen .lw-pruefen { min-height: 58px; min-width: 220px; font-size: 18px; } .lw-innen .lw-tipp input { min-height: 76px; font-size: 28px; }
 }
+@media (min-width: 700px) and (min-height: 700px) and (max-height: 900px) { .lw-fragt { margin-bottom: 18px; } .lw-fragt > .nico { height: 112px; } .lw-fragt > div:last-child { padding: 14px 20px; } .lw-innen .lw-waage svg { max-height: 27vh; } .lw-innen .lw-ops .lw-knopf { min-height: 62px; } .lw-innen .lw-schritte { margin: 4px 0 10px; } }
 /* Rückmeldung */
 .lw-unten { flex: none; border-top: 1px solid var(--line); background: var(--card); padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); } .lw-unten[hidden] { display: none; }
 .lw-unten > div { display: flex; align-items: center; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; } .lw-sagt { flex: 1; min-width: 0; font-size: 16px; line-height: 1.45; } .lw-sagt b { display: block; font-size: 18px; } .lw-sagt p { margin: 3px 0 0; text-wrap: pretty; }
