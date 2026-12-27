@@ -478,8 +478,8 @@ function lessonLabel(l) {
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = state.settings.theme;
-  // „Heute“ ist immer dunkel, damit der Tagesbogen leuchtet; alle anderen Seiten folgen der Einstellung
-  const heute = currentView === 'today' && !document.body.classList.contains('logged-out');
+  // Nur die Landschaft auf „Heute“ ist immer dunkel, alles andere folgt der Einstellung
+  const heute = currentView === 'today' && Object.keys(state.timetable).length > 0 && typeof lsAn === 'function' && lsAn() && !document.body.classList.contains('logged-out');
   const dark = heute || t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.classList.toggle('nacht', heute);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -3785,7 +3785,7 @@ function shareApp() {
   const me = isAccount() && getAuth()?.username;
   const url = me && MIT_LOHN ? `${APP_URL}?ref=${encodeURIComponent(me.toLowerCase())}` : APP_URL;
   shareText('NextClassmate',
-    'NextClassmate: Lernzettel zu 20 Fächern, Aufgaben mit Lösungsweg, Karteikarten und dein Stundenplan an einem Ort. Kostenlos und ohne Werbung.'
+    'NextClassmate: Lernzettel zu 27 Fächern, Aufgaben mit Lösungsweg, Karteikarten und dein Stundenplan an einem Ort. Kostenlos und ohne Werbung.'
       + (me && MIT_LOHN ? ' Wenn du über diesen Link ein Konto erstellst, bekommst du 50 Münzen geschenkt' : '')
       + (MIT_LOHN ? ' Und mit dem Code LEOPOLD bekommst du noch 200 Münzen extra (Einstellungen, Gutschein-Code).' : '') + ' Hier geht es los:',
     url, 'Text und Link kopiert ✓');
