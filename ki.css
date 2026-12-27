@@ -1,14 +1,22 @@
-/* NextClassmate – KI-Bot-Vorschau (ki.js): Kacheln wie auf „Tools“ */
-#ki-main > :not(.to-gross) { max-width: 720px; } .ki-kopf { margin: 0 0 18px; font-size: 16px; line-height: 1.5; color: var(--muted); text-wrap: pretty; } #ki-main .ui-group { margin-bottom: 16px; } .ki-mehr { grid-column: 1 / -1; padding: 16px; border-radius: 18px; background: var(--card); } .ki-mehr > p { margin: 0; font-size: 16px; line-height: 1.45; }
-.ki-beispiel { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } .ki-verlauf { display: flex; flex-direction: column; gap: 8px; padding: 14px; } .ki-verlauf p { max-width: 86%; margin: 0; padding: 9px 13px; border-radius: 14px; font-size: 15px; line-height: 1.4; } .ki-verlauf .ich { align-self: flex-end; background: var(--accent-soft); color: var(--text); } .ki-verlauf .bot { align-self: flex-start; background: var(--fill); color: var(--text); } #ki-main .to-gross { grid-auto-flow: dense; margin-bottom: 24px; } #ki-main [aria-expanded="true"] .to-bild { outline: 3px solid var(--text); outline-offset: -3px; }
-@media (min-width: 900px) { .to-gross.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 860px; } }
-#ki-main .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* NextClassmate – KI-Bot-Vorschau (ki.js): nur Nico, so groß wie der Platz über der Leiste, darüber seine Sprechblase */
+.ki-buehne { display: flex; flex-direction: column; align-items: center; height: calc(100dvh - 165px); min-height: 380px; cursor: pointer; }
+.ki-satz { flex: none; display: flex; align-items: flex-end; justify-content: center; height: 132px; width: 100%; max-width: 560px; margin: 0; }
+.ki-satz > span { position: relative; max-width: 100%; padding: 16px 22px; border-radius: 22px; background: var(--card); color: var(--text); text-align: center; text-wrap: balance; }
+.ki-satz > span::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 18px; height: 18px; margin-left: -9px; background: inherit; transform: rotate(45deg); border-radius: 0 0 4px 0; }
+.ki-satz b { display: block; font-size: 21px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; } .ki-satz small { display: block; margin-top: 5px; font-size: 16px; line-height: 1.35; color: var(--muted); }
+.ki-nico { flex: 1; min-height: 0; margin: 18px 0 0; padding: 0; border: 0; border-radius: 24px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; } .ki-nico .nico { height: 100%; }
+@media (max-height: 500px) { /* Handy quer: Nico links, die Sprechblase rechts daneben */
+  .ki-buehne { flex-direction: row-reverse; justify-content: center; gap: 24px; height: calc(100dvh - 128px); min-height: 190px; } .ki-satz { width: auto; max-width: 380px; height: auto; } .ki-nico { flex: none; height: 100%; margin: 0; }
+  .ki-satz > span::after { left: -7px; bottom: 50%; margin: 0 0 -9px; border-radius: 0 0 0 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ki-satz > span { animation: kiAuf .22s ease-out; transform-origin: 50% 100%; } .ki-nico .nico { animation: kiHops .32s ease-out; transform-origin: 50% 100%; }
+  @keyframes kiAuf { from { opacity: 0; transform: scale(.92); } }
+  @keyframes kiHops { 0% { transform: scale(1.03, .95); } 55% { transform: translateY(-10px) scale(.99, 1.01); } }
+}
 
-/* Tafeln */
+/* Tafel mit dem Rechenweg für Premium */
 .ki-tafel svg { display: block; width: 100%; aspect-ratio: 400 / 210; } .ki-tafel path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .ki-tafel .zug { stroke-dasharray: 1; }
 .ki-tafel :is(.k1, .k2, .k3, .k4) { display: none; } .ki-tafel.k1 .k1, .ki-tafel.k2 .k2, .ki-tafel.k3 .k3, .ki-tafel.k4 .k4 { display: inline; }
 .t0 { background: #fdfdfb; } .t0 .karo { stroke: #d5dff0; stroke-width: 1; } .t0 .rand { stroke: #f0a3a3; stroke-width: 1.5; } .t0 .blau { stroke: #1b2f8f; stroke-width: 4.6; } .t0 .gut { stroke: #0c7a43; stroke-width: 5.4; } .t0 .rot { stroke: #d92b2b; stroke-width: 3.4; } .t0 .gut.k4 { stroke-width: 6; }
-.t1 { background: #0a0d18; } .t1 :is(.tag, .abend) { opacity: 0; transition: opacity 1.8s; } .t1 .tag { fill: #2f86f0; } .t1.k2 .tag, .t1.k3 .abend { opacity: 1; } .t1 .sonne { fill: #ffd84a; transition: transform 2s, fill 2s; } .t1.k3 .sonne { fill: #ff6a3a; transform: translate(26px, 128px) scale(1.15); transform-origin: 44px 40px; } .t1 .lang { stroke: #ff5a4d; stroke-width: 5; } .t1 .kurz { stroke: #6fb3ff; stroke-width: 4; } .t1 .streu { stroke: #d6ebff; stroke-width: 2.4; } .t1 .luft { fill: #fff; transition: opacity 1s; } .t1.k3 .luft { opacity: 0; } .t1 .abendrot { stroke: #ffe1a8; stroke-width: 4; } .t1 :is(.lang, .kurz) { transition: opacity .9s; } .t1.k2 .lang { opacity: 0; } .t1.k2 .kurz:not(.streu), .t1.k3 .streu { opacity: 0; } .t1 path.boden { fill: #0a0d18; } .t1 .wer circle, .t1 .wer path { fill: #0a0d18; } .t1:not(.k2) :is(.wer circle, .wer path, path.boden) { fill: #1f2638; } .t1 :is(.boden, .wer *) { transition: fill 1.4s; }
-.t2 { background: #0a0d18; } .t2 .wand { fill: #2d7a4b; } .t2 .innen { fill: #d9f2dc; } .t2 path.saft { fill: #a9d8f5; } .t2 .chloro ellipse { fill: #35a853; } .t2 .chloro path { stroke: #1d7436; stroke-width: 2.5; } .t2 .kern { fill: #8a5cd6; } .t2 .kern2 { fill: #5b34a3; } .t2 .mito ellipse { fill: #f0803c; } .t2 .mito path { stroke: #a8480f; stroke-width: 3; } .t2 .knopf { fill: #10131b; } .t2 .ring { fill: none; stroke: #10131b; stroke-width: 3; transform-box: fill-box; transform-origin: center; } .t2 text { fill: #fff; font: 700 16px var(--font); text-anchor: middle; } .t2 .wort rect { fill: #10131b; } .t2.k2 .frage.k1, .t2.k4 .frage.k3 { display: none; }
-@media (min-width: 640px) { .ki-beispiel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ki-tafel svg { height: 100%; aspect-ratio: auto; min-height: 170px; } .ki-verlauf { justify-content: center; } }
 @keyframes kiZug { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
