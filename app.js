@@ -503,12 +503,13 @@ const navGroup = (name) => ['today', 'ki', 'lernplan'].includes(name) ? name : N
 const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
 const navZiel = (name) => name === 'events' ? 'homework' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
-const isPractice = (name) => ['tages', 'probieren', 'lerntyp', 'schnell', 'rekorde', 'spick'].includes(name);
+const isPractice = (name) => ['tages', 'probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg'].includes(name);
 let navReady = false; // erst nach dem Start wandern Seitenwechsel in den Verlauf, damit „Zurück“ funktioniert
-const viewHash = (name) => `#${name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name}`;
+const viewHash = (name) => `#${name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
 function showView(name) {
   name = navZiel(name); if (name !== 'music') musikTools = false;
   if (name !== currentView && typeof endPreview === 'function') endPreview(false); // Vorschau beim Wechseln beenden
+  if (name !== 'lernweg' && typeof lwSchliessen === 'function') lwSchliessen(); // offenes Lernspiel beenden
   currentView = name;
   const v = $(`#view-${name}`);
   $$('.view').forEach((x) => (x.hidden = x !== v));
@@ -532,7 +533,7 @@ function openHash(hash) {
   try { path = decodeURIComponent(path); } catch (e) { return false; }
   const [name, ...rest] = path.split('/');
   if (!/^[a-z]+$/.test(name) || !document.getElementById(`view-${navZiel(name)}`)) return false;
-  if (name === 'wissen' && typeof wissenOpen === 'function') wissenOpen(rest[0], rest[1]); else if (name === 'schnell' && typeof schnellAuf === 'function') { const o = snOffen(), id = rest.join('/'); if (rest[0] === 'plan') abOeffnen(rest[1], rest[2]); else if (sn.id === id && sn.teil !== 'wahl') showView(name); else if (id) schnellAuf(id, o?.id === id ? o : {}); else schnellWahl(); } else if (name === 'probieren' && typeof probierenAuf === 'function') probierenAuf(rest[0]); else showView(name);
+  if (name === 'wissen' && typeof wissenOpen === 'function') wissenOpen(rest[0], rest[1]); else if (name === 'schnell' && typeof schnellAuf === 'function') { const o = snOffen(), id = rest.join('/'); if (rest[0] === 'plan') abOeffnen(rest[1], rest[2]); else if (sn.id === id && sn.teil !== 'wahl') showView(name); else if (id) schnellAuf(id, o?.id === id ? o : {}); else schnellWahl(); } else if (name === 'probieren' && typeof probierenAuf === 'function') probierenAuf(rest[0]); else if (name === 'lernweg' && typeof lwAuf === 'function') lwAuf(rest[0], rest[1]); else showView(name);
   return true;
 }
 window.addEventListener('popstate', () => { navReady = false; if (!openHash(location.hash)) showView('today'); navReady = true; });
@@ -635,6 +636,7 @@ function render() {
   if (currentView === 'lernplan' && typeof renderLernplan === 'function') renderLernplan();
   if (currentView === 'rekorde' && typeof renderRekorde === 'function') renderRekorde();
   if (currentView === 'spick' && typeof renderSpick === 'function') renderSpick();
+  if (currentView === 'lernweg' && typeof renderLernweg === 'function') renderLernweg();
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
