@@ -4,7 +4,7 @@
 const SERVER = '%SERVER%';
 const OEFFENTLICH = '%OEFFENTLICH%';
 const SCHLUESSEL = '%SCHLUESSEL%';
-const BOARD = 'https://nextclassmate.github.io/admin/';
+const BOARD = 'https://nextclassmate.de/admin/';
 const SPEICHER = 'nc-admin-letzte-zahlen';
 
 async function holen() {

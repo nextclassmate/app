@@ -44,7 +44,7 @@ function szBlatt(a, teile) {
     return s;
   }));
   $$('a', inhalt).forEach((l) => l.replaceWith(...l.childNodes)); $$('[id]', inhalt).forEach((x) => x.removeAttribute('id'));
-  return el('article', { class: `sz-blatt ${sz.luecken ? 'luecken' : ''}` }, el('header', {}, el('h1', {}, a.titel), el('span', {}, `${wName(a.fach)} · Zum Üben, nicht für die Arbeit`)), inhalt, el('footer', {}, 'nextclassmate.github.io'));
+  return el('article', { class: `sz-blatt ${sz.luecken ? 'luecken' : ''}` }, el('header', {}, el('h1', {}, a.titel), el('span', {}, `${wName(a.fach)} · Zum Üben, nicht für die Arbeit`)), inhalt, el('footer', {}, 'nextclassmate.de'));
 }
 // Größte Schrift, bei der alles in die zwei Spalten passt. Passt es auch klein nicht, fallen Teile von hinten weg
 function szPassen(blatt) {

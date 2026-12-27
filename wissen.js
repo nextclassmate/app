@@ -198,7 +198,7 @@ async function wArtikel(box, key) {
         MIT_PREMIUM && el('button', { class: 'nc-icon sz-knopf', 'aria-label': `Spickzettel${hatPremium() ? '' : ', kommt mit Premium'}`, title: 'Spickzettel auf einer Seite', onclick: () => spickAuf(id) }, uiIcon('scissors'), !hatPremium() && pmZeichen(true)))),
     S.length > 1 && leiste, S.map(([k]) => F[k]),
     rel.length > 0 && el('section', { class: 'w-rel' }, el('h2', {}, 'Verwandte Themen'), el('div', { class: 'w-list' }, rel.slice(0, 4).map((x) => wRow(x, { fach: x.f !== a.fach })))),
-    el('p', { class: 'w-druck' }, `© ${new Date().getFullYear()} NextClassmate, nur zum eigenen Lernen · nextclassmate.github.io`)));
+    el('p', { class: 'w-druck' }, `© ${new Date().getFullYear()} NextClassmate, nur zum eigenen Lernen · nextclassmate.de`)));
   gehe(wk.schritt?.id === id ? wk.schritt.k : 'lernen');
   window.scrollTo(0, 0);
 }

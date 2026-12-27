@@ -1,6 +1,6 @@
 # NextClassmate
 
-Lernzettel, Übungen, Karteikarten, Stundenplan und Noten als Web-App (PWA): https://nextclassmate.github.io/
+Lernzettel, Übungen, Karteikarten, Stundenplan und Noten als Web-App (PWA): https://nextclassmate.de/
 
 Reines HTML, CSS und JavaScript, kein Build-Schritt. GitHub Pages veröffentlicht den Branch `main` automatisch.
 

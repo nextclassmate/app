@@ -7,7 +7,7 @@ import webpush from 'npm:web-push@3.6.7';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const CORS = { 'Access-Control-Allow-Origin': 'https://nextclassmate.github.io', 'Access-Control-Allow-Headers': 'apikey, content-type', 'Access-Control-Allow-Methods': 'POST' };
+const CORS = { 'Access-Control-Allow-Origin': 'https://nextclassmate.de', 'Access-Control-Allow-Headers': 'apikey, content-type', 'Access-Control-Allow-Methods': 'POST' };
 const antwort = (daten: unknown, status = 200) => new Response(JSON.stringify(daten), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 async function db(name: string, werte: Record<string, unknown> = {}) {
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     const oeffentlich = await db('_admin_push_schluessel', { neu_oeffentlich: neu.publicKey, neu_privat: neu.privateKey });
     const post = await db('_admin_push_holen');
     if (post) {
-      webpush.setVapidDetails('https://nextclassmate.github.io', post.oeffentlich, post.privat);
+      webpush.setVapidDetails('https://nextclassmate.de', post.oeffentlich, post.privat);
       await Promise.all(post.sendungen.map(async (s: any) => {
         try {
           const a = webpush.generateRequestDetails(s.abo, JSON.stringify({ titel: s.titel, text: s.text, ziel: s.ziel }), { TTL: 43200 });

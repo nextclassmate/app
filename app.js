@@ -3780,7 +3780,7 @@ async function shareText(title, text, url, copiedMsg) {
   catch (e) { toast(url); }
 }
 // Ältere installierte Apps laufen noch unter der früheren Adresse weiter, geteilt wird immer die neue
-const APP_URL = location.hostname === 'leopoldbeuer-code.github.io' ? 'https://nextclassmate.github.io/' : new URL('./', location.href).href;
+const APP_URL = location.hostname.endsWith('.github.io') ? 'https://nextclassmate.de/' : new URL('./', location.href).href;
 function shareApp() {
   const me = isAccount() && getAuth()?.username;
   const url = me && MIT_LOHN ? `${APP_URL}?ref=${encodeURIComponent(me.toLowerCase())}` : APP_URL;
@@ -4622,7 +4622,7 @@ const IG_PAGE = `<rect x="0" y="0" width="192" height="280" fill="#fff"/>
   <rect x="12" y="190" width="168" height="10" rx="5" fill="#eee"/>`;
 function igSafariBar() {
   return `<rect x="0" y="222" width="192" height="58" fill="#f9f9fb" opacity=".97"/><line x1="0" y1="222" x2="192" y2="222" stroke="#d1d1d6"/>
-  <rect x="12" y="230" width="168" height="22" rx="11" fill="#e5e5ea"/><text x="96" y="245" font-size="9" fill="#3c3c43" text-anchor="middle" font-family="system-ui">🔒 nextclassmate.github.io</text>
+  <rect x="12" y="230" width="168" height="22" rx="11" fill="#e5e5ea"/><text x="96" y="245" font-size="9" fill="#3c3c43" text-anchor="middle" font-family="system-ui">🔒 nextclassmate.de</text>
   <g stroke="#0a84ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 264 l-5 5 l5 5"/><path d="M48 264 l5 5 l-5 5" opacity=".35"/>
   <path d="M136 262 h10 a2 2 0 0 1 2 2 v10 h-12 a2 2 0 0 1 -2 -2 v-8 a2 2 0 0 1 2 -2z M139 262 v-2 h10 a2 2 0 0 1 2 2 v10 h-3"/><rect x="164" y="262" width="12" height="12" rx="2"/></g>
   ${IG_SHARE(96, 269, 0.75)}`;
@@ -4687,7 +4687,7 @@ function igSteps() {
         <text x="178" y="92" font-size="10.5" font-weight="800" fill="#0a84ff" font-family="system-ui" text-anchor="end">Hinzufügen</text>
         <rect x="10" y="108" width="172" height="62" rx="10" fill="#fff"/>${IG_APPICON(20, 118, 42)}
         <text x="72" y="136" font-size="11" fill="#1c1c1e" font-family="system-ui">NextClassmate</text><line x1="72" y1="144" x2="172" y2="144" stroke="#e5e5ea"/>
-        <text x="72" y="160" font-size="7.5" fill="#8e8e93" font-family="system-ui">nextclassmate.github.io</text>
+        <text x="72" y="160" font-size="7.5" fill="#8e8e93" font-family="system-ui">nextclassmate.de</text>
         <text x="20" y="190" font-size="7.5" fill="#8e8e93" font-family="system-ui">Ein Symbol wird zu deinem Home-Bildschirm</text>
         <text x="20" y="200" font-size="7.5" fill="#8e8e93" font-family="system-ui">hinzugefügt, damit du die App schnell öffnest.</text>
         ${IG_PULSE(150, 88, 18)}${igArrow(150, 84, 'down')}`) },

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nextclassmate.github.io/sitemap.xml
+Sitemap: https://nextclassmate.de/sitemap.xml

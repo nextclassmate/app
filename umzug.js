@@ -2,7 +2,7 @@
 'use strict';
 if (window.top !== window.self) { document.documentElement.hidden = true; throw new Error('NextClassmate läuft nicht in einem fremden Rahmen'); }
 (() => {
-  const ALT = 'https://leopoldbeuer-code.github.io';
+  const ALT = ['https://nextclassmate.github.io', 'https://leopoldbeuer-code.github.io'];
   const $ = (id) => document.getElementById(id);
   const melde = (text, fehler) => { $('status').hidden = !text; $('status').textContent = text; $('status').className = fehler ? 'err' : ''; };
   const eigene = () => Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.'));
@@ -63,13 +63,13 @@ if (window.top !== window.self) { document.documentElement.hidden = true; throw 
   const von = window.opener;
   let da = false;
   window.addEventListener('message', (e) => {
-    if (da || !von || e.origin !== ALT || e.source !== von || e.data?.typ !== 'nc-umzug-daten') return;
+    if (da || !von || !ALT.includes(e.origin) || e.source !== von || e.data?.typ !== 'nc-umzug-daten') return;
     da = true;
-    uebernehmen(e.data.daten, e.data.ziel, () => von.postMessage({ typ: 'nc-umzug-fertig' }, ALT));
+    uebernehmen(e.data.daten, e.data.ziel, () => von.postMessage({ typ: 'nc-umzug-fertig' }, e.origin));
   });
   if (von) {
     melde('Umzug läuft …');
-    von.postMessage({ typ: 'nc-umzug-bereit' }, ALT);
+    ALT.forEach((a) => von.postMessage({ typ: 'nc-umzug-bereit' }, a));
     setTimeout(() => { if (!da) { melde(''); $('holen').hidden = false; } }, 5000);
   } else $('holen').hidden = false;
 
