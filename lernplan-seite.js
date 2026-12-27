@@ -33,7 +33,7 @@ function lpWeg(e, p) {
 // Der große Knopf: ein Tipp, und die Runde für heute läuft
 function lpLos(p) {
   const l = (p.tage[p.heute] || []).filter((a) => !a.fertig).sort((a, b) => a.e.date.localeCompare(b.e.date)), a = l.find((x) => x.id === lprPause?.id) || l[0]; if (!a) return null;
-  return el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(a) }, el('i', { 'aria-hidden': 'true' }, uiIcon('play')), el('span', {}, el('b', {}, a.id === lprPause?.id ? 'Weiterlernen' : 'Heute lernen'), el('small', {}, `${lpSumme(l)} Minuten: ${lpTitel(a)}${l.length > 1 ? ` und ${l.length - 1} mehr` : ''}`)));
+  return el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(a) }, el('i', { 'aria-hidden': 'true' }, uiIcon('play')), el('span', {}, el('b', {}, a.id === lprPause?.id ? 'Weiterlernen' : 'Heute lernen'), el('small', {}, `${lpTitel(a)}${l.length > 1 ? ` und ${l.length - 1} mehr` : ''}, ${lpSumme(l)} Minuten`)));
 }
 function lpKopf(e, p) {
   const l = p.aufgaben.filter((a) => a.e === e), n = l.filter((a) => a.fertig).length, tage = daysBetween(p.heute, e.date);
