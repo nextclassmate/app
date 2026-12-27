@@ -3410,7 +3410,6 @@ $('#tut-next').addEventListener('click', () => {
 });
 $('#tut-skip').addEventListener('click', endTutorial);
 $('#tutorial-again').addEventListener('click', () => showTutorial(true));
-$('#heute-wahl').addEventListener('click', () => twAuf());
 
 
 /* ---------- Packliste für morgen ---------- */
