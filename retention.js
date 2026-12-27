@@ -207,9 +207,9 @@ if (localStorage.getItem('schulplaner.firstOpen')) {
 /* ---------- Ladebildschirm ausblenden, sobald alles bereit ist ---------- */
 (function ncBootDone() {
   const b = document.getElementById('nc-boot'); if (!b) return;
-  // Sobald alles bereit ist, geht es los. Nur ein kurzes Aufblitzen wird vermieden
-  const wait = Math.max(0, 450 - (Date.now() - (window.ncBootT0 || Date.now())));
-  // Die Flächen gleiten auseinander. Die App darunter lässt sich dabei schon bedienen
-  setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 650); }, wait);
+  // Sobald alles bereit ist, geht es los. Mindestens 0,7 Sekunden, damit nichts aufblitzt und Nico hochgucken kann
+  const wait = Math.max(0, 700 - (Date.now() - (window.ncBootT0 || Date.now())));
+  // Beim Ausblenden lässt sich die App darunter schon bedienen
+  setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 260); }, wait);
 })();
 if (!document.getElementById('login')?.hidden) ncOnboarding();

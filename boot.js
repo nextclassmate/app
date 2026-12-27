@@ -40,3 +40,6 @@ try {
   document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   document.documentElement.dataset.accent = (s.designV >= 4 && s.accent) || 'tinte';
 } catch (e) {}
+
+/* Ladebildschirm: Nico guckt erst hoch, wenn sein Bild da ist, sonst wäre die Bewegung beim ersten Besuch schon vorbei */
+document.addEventListener('load', function (e) { if (e.target.id === 'nc-boot-nico') e.target.parentNode.classList.add('da'); }, true);
