@@ -130,7 +130,7 @@ dialog.ms-share { width: min(440px, calc(100vw - 24px)); padding: 16px 20px 8px;
 .cap-variants { display: flex; gap: 6px; }
 .cap-v { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--ms-fill); color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 .cap-v.done { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
-.cap-v.active { background: var(--accent); color: #fff; }
+.cap-v.active { background: var(--taste); color: #fff; }
 :root[data-theme="dark"] .cap-v.active { color: #14121f; }
 .cap-v.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 .cap-canvas { width: min(100%, 440px); aspect-ratio: 1; align-self: center; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line), 0 0 0 1px var(--line); background: #fff; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

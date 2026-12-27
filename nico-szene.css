@@ -1,8 +1,8 @@
 /* Nico in Szenen: jedes bewegliche Teil liegt als eigenes Bild im Rahmen .ns */
 .ns { position: absolute; display: block; transform-origin: 50% 100%; } .ns > * { position: absolute; display: block; } .ns img { max-width: none; } .ns .ball { background-size: 1600% 100%; } .ns .zu { opacity: 0; }
 .tb-buehne .ns { left: 0; top: var(--oben); height: var(--nh); } .tb-buehne.allein .ns { left: auto; right: 40px; top: auto; bottom: 10px; height: 86%; }
-.ns-ferien.ns { height: auto !important; width: min(92%, calc(var(--nh) * 1.36)); right: 24px !important; bottom: 14px !important; } .ns-wochenende .ns { right: 90px; }
-.ns .z { font-weight: 800; color: #fff; opacity: 0; left: 37%; top: 8%; font-size: calc(var(--nh) * .11); line-height: 1; }
+.ns-ferien.ns { height: auto !important; width: min(96%, calc(var(--nh) * 1.42)); right: 2% !important; bottom: 12px !important; } .ns-wochenende .ns { right: 90px; }
+.ns .z { font-weight: 800; color: #fff; opacity: 0; left: 40%; top: 10%; font-size: calc(var(--nh) * .11); line-height: 1; }
 .kon { width: calc(var(--nh) * .024); height: calc(var(--nh) * .042); border-radius: 2px; background: var(--f); left: var(--x); top: -20%; }
 @media (prefers-reduced-motion: no-preference) {
   .ns .zu { animation: nsZu 4.6s 1.2s steps(1) infinite; } .ns-ganz { animation: tbAtem 2.6s ease-in-out infinite alternate; }
@@ -25,6 +25,6 @@
 @keyframes nsWieg { from { transform: rotate(-.9deg); } to { transform: rotate(.9deg); } }
 @keyframes nsBall { to { background-position-x: 106.667%; } } @keyframes nsBall2 { from { transform: translateX(-1.5%); } to { transform: translateX(1.5%); } }
 @keyframes nsDecke { to { transform: scaleY(1.035); } } @keyframes nsKopf { to { transform: translateY(-1.1%) rotate(-.6deg); } } @keyframes nsPfote { to { transform: translateY(-9%); } }
-@keyframes nsZ { 0% { opacity: 0; transform: translate(0, 40%) scale(.5); } 15% { opacity: .95; } 70% { opacity: .7; } 100% { opacity: 0; transform: translate(120%, -190%) scale(1.5) rotate(14deg); } }
+@keyframes nsZ { 0% { opacity: 0; transform: translate(0, 40%) scale(.5); } 15% { opacity: .95; } 70% { opacity: .7; } 100% { opacity: 0; transform: translate(110%, -90%) scale(1.25) rotate(14deg); } }
 .tb-buehne.ns-morgens .ns { left: 34px; } @media (max-width: 560px) { .tb-buehne.ns-morgens .ns { left: 10px; } }
 @media (min-width: 900px) { .tb-buehne:is(.ns-schulaus, .ns-wochenende) .ns { right: 110px; height: 88%; bottom: 6px; } }

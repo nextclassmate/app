@@ -22,8 +22,8 @@ function tbKopf(d) {
 const tbVorlesen = (d) => d.tag.length > 0 && el('p', { class: 'tb-lesen' }, `Heute: ${d.tag.map((x) => `${fmtMinutes(x.a)} ${x.n}`).join(', ')}`);
 
 /* ---------- Nico ---------- */
-// Auf Navy wäre der normale Pullover nicht zu sehen, deshalb ist er hier heller. Eine selbst gewählte Farbe bleibt.
-const tbPulli = () => { const p = nicoPulli(); return p.id === 'p-blau' ? { ...p, f: 'brightness(1.25) saturate(1.05)' } : p; };
+// Der normale Pullover ist Navy, auf der Fläche in Navy aber eine Spur heller, damit er sich abhebt. Eine selbst gewählte Farbe bleibt.
+const tbPulli = () => { const p = nicoPulli(); return p.id === 'p-blau' ? { ...p, f: 'hue-rotate(-8deg) saturate(.86) brightness(.74)' } : p; };
 function tbNico(d) {
   const szene = { gleich: 'morgens', stunde: 'unterricht', aus: 'schulaus', ferien: 'ferien', pause: '' }[d.art] ?? 'wochenende';
   // Die Liste rückt weiter, damit die laufende Stunde immer auf Höhe der Hand steht

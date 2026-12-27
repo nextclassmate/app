@@ -1,5 +1,5 @@
 /* NextClassmate – „Heute“ mit Nico (heute-bilder.js, Szenen in nico-szene.css) */
-.tb { --hell: var(--feld); --auf: #fff; } :root[data-accent="tinte"] .tb, :root:not([data-accent]) .tb { --hell: #14286e; --linie: #4a67d8; }
+.tb { --hell: var(--feld); --auf: #fff; } :root[data-accent="tinte"] .tb, :root:not([data-accent]) .tb { --hell: #14286e; --linie: #3d68d0; }
 .hs.tb { display: grid; padding: 0; background: var(--hell); color: var(--auf); }
 .hs.tb > .hs-neben { position: relative; z-index: 1; padding: 0 20px; } .hs.tb :focus-visible { outline-color: var(--auf); }
 #berge-zeile[hidden] { display: none; }
