@@ -4477,6 +4477,7 @@ const REF_REWARD = 100, REF_WELCOME = 50;
 })();
 async function claimReferral() {
   const ref = localStorage.getItem(REF_KEY);
+  if (ref && !MIT_LOHN) { localStorage.removeItem(REF_KEY); return; } // ohne Belohnungen kein Zweck: nichts an den Server
   if (!ref || !isAccount()) return;
   try {
     const ok = await ClassStore.rpc('claim_referral', { ref });
