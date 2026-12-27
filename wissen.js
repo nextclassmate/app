@@ -196,7 +196,7 @@ async function wArtikel(box, key) {
       el('div', { class: 'w-metarow' }, el('span', { class: 'w-meta' }, `${wLevel(I)}, etwa ${I.w} Minuten`), mark,
         el('button', { class: 'nc-icon', 'aria-label': 'Drucken oder als PDF sichern', title: 'Drucken oder als PDF sichern', onclick: () => print() }, uiIcon('printer')),
         MIT_PREMIUM && el('button', { class: 'nc-icon sz-knopf', 'aria-label': `Spickzettel${hatPremium() ? '' : ', kommt mit Premium'}`, title: 'Spickzettel auf einer Seite', onclick: () => spickAuf(id) }, uiIcon('scissors'), !hatPremium() && pmZeichen(true)))),
-    S.length > 1 && leiste, S.map(([k]) => F[k]),
+    typeof lwEinstieg === 'function' && lwEinstieg(id), S.length > 1 && leiste, S.map(([k]) => F[k]),
     rel.length > 0 && el('section', { class: 'w-rel' }, el('h2', {}, 'Verwandte Themen'), el('div', { class: 'w-list' }, rel.slice(0, 4).map((x) => wRow(x, { fach: x.f !== a.fach })))),
     el('p', { class: 'w-druck' }, `© ${new Date().getFullYear()} NextClassmate, nur zum eigenen Lernen · nextclassmate.de`)));
   gehe(wk.schritt?.id === id ? wk.schritt.k : 'lernen');
@@ -269,6 +269,7 @@ function renderUeben() {
   const kachel = (art, t, sub, go) => biKachel(art, t, sub, go);
   box.replaceChildren(...[
     drTestKarte(renderUeben),
+    ...(typeof lwAufUeben === 'function' ? lwAufUeben() : []),
     wHead('Womit willst du üben?'),
     el('div', { class: 'to-gross' },
       kachel('quiz', 'Quiz', 'Fragen zu jedem Fach', () => probierenAuf(null, 'quiz')),
@@ -347,7 +348,7 @@ document.addEventListener('keydown', (e) => {
   if (document.body.classList.contains('logged-out') || document.querySelector('dialog[open]')) return;
   if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); sucheAuf(); }
 });
-$('#top-back').addEventListener('click', () => { if (currentView === 'schnell') schnellZurueck(); else if (currentView === 'spick') spickZurueck(); else if (currentView === 'music' && musikTools) showView('musik'); else if (currentView === 'wissen' && wk.id) wissenOpen(wk.fach); else if (currentView === 'wissen') wissenOpen(); else if (W_FAECHER[currentView]) wissenOpen(currentView); else if (currentView === 'probieren' && enW.id) probierenAuf(); else if (currentView === 'probieren' && enW.f) { const f = enW.f; enW.f = ''; if (enW.von) wissenOpen(f); else showView('probieren'); } else if (currentView === 'lerntyp') wissenOpen(); else if (NAV_ZURUECK[currentView]) showView(NAV_ZURUECK[currentView]); else showView('ueben'); });
+$('#top-back').addEventListener('click', () => { if (currentView === 'schnell') schnellZurueck(); else if (currentView === 'spick') spickZurueck(); else if (currentView === 'lernweg') lwZurueck(); else if (currentView === 'music' && musikTools) showView('musik'); else if (currentView === 'wissen' && wk.id) wissenOpen(wk.fach); else if (currentView === 'wissen') wissenOpen(); else if (W_FAECHER[currentView]) wissenOpen(currentView); else if (currentView === 'probieren' && enW.id) probierenAuf(); else if (currentView === 'probieren' && enW.f) { const f = enW.f; enW.f = ''; if (enW.von) wissenOpen(f); else showView('probieren'); } else if (currentView === 'lerntyp') wissenOpen(); else if (NAV_ZURUECK[currentView]) showView(NAV_ZURUECK[currentView]); else showView('ueben'); });
 // Quizseiten der Fächer bekommen denselben Kopf wie die Lernzettel
 function fachKopf(name) {
   if (!W_FAECHER[name] || name === 'lernen') return;
