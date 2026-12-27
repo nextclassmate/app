@@ -1,6 +1,6 @@
 /* NextClassmate – Der Lernplan hinter „Morgen Test?“ (abend.js) */
 /* Themen auswählen */
-.ab-haken { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line-2); border-radius: 50%; color: transparent; } .ab-haken svg { width: 16px; height: 16px; stroke-width: 3; } .sn-zeile.an .ab-haken { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ab-haken { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line-2); border-radius: 50%; color: transparent; } .ab-haken svg { width: 16px; height: 16px; stroke-width: 3; } .sn-zeile.an .ab-haken { background: var(--taste); border-color: var(--taste-rand); color: #fff; }
 .ab-leiste { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 20px; padding: 12px 12px 12px 18px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--card); box-shadow: 0 6px 24px rgb(16 20 30 / .14); } .ab-leiste[hidden] { display: none; }
 .ab-leiste span { min-width: 0; } .ab-leiste b, .ab-leiste small { display: block; } .ab-leiste small { overflow: hidden; font-size: 14px; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; } .ab-leiste .btn { flex: none; min-height: 48px; }
 .ab-alle { width: 100%; min-height: 50px; margin-bottom: 8px; } .ab-fehlt { margin: 14px 0 0; }

@@ -25,7 +25,7 @@ const PALETTE = ['#2563eb', '#dc2626', '#15803d', '#ea580c', '#7c3aed', '#0d9488
 function defaultState() {
   return {
     version: 1,
-    settings: { theme: 'auto', days: 5, colorsV: 3, designV: 4, accent: 'tinte', pattern: 'keins' },
+    settings: { theme: 'auto', days: 5, colorsV: 3, designV: 5, accent: 'tinte', pattern: 'keins' },
     periods: [
       { start: '08:00', end: '08:45' },
       { start: '08:50', end: '09:35' },
@@ -59,7 +59,10 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return normalize(JSON.parse(raw));
+    const alt = JSON.parse(raw), neu = normalize(alt);
+    // Nach einer Umstellung gleich merken, sonst startet der Ladebildschirm noch in der alten Farbe
+    if (alt.settings?.designV !== neu.settings.designV) localStorage.setItem(STORAGE_KEY, JSON.stringify(neu));
+    return neu;
   } catch (e) {
     console.warn('Konnte Daten nicht laden', e);
     return defaultState();
@@ -81,9 +84,12 @@ function harmonizeSubjects(subjects) {
   return subjects;
 }
 // Ab 4.0: einmal auf die neue Farbe und ruhigen Hintergrund umstellen. Wer danach etwas anderes wählt, behält es.
+// Ab 5: das frühere Blau wird einmal zu Navy
 function newDesign(s) {
-  if ((s.designV || 0) >= 4) return s;
-  return { ...s, designV: 4, accent: !s.accent || s.accent === 'lila' ? 'tinte' : s.accent, pattern: 'keins' };
+  const v = s.designV || 0;
+  if (v >= 5) return s;
+  if (v >= 4) return { ...s, designV: 5, accent: s.accent === 'blau' ? 'tinte' : s.accent };
+  return { ...s, designV: 5, accent: !s.accent || ['lila', 'blau'].includes(s.accent) ? 'tinte' : s.accent, pattern: 'keins' };
 }
 // Farben landen in SVG-Text. Aus Sicherungen und vom Server deshalb nur echte Farbwerte annehmen
 function sichereFarben(subjects) {

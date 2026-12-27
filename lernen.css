@@ -129,7 +129,7 @@ dialog.learn-dlg { overflow-x: hidden; }
 .learn-tap { min-height: 20px; }
 .k-q { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px 0 16px; padding: 26px 16px; border-radius: 20px; background: var(--fill-2); text-align: center; }
 .k-q .side { font-size: 14px; font-weight: 600; color: var(--muted); } .k-q .word { font-size: clamp(24px, 6.5vw, 34px); font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.k-listen { width: 84px; height: 84px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 30px; cursor: pointer; }
+.k-listen { width: 84px; height: 84px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--taste); color: #fff; font-size: 30px; cursor: pointer; }
 .k-fb { margin: 12px 0; text-align: center; } #learn-stage .geo-opts { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); } #learn-stage .geo-opt { overflow-wrap: anywhere; min-height: 58px; }
 .k-ring { position: relative; width: 124px; height: 124px; margin: 6px auto 14px; } .k-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 27px; font-weight: 800; }
 .learn-done h2 { margin: 0 0 4px; } .k-miss { text-align: left; } .k-miss .ui-group { background: var(--fill-2); box-shadow: none; } .k-end { display: grid; gap: 10px; margin-top: 16px; } .k-end .btn { min-height: 50px; font-size: 17px; }
@@ -139,7 +139,7 @@ dialog.learn-dlg { overflow-x: hidden; }
 #view-tages :is(.tc-home, .tc-pick) { max-width: 640px; }
 .tc-dots { display: grid; grid-template-columns: repeat(7, 1fr); max-width: 330px; gap: 6px; } .tc-dots span { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .tc-dots i { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--fill); color: #fff; font-size: 14px; } .tc-dots .on i { background: var(--green); } .tc-dots .now { color: var(--text); } .tc-dots .now:not(.on) i { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
-.tc-subs { display: flex; flex-wrap: wrap; gap: 9px; } .tc-subs button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 15px 8px 12px; border: 0; border-radius: 99px; background: var(--fill); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; } .tc-subs .on { background: var(--accent); color: #fff; } .tc-subs .ui-i { font-size: 14px; }
+.tc-subs { display: flex; flex-wrap: wrap; gap: 9px; } .tc-subs button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 15px 8px 12px; border: 0; border-radius: 99px; background: var(--fill); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; } .tc-subs .on { background: var(--taste); color: #fff; } .tc-subs .ui-i { font-size: 14px; }
 :root[data-theme="dark"] .tc-subs .on { color: #14121f; }
 .tc-res { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--card); } .tc-res .tc-dots { width: 100%; margin-top: 8px; }
 #learn-stage { outline: none; } #learn-stage .geo-opt { font-size: 16px; overflow-wrap: break-word; hyphens: auto; }
