@@ -83,6 +83,7 @@
   <link rel="stylesheet" href="abend.css?v=12.2">
   <link rel="stylesheet" href="premium-lernen.css?v=12.2">
   <link rel="stylesheet" href="netz.css?v=12.2">
+  <link rel="stylesheet" href="tablet.css?v=12.2">
   <link rel="stylesheet" href="anmeldung.css?v=12.2">
   <!-- Altersabfrage beim ersten Öffnen. Normalerweise übernimmt anmeldung.js, das hier ist der Ersatz, falls die Datei fehlt -->
   <div id="age-gate" class="age-gate" hidden>
@@ -563,6 +564,7 @@
 
     <section id="view-settings" class="view" data-title="Einstellungen" hidden>
       <div class="set-wrap">
+      <div class="set-teil">
       <div class="card pr-kopf" id="profil-main"></div>
       <div class="card" id="account-card">
         <div class="small" id="account-info"></div>
@@ -607,12 +609,13 @@
             <div class="row gap wrap"><button id="notify-on" class="btn primary">Erlauben</button><button id="notify-test" class="btn" hidden>Test senden</button></div></div>
         </details>
         <details class="set" id="install-card" hidden>
-          <summary class="ui-row"><i data-ic="smartphone" data-tile="var(--green)"></i><span class="ui-row-t"><b>Als App aufs Handy</b><small>Eigenes Symbol, läuft auch ohne Internet</small></span><span class="ui-chev"><i data-ic="chevron-right"></i></span></summary>
+          <summary class="ui-row"><i data-ic="smartphone" data-tile="var(--green)"></i><span class="ui-row-t"><b>Als App installieren</b><small>Eigenes Symbol, läuft auch ohne Internet</small></span><span class="ui-chev"><i data-ic="chevron-right"></i></span></summary>
           <div class="set-body"><ol id="install-steps"></ol>
             <button type="button" class="btn primary" id="install-guide-btn">Schritt für Schritt zeigen</button></div>
         </details>
       </div>
 
+      </div><div class="set-teil">
       <p class="ui-label">Aussehen</p>
       <div class="ui-group">
         <div class="set-zeile"><b>Hell oder dunkel</b><div class="segmented" id="theme-switch" role="group" aria-label="Hell oder dunkel"><button data-theme="auto">Auto</button><button data-theme="light">Hell</button><button data-theme="dark">Dunkel</button></div></div>
@@ -631,6 +634,7 @@
         <label class="ui-row"><i data-ic="handshake" data-tile="var(--green)"></i><span class="ui-row-t"><b>Hilfe nach einer schlechten Note</b><small>Ein Hinweis auf „Heute“ mit dem passenden Thema</small></span><input type="checkbox" id="hilfe-toggle" class="switch" checked></label>
       </div>
 
+      </div><div class="set-teil">
       <p class="ui-label">Daten</p>
       <div class="ui-group">
         <details class="set">
@@ -659,6 +663,7 @@
         </details>
       </div>
 
+      </div><div class="set-teil">
       <p class="ui-label">Rechtliches</p>
       <div class="ui-group" id="legal-card">
         <a class="ui-row" href="rechtliches.html#impressum"><i data-ic="building" data-tile="var(--gray)"></i><span class="ui-row-t"><b>Impressum</b><small>Wer hinter NextClassmate steht</small></span><span class="ui-chev"><i data-ic="chevron-right"></i></span></a>
@@ -670,6 +675,7 @@
         <p class="muted small center">NextClassmate · Version 12.2 <span class="beta-badge">Beta</span></p>
         <p class="muted small center">Ein Projekt von <a href="leopold-beuer/">Leopold Beuer, M.O.L DOC</a></p>
         <small class="nc-von">von M.O.L DOC</small>
+      </div>
       </div>
       </div>
     </section>
