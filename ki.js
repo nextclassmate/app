@@ -49,8 +49,7 @@ const KI_SAGT = [
   ['liest', 'Ich werde dir Lernzettel zu deinem Thema schreiben.'],
   ['denkt', 'Ich bin dann eine KI und kann mich auch mal irren. Aufsätze schreibe ich nicht für dich.'],
 ];
-const KI_GROSS = ['fokus']; // diese Haltung gibt es auch in img/nico/gross
-const kiNico = (n) => nicoBild(KI_SAGT[n][0], { gross: KI_GROSS.includes(KI_SAGT[n][0]) });
+const kiNico = (n) => nicoBild(KI_SAGT[n][0], { gross: true });
 function renderKi() {
   if ($('#ki-main').firstChild) return; // Neuzeichnen lässt den Satz stehen, bei dem man gerade ist
   let n = 0, naechster = null;

@@ -1,5 +1,5 @@
 /* NextClassmate – Nico, der Dachs: ein Bild je Haltung (img/nico) und sein Pullover in Wunschfarbe.
-   Vier Haltungen gibt es für „Heute“ (heute-bilder.js) auch größer in img/nico/gross.
+   Bis auf kopf gibt es jede Haltung auch größer in img/nico/gross, für „Heute“ (heute-bilder.js) und den KI-Bot (ki.js).
    Der Pullover liegt als eigenes Bild darüber, deshalb reicht ein Farbfilter und Fell und Augen bleiben, wie sie sind. */
 'use strict';
 const NICO_GROESSE = { kopf: [358, 300], hallo: [351, 520], zeigt: [428, 520], jubelt: [416, 520], daumen: [287, 520], liest: [287, 520], denkt: [292, 520], fokus: [294, 520], schlaeft: [286, 520] };
