@@ -1,7 +1,7 @@
 /* NextClassmate – Wie lernst du? Neun kurze Fragen zu den Lerngewohnheiten, dazu ein Typ und Tipps, die in die App führen.
    Bewusst kein Test nach „visuell“ oder „auditiv“: Dass man mit dem passenden Kanal deutlich besser lernt, ist nicht belegt
    (Pashler u. a. 2008; Clinton-Lisell & Litzinger 2024). Die Vorliebe wird trotzdem gefragt und ehrlich eingeordnet.
-   Das Ergebnis liegt nur auf dem Gerät (LT_KEY). Danach stehen auf „Heute“ Vorschläge zum Typ, und der Test bietet sich einmal von selbst an.
+   Das Ergebnis liegt nur auf dem Gerät (LT_KEY). Danach stehen auf „Heute“ Vorschläge zum Typ, die Lernrunden im Lernplan richten sich danach (ltRunde), und der Test bietet sich einmal von selbst an.
    Wird nach wissen.js, karten.js und fokus.js geladen. */
 'use strict';
 
@@ -21,10 +21,11 @@ const LT_FRAGEN = [
 ];
 
 const ltKarten = () => { openDeckId = null; showView('cards'); };
+const ltPlanen = (e) => { showView('lernplan'); lpNeuAuf(e); };
 const LT_TIPP = {
   karten: ['layers', 'Mit Karteikarten abfragen', 'Erst überlegen, dann umdrehen. Was du nicht wusstest, kommt bald wieder.', ltKarten],
   quiz: ['circle-help', 'Ein Quiz machen', 'Zeigt dir schnell, was schon sitzt und was nicht.', () => probierenAuf(null, 'quiz')],
-  test: ['calendar-check', 'Deinen nächsten Test eintragen', 'Die App verteilt die Themen auf die Tage davor.', () => openEvent()],
+  test: ['calendar-check', 'Deinen nächsten Test eintragen', 'Die App verteilt die Themen auf die Tage davor.', () => ltPlanen()],
   wiederholen: ['repeat', 'Lernzettel bewerten', 'Sag nach dem Lesen, wie sicher du bist. Dann schlägt dir die App das Thema wieder vor.', () => wissenOpen()],
   mix: ['shuffle', 'Gemischte Aufgaben lösen', 'Acht Aufgaben mit Lösungsweg. So lernst du, welcher Weg passt.', () => { wMix.fach = null; wMix.list = null; showView('ueben'); }],
   probieren: ['shapes', 'Etwas ausprobieren', 'Interaktive Übungen, bei denen du siehst, warum etwas so ist.', () => probierenAuf(null, 'werkzeug')],
@@ -44,6 +45,14 @@ const LT_VORLIEBE = {
   lesen: ['pencil', 'Du lernst am liebsten mit Lesen und Schreiben', 'Das passt gut zu Textaufgaben, Aufsätzen und Vokabeln.'],
   machen: ['hand', 'Du lernst am liebsten mit Ausprobieren', 'Das passt gut zu Versuchen, Matheaufgaben und Informatik.'],
 };
+// So ändert sich die Lernrunde im Lernplan (ltRunde)
+const LT_PLAN = {
+  verteilen: 'Zuerst kommen ein paar Fragen zu älteren Themen, damit sie bleiben.',
+  abfragen: 'Nach dem Lesen holst du alles aus dem Kopf. Viele Fragen kommen ohne Auswahl.',
+  verstehen: 'Nach dem Lesen erklärst du es selbst. Aufgaben kommen vor dem Quiz.',
+  fokus: 'Zuerst kommt das Handy weg, und in der Mitte machst du kurz Pause.',
+  plan: 'Quiz und Aufgaben sind gemischt, dazu kommen Fragen zu älteren Themen.',
+};
 // Ein Zeichen je Typ: wie das Lernen über die Zeit aussieht
 const LT_BILD = {
   verteilen: [2, 2, 2, 2, 2, 2, 3, 5, 10, 22, 48].map((h, i) => `<rect x="${i * 16}" y="${48 - h}" width="10" height="${h}"/>`).join(''),
@@ -55,6 +64,8 @@ const LT_BILD = {
 
 const lt = { i: -1, a: [] }; // -1: Start oder Ergebnis, sonst die Nummer der Frage
 function ltLaden() { try { const x = JSON.parse(localStorage.getItem(LT_KEY)); return x && LT_TYPEN[x.typ] && x.punkte ? x : null; } catch (e) { return null; } }
+
+const ltTyp = () => { const x = ltLaden(); return x && !x.aus ? x.typ : null; }; // null: nichts anpassen
 
 // Der Typ ist die Gewohnheit, an der am meisten zu holen ist. Läuft alles schon gut, ist es der Plan-Typ
 function ltAuswerten(antworten) {
@@ -72,7 +83,9 @@ function ltStart() { lt.i = 0; lt.a = []; ltSeite(); }
 function ltAntwort(n) {
   lt.a[lt.i] = n; lt.i++;
   if (lt.i >= LT_FRAGEN.length) {
-    try { localStorage.setItem(LT_KEY, JSON.stringify({ ...ltAuswerten(lt.a), ...(ltLaden()?.aus ? { aus: true } : {}) })); } catch (e) { toast('Speichern fehlgeschlagen'); }
+    // Das letzte Ergebnis bleibt zum Vergleich dabei. Wer am selben Tag wiederholt, vergleicht weiter mit dem davor
+    const alt = ltLaden(), vorher = alt && (alt.am === todayIso() ? alt.vorher : { typ: alt.typ, punkte: alt.punkte, am: alt.am });
+    try { localStorage.setItem(LT_KEY, JSON.stringify({ ...ltAuswerten(lt.a), vorher: vorher || undefined, aus: alt?.aus })); } catch (e) { toast('Speichern fehlgeschlagen'); }
     lt.i = -1; lt.a = [];
   }
   ltSeite();
@@ -91,24 +104,32 @@ function ltIntro() {
     el('p', {}, 'Antworte so, wie es wirklich ist. Das Ergebnis bleibt auf diesem Gerät.'),
     el('button', { type: 'button', class: 'btn primary', onclick: ltStart }, 'Los geht’s'))];
 }
+const ltStufe = (p) => (p >= 5 ? 'stark' : p >= 3 ? 'geht so' : 'ausbaufähig');
+// Was sich seit dem letzten Mal getan hat
+function ltVergleich(x) {
+  const v = x.vorher; if (!v?.punkte || !LT_TYPEN[v.typ]) return null;
+  const mehr = Object.keys(LT_BEREICHE).filter((k) => x.punkte[k] > (v.punkte[k] || 0)), datum = parseIso(v.am).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+  return el('p', { class: 'lt-text' }, `Am ${datum} warst du ${v.typ === x.typ ? 'auch' : 'noch'} ein ${LT_TYPEN[v.typ].n}. `, mehr.length ? `Besser geworden: ${mehr.map((k) => LT_BEREICHE[k]).join(', ')}.` : 'An deinen Gewohnheiten hat sich noch nicht viel geändert. Nimm dir eine Sache vor, das reicht.');
+}
 function ltErgebnis(x) {
   const T = LT_TYPEN[x.typ], V = LT_VORLIEBE[x.vorliebe], bild = el('div', { class: 'lt-bild', 'aria-hidden': 'true' });
   bild.innerHTML = `<svg viewBox="0 0 172 48">${LT_BILD[x.typ]}</svg>`;
   return [el('section', { class: 'lt-typ' }, bild, el('h2', { tabindex: '-1' }, T.n), el('p', {}, T.s)),
-    el('p', { class: 'lt-text' }, T.t),
+    el('p', { class: 'lt-text' }, T.t), ltVergleich(x),
     el('div', { class: 'pr-spalten' },
-      el('div', {}, ...lnGruppe('Das hilft dir', T.tipps.map((k) => lnZeile(...LT_TIPP[k])).concat(lnZeile('book-open', `Lernzettel: ${T.zettel[1]}`, 'Warum das hilft, kurz erklärt', () => wissenOpen('lernen', T.zettel[0]))))),
+      el('div', {}, ...(x.aus ? [] : lnGruppe('So passt sich die App an', [lnZeile('calendar-check', 'Dein Lernplan', LT_PLAN[x.typ], () => showView('lernplan')), lnZeile('house', 'Deine Vorschläge', 'Auf „Heute“ stehen Ideen, die zu dir passen.', () => showView('today'))])),
+        ...lnGruppe('Das hilft dir', T.tipps.map((k) => lnZeile(...LT_TIPP[k])).concat(lnZeile('book-open', `Lernzettel: ${T.zettel[1]}`, 'Warum das hilft, kurz erklärt', () => wissenOpen('lernen', T.zettel[0]))))),
       el('div', {}, el('h2', { class: 'ui-label' }, 'Deine Gewohnheiten'),
-        el('section', { class: 'card lt-werte' }, el('dl', {}, Object.entries(LT_BEREICHE).map(([k, n]) => { const p = x.punkte[k] || 0; return el('div', {}, el('dt', {}, n), el('dd', {}, p >= 5 ? 'stark' : p >= 3 ? 'geht so' : 'ausbaufähig'), el('div', { class: 'ui-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.max(4, 100 * p / 6)}%` }))); }))),
+        el('section', { class: 'card lt-werte' }, el('dl', {}, Object.entries(LT_BEREICHE).map(([k, n]) => { const p = x.punkte[k] || 0; return el('div', {}, el('dt', {}, n), el('dd', {}, ltStufe(p)), el('div', { class: 'ui-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.max(4, 100 * p / 6)}%` }))); }))),
         V && el('section', { class: 'card lt-mag' }, uiIcon(V[0]), el('div', {}, el('h2', {}, V[1]), el('p', {}, V[2]),
           el('p', {}, 'Vielleicht kennst du „visuelle“ und „auditive“ Lerntypen. Vorlieben gibt es, aber dass du damit deutlich besser lernst, ist nicht belegt. Wichtiger ist, wie du übst. ', el('a', { href: '#wissen/lernen/wenig-nutzen' }, 'Mehr dazu')))))),
     el('p', { class: 'lt-fuss' }, 'Der Test zeigt deine Gewohnheiten, und die kannst du ändern. Mach ihn in ein paar Wochen noch einmal.'),
-    el('label', { class: 'check-label' }, el('input', { type: 'checkbox', checked: !x.aus, onchange: (e) => ltAendern({ aus: e.target.checked ? undefined : true }) }), 'Vorschläge dazu auf „Heute“ zeigen'),
+    el('label', { class: 'check-label' }, el('input', { type: 'checkbox', checked: !x.aus, onchange: (e) => { ltAendern({ aus: e.target.checked ? undefined : true }); renderLerntyp(); } }), 'Lernplan und „Heute“ an meinen Typ anpassen'),
     el('div', { class: 'lt-knoepfe' }, el('button', { type: 'button', class: 'btn', onclick: ltStart }, 'Test wiederholen'), el('button', { type: 'button', class: 'nc-link', onclick: ltLoeschen }, 'Ergebnis löschen'))];
 }
 function renderLerntyp() {
   const x = ltLaden();
-  $('#lerntyp-main').replaceChildren(...(lt.i >= 0 ? ltFrage() : x ? ltErgebnis(x) : ltIntro()));
+  $('#lerntyp-main').replaceChildren(...(lt.i >= 0 ? ltFrage() : x ? ltErgebnis(x).filter(Boolean) : ltIntro()));
 }
 
 function ltAendern(neu) { const x = ltLaden(); if (x) localStorage.setItem(LT_KEY, JSON.stringify({ ...x, ...neu })); }
@@ -128,8 +149,9 @@ const ltMix = () => ['shuffle', 'Acht gemischte Aufgaben', 'Erst selbst lösen, 
 const LT_HEUTE = {
   verteilen(l) {
     const e = drTests().find((x) => x.date > todayIso());
-    return [e ? ['calendar-check', `${e.subject}: heute schon anfangen`, `${EVENT_TYPES[e.type] || 'Test'} ${drWann(e.date)}. Ein kleiner Teil reicht für heute.`, () => { drW.test = e.id; drW.wahl = !topicsOf(e).length; showView('ueben'); }]
-      : ['calendar-check', 'Nächsten Test eintragen', 'Dann verteilt die App den Stoff auf die Tage davor.', () => openEvent()],
+    // Hat der Test schon einen Lernplan, stehen dessen Aufgaben ohnehin auf „Heute“
+    return [!e ? ['calendar-check', 'Nächsten Test eintragen', 'Dann verteilt die App den Stoff auf die Tage davor.', () => ltPlanen()]
+      : !e.lerntage?.length && ['calendar-check', `${e.subject}: jetzt schon planen`, `${EVENT_TYPES[e.type] || 'Test'} ${drWann(e.date)}. Verteil den Stoff auf mehrere Tage.`, () => ltPlanen(e)],
     ['timer', '15 Minuten lernen', 'Lieber oft kurz als einmal ganz lang.', () => ltFokus()],
     l[0] && ['repeat', l[0][0].t, `${l[0][1]}. Heute kurz ansehen, später wiederholen.`, () => themaAuf(l[0][0])]];
   },
@@ -145,11 +167,40 @@ const LT_HEUTE = {
   },
   plan: (l) => [ltMix(), l[0] && ['book-open', `Neu für dich: ${l[0][0].t}`, `${l[0][1]}. Das Thema hast du noch nicht gelesen.`, () => themaAuf(l[0][0])], ltQuiz(l.slice(1).find(([a]) => a.c > 3))],
 };
+const ltAlt = (x) => daysBetween(x.am, todayIso()) >= 28; // Zeit, den Test noch einmal zu machen
 function ltHeute() {
   const x = ltLaden(); if (!x || x.aus || typeof wk === 'undefined' || !wk.index) return null;
+  const l = LT_HEUTE[x.typ](ltThemen()).filter(Boolean).slice(0, 3);
+  if (ltAlt(x)) l.splice(2, 1, ['compass', 'Lernst du noch so?', 'Mach den Test noch einmal und vergleich.', () => { showView('lerntyp'); ltStart(); }]);
   return el('section', { class: 'card lt-heute' },
     el('div', { class: 'td-h' }, el('h2', {}, `Für dich als ${LT_TYPEN[x.typ].n}`), el('button', { type: 'button', class: 'nc-more', onclick: () => showView('lerntyp') }, 'Ergebnis')),
-    el('div', { class: 'ui-group' }, LT_HEUTE[x.typ](ltThemen()).filter(Boolean).slice(0, 3).map((z) => lnZeile(...z))));
+    el('div', { class: 'ui-group' }, l.map((z) => lnZeile(...z))));
+}
+
+/* ---------- Lernplan: die Lernrunde passt sich dem Typ an ---------- */
+const ltSchritt = (icon, titel, text, knopf) => ({ art: 'typ', icon, titel, text, knopf });
+// Fragen aus anderen Themen desselben Tests, die an einem früheren Tag schon dran waren
+async function ltZurueck(b, n) {
+  const l = [];
+  for (const t of new Set(topicsOf(b.e))) {
+    const z = t !== b.t && lpZettel(b.e, t); if (!z || !Object.keys(b.e.fragen || {}).some((id) => id.startsWith(`${z.f}/${z.i}|`))) continue;
+    const a = await lprLaden(z).catch(() => null); if (a) l.push(...lprPool(a, z).quiz.filter((x) => { const f = lpFrage(b.e, x.id); return f && f.tag < todayIso(); }));
+  }
+  return lprMix(l, b.e).slice(0, n).map((x) => ({ ...x, zurueck: true }));
+}
+// b: Aufgabe aus dem Plan, l: ihre Schritte (lprGrund in lernplan-runde.js). Umfang und Themen bleiben, nur Reihenfolge und kleine Schritte ändern sich
+async function ltRunde(b, l) {
+  const typ = ltTyp(); if (!typ || !l.some((x) => x.art === 'quiz' || x.art === 'aufgabe')) return l;
+  const frage = (x) => x.art === 'quiz' || x.art === 'aufgabe', loesen = (x) => x.art === 'aufgabe' && !x.karte && !x.eigen, vorn = l.filter((x) => !frage(x)), fragen = l.filter(frage), gelesen = vorn.some((x) => x.art === 'lesen');
+  if (typ === 'fokus') {
+    const mitte = fragen.length >= 8 ? Math.ceil(fragen.length / 2) : 0;
+    return [ltSchritt('smartphone', 'Handy weg', 'Leg dein Handy in ein anderes Zimmer. Lernst du damit, schalte die Mitteilungen aus.', 'Ist weg'), ...vorn, ...fragen.slice(0, mitte), ...(mitte ? [ltSchritt('timer', 'Halbzeit', 'Steh kurz auf und trink etwas. Das Handy bleibt weg, dann geht es weiter.', 'Weiter geht’s')] : []), ...fragen.slice(mitte)];
+  }
+  if (b.art === 'wdh' || !b.z) return l; // fragt schon alles gemischt ab, oder es gibt nur eigene Fragen
+  if (typ === 'verteilen') return [...await ltZurueck(b, 3), ...l];
+  if (typ === 'plan') return [...vorn, ...shuffle([...fragen, ...await ltZurueck(b, 3)])];
+  if (typ === 'abfragen') return [...vorn, ...(gelesen ? [ltSchritt('message-circle', 'Was weißt du noch?', 'Schau vom Bildschirm weg und sag drei Dinge, die du gerade gelesen hast.', 'Hab ich')] : []), ...fragen.map((x, i) => (b.art === 'ueben' && x.art === 'quiz' && i % 2 ? lprOhne(x) : x))];
+  return [...vorn, ...(gelesen ? [ltSchritt('message-circle', 'Erklär es selbst', 'Sag mit eigenen Worten, worum es geht und warum das so ist. Wo du stockst, liest du später noch einmal nach.', 'Hab ich')] : []), ...fragen.filter(loesen), ...fragen.filter((x) => !loesen(x))];
 }
 
 /* ---------- Einmal von selbst anbieten ---------- */
@@ -166,7 +217,7 @@ function ltAnbieten() {
   const dlg = el('dialog', { class: 'lt-frag', 'aria-labelledby': 'lt-frag-titel' }), bild = el('div', { class: 'lt-frag-bild', 'aria-hidden': 'true' });
   bild.innerHTML = Object.entries(LT_TYPEN).map(([k, T], i) => `<div style="--n:${i}"><svg viewBox="0 0 172 48">${LT_BILD[k]}</svg><b>${T.n}?</b></div>`).join('');
   dlg.append(bild, el('div', { class: 'lt-frag-text' }, el('h2', { id: 'lt-frag-titel', tabindex: '-1', autofocus: '' }, 'Wie lernst du eigentlich?'),
-    el('p', {}, 'Neun kurze Fragen. Danach schlägt dir „Heute“ vor, was beim Lernen zu dir passt.'),
+    el('p', {}, 'Neun kurze Fragen. Danach richten sich dein Lernplan und „Heute“ nach dir.'),
     el('p', { class: 'lt-klein' }, 'Dein Ergebnis bleibt auf diesem Gerät.'),
     el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); showView('lerntyp'); ltStart(); } }, 'Test starten'),
     el('button', { type: 'button', class: 'btn', onclick: () => { dlg.close(); toast('Alles klar. Du findest den Test unter „Lernen“.'); } }, 'Nicht jetzt')));
@@ -182,7 +233,7 @@ function ltKarte() {
   const x = ltLaden();
   return el('a', { class: 'w-lernen', href: '#lerntyp', onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); showView('lerntyp'); } },
     el('span', { class: 'fz', style: '--c:var(--accent)', 'aria-hidden': 'true' }, uiIcon('compass')),
-    el('span', {}, el('b', {}, x ? `Du bist ein ${LT_TYPEN[x.typ].n}` : 'Wie lernst du?'), el('small', {}, x ? 'Ergebnis und Tipps ansehen' : 'Finde in zwei Minuten deinen Typ heraus')), uiIcon('chevron-right', 'ui-chev'));
+    el('span', {}, el('b', {}, x ? `Du bist ein ${LT_TYPEN[x.typ].n}` : 'Wie lernst du?'), el('small', {}, x ? (ltAlt(x) ? 'Lernst du noch so? Mach den Test noch einmal' : 'Ergebnis und Tipps ansehen') : 'Finde in zwei Minuten deinen Typ heraus')), uiIcon('chevron-right', 'ui-chev'));
 }
 S_ORTE.push(['Wie lernst du?', 'compass', 'lerntyp', 'lerntyp lerntypen test typ visuell auditiv lerner gewohnheiten']);
 if (['lerntyp', 'wissen', 'today'].includes(currentView)) render();
