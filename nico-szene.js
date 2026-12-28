@@ -15,7 +15,7 @@ function nicoSzene(name) {
     const [x, y, w, h] = l.teile[k], d = l.dreh?.[k === 'zu' ? 'kopf' : k], lage = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;${d ? `transform-origin:${d[0]}% ${d[1]}%;` : ''}`, src = `img/nico-2/szene/${name}/${k}${p ? '-p' : ''}.webp`;
     return k === 'ball' ? el('i', { class: k, style: `${lage}background-image:url(${src})` }) : el('img', { class: k, src, alt: '', style: lage + (p ? `filter:${farbe.f}` : ''), decoding: 'async', draggable: 'false' });
   };
-  const box = el('span', { class: `ns ns-ganz ns-${name}`, style: `aspect-ratio:${l.w}/${l.h}`, 'aria-hidden': 'true' }, NS_FOLGE.filter((k) => l.teile[k]).flatMap((k) => [teil(k), name !== 'ferien' && NS_PULLI.includes(k) && teil(k, true)]));
+  const box = el('span', { class: `nz ns-ganz ns-${name}`, style: `aspect-ratio:${l.w}/${l.h}`, 'aria-hidden': 'true' }, NS_FOLGE.filter((k) => l.teile[k]).flatMap((k) => [teil(k), name !== 'ferien' && NS_PULLI.includes(k) && teil(k, true)]));
   if (name === 'ferien') for (let i = 0; i < 3; i++) box.append(el('b', { class: 'z', style: `--v:${-1.6 * i}s` }, 'z'));
   return box;
 }
