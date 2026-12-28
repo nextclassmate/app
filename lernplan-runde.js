@@ -1,7 +1,7 @@
 /* NextClassmate – Lernplan: die geführte Runde. „Los geht’s“ führt durch alles, was heute dran ist: lesen, Fragen, Aufgaben, und am Ende sagt man, wie es lief.
    Daraus lernt der Plan: Was schwer war, kommt noch einmal dran, was sitzt, seltener. Eigene Themen ohne Lernzettel bekommen drei Schritte für Heft und Buch.
    Texte, Fragen und Aufgaben kommen aus den Lernzetteln (wissen.js, themen.js, schnell.js). Lädt nach lernplan-seite.js, Aussehen in lernplan.css.
-   Am Test merkt sich die Runde fragen („fach/thema|Frage“ → 1 richtig, 0 falsch), mehr (Thema → zusätzliche Runden) und karten (eigenes Thema → selbst geschriebene Fragen mit Antwort). */
+   Am Test merkt sich die Runde fragen („fach/thema|Frage“ → [1 richtig oder 0 falsch, Tag]), erg (Aufgabe → [richtig, gefragt, Tag]), mehr (Thema → zusätzliche Runden) und karten (eigenes Thema → selbst geschriebene Fragen mit Antwort). */
 'use strict';
 
 const LPR_EIGEN = [['book-open', 'Lies nach', 'Schlag dein Heft oder Buch auf und lies alles zu diesem Thema. Schreib dir drei Dinge auf, die du dir merken willst.'],
@@ -9,7 +9,11 @@ const LPR_EIGEN = [['book-open', 'Lies nach', 'Schlag dein Heft oder Buch auf un
   ['message-circle', 'Erklär es laut', 'Erzähl das Thema jemandem oder dir selbst, als würdest du es zum ersten Mal erklären. Wo du stockst, schaust du noch einmal nach.']];
 let lprPause = null; // angefangene Aufgabe von heute
 
-const lprMix = (l, e) => { const rang = (x) => ({ 0: 0, 1: 2 }[e.fragen?.[x.id]] ?? 1); return shuffle(l).sort((x, y) => rang(x) - rang(y)); }; // zuerst, was falsch war, dann Neues
+// Zuerst, was falsch war, dann Neues, zuletzt, was schon saß, davon das Älteste zuerst
+const lprRang = (e, x) => { const f = lpFrage(e, x.id); return !f ? 1 : f.gut ? 2 : 0; };
+const lprMix = (l, e) => shuffle(l).sort((x, y) => lprRang(e, x) - lprRang(e, y) || (lpFrage(e, x.id)?.tag || '').localeCompare(lpFrage(e, y.id)?.tag || ''));
+// Was schon saß, kommt nur dazu, wenn sonst zu wenig da ist, und dann schwerer: ohne Auswahl
+const lprNimm = (l, e, n, min) => { const m = lprMix(l, e), offen = m.filter((x) => lprRang(e, x) < 2).slice(0, n); return [...offen, ...m.filter((x) => lprRang(e, x) === 2).slice(0, Math.max(0, min - offen.length))].map((x) => (x.art === 'quiz' && lprRang(e, x) === 2 ? { art: 'aufgabe', karte: true, k: x.k, q: x.k, a: x.vor ? x.q : x.x, id: x.id, von: x.von } : x)); };
 const lprPool = (a, z) => ({ quiz: thSchritte(a).map((f) => ({ ...f, id: `${z.f}/${z.i}|${f.k}`, von: a.titel })), auf: a.aufgaben.map((x) => ({ art: 'aufgabe', q: x.q, a: x.a, id: `${z.f}/${z.i}|${x.q}`, von: a.titel })) });
 // Eigene Fragen zu Themen, die es bei uns nicht gibt: Der Plan fragt sie später ab
 const lprEigene = (e, t) => lpEigene(e, t).map(([q, a]) => ({ art: 'aufgabe', eigen: true, q, a, id: `${t}|${q}`, von: t }));
@@ -21,14 +25,14 @@ async function lprSchritte(b) {
   if (b.art === 'wdh') {
     const l = (await Promise.all([...new Set(topicsOf(b.e))].map((t) => lpZettel(b.e, t)).filter(Boolean).map(async (z) => { const a = await lprLaden(z); return a && lprPool(a, z); }))).filter(Boolean);
     for (const t of new Set(topicsOf(b.e))) { const k = lprEigene(b.e, t); if (k.length) l.push({ quiz: [], auf: k, eigen: true }); } if (!l.length) return eigen();
-    const je = Math.max(2, Math.floor(b.min / 0.9 / l.length)), out = l.flatMap((p) => [...lprMix(p.quiz, b.e).slice(0, Math.ceil(je * 0.75)), ...lprMix(p.auf, b.e).slice(0, p.eigen ? je : Math.max(1, Math.floor(je * 0.25)))]);
+    const je = Math.max(2, Math.floor(b.min / 0.9 / l.length)), out = l.flatMap((p) => [...lprNimm(p.quiz, b.e, Math.ceil(je * 0.75), 3), ...lprNimm(p.auf, b.e, p.eigen ? je : Math.max(1, Math.floor(je * 0.25)), 1)]);
     return shuffle(out).slice(0, 24);
   }
   const a = b.z && await lprLaden(b.z); if (!a) return eigen();
   // Aus dem Lernweg die nächste offene Station, danach eine beliebige. Die bewegte Erklärung kommt vor dem Lesen
   const weg = lpLernweg(b), st = weg && (lwDran(weg) || shuffle(weg.stationen.filter((s) => !s.film && !s.zeit))[0]), spiel = st ? [{ art: 'spiel', w: weg.id, s: st.id }] : [];
   const p = lprPool(a, b.z), rest = Math.max(4, b.min - (b.art === 'lernen' ? b.z.w : 0) - (st ? 4 : 0)), teil = b.art === 'lernen' ? 0.5 : b.runde % 2 ? 0.8 : 0.25; // so viel der Zeit gehört den Fragen
-  const auf = lprMix(p.auf, b.e).slice(0, Math.max(1, Math.min(8, Math.round(rest * (1 - teil) / 1.5)))), quiz = lprMix(p.quiz, b.e).slice(0, Math.max(3, Math.min(20, Math.round(rest * teil / 0.5))));
+  const auf = lprNimm(p.auf, b.e, Math.max(1, Math.min(8, Math.round(rest * (1 - teil) / 1.5))), teil < 0.5 ? 3 : 1), quiz = lprNimm(p.quiz, b.e, Math.max(3, Math.min(20, Math.round(rest * teil / 0.5))), teil < 0.5 ? 2 : 5);
   return [...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
 }
 
@@ -51,7 +55,7 @@ async function lprAuf(b) {
   const zeig = (cls, inhalt, knoepfe) => { box.dataset.art = cls; mitte.replaceChildren(...inhalt.filter(Boolean)); fuss.replaceChildren(...knoepfe.filter(Boolean)); mitte.scrollTop = 0; const h = $('h1, h2', mitte); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); };
   const stand = () => { const p = l.length ? n / l.length : 0; bahn.style.setProperty('--p', p); bahn.setAttribute('aria-valuemax', l.length); bahn.setAttribute('aria-valuenow', n); kopf.textContent = b.t; art.textContent = { lesen: 'Lesen', quiz: 'Quiz', aufgabe: l[n]?.karte || l[n]?.eigen ? 'Abfragen' : 'Aufgaben', spiel: 'Spiel', karten: 'Eigene Fragen', eigen: 'Heft und Buch' }[l[n]?.art] || ''; };
   const weiter = () => { n++; stand(); if (n >= l.length) ende(); else schritt(); };
-  const merk = (x, gut) => { if (x.nochmal) return; erg.push({ x, gut }); b.e.fragen = { ...b.e.fragen, [x.id]: gut ? 1 : 0 }; if (!gut) l.push({ ...x, w: x.w && shuffle(x.w.slice()), nochmal: true }); };
+  const merk = (x, gut) => { if (x.nochmal) return; erg.push({ x, gut }); b.e.fragen = { ...b.e.fragen, [x.id]: [gut ? 1 : 0, todayIso()] }; if (!gut) l.push({ ...x, w: x.w && shuffle(x.w.slice()), nochmal: true }); };
 
   function schritt() {
     const x = l[n]; stand();
@@ -88,9 +92,12 @@ async function lprAuf(b) {
     zeig('karten', [el('h1', {}, 'Schreib dir Fragen auf'), el('p', { class: 'lpr-folge' }, 'Was könnte im Test drankommen? Der Plan fragt dich gleich danach und an den nächsten Tagen wieder.'), liste, el('button', { type: 'button', class: 'btn', onclick: () => { if (liste.children.length < 20) { zeile(); $('input', liste.lastChild).focus(); } } }, uiIcon('plus'), 'Noch eine Frage')], [los]);
   }
 
+  // Ergebnis der letzten Runde zu diesem Thema, zum Vergleich
+  const letztes = () => Object.entries(b.e.erg || {}).filter(([id]) => id !== b.id && id.startsWith(`${b.e.id}|${b.art === 'wdh' ? '|' : `${b.t}|`}`)).map(([, x]) => x).sort((x, y) => y[2].localeCompare(x[2]))[0];
   /* Wie lief es? Der Plan passt sich gleich an */
   function ende() {
-    lprPause = null; const gut = erg.filter((x) => x.gut).length, q = erg.length ? gut / erg.length : 0.6; const eigene = erg.filter((x) => !x.spiel).length; if (eigene) track('quiz', eigene); // das Spiel zählt seine Fragen selbst
+    lprPause = null; const gut = erg.filter((x) => x.gut).length, q = erg.length ? gut / erg.length : 0.6, vorher = letztes();
+    if (erg.length) b.e.erg = { ...b.e.erg, [b.id]: [gut, erg.length, todayIso()] }; const eigene = erg.filter((x) => !x.spiel).length; if (eigene) track('quiz', eigene); // das Spiel zählt seine Fragen selbst
     if (!lpDaten().fertig[b.id]) lpHaken(b);
     if (b.art === 'wdh') return fertig(gut);
     const e = b.e, t = b.t, alt = { stand: { ...e.stand }, mehr: { ...e.mehr } }; let wahl = q >= 0.9 ? 2 : q >= 0.6 ? 1 : 0;
@@ -105,14 +112,14 @@ async function lprAuf(b) {
       satz.textContent = !naechste ? 'Das Thema kommt am letzten Lerntag in der Wiederholung noch einmal dran.' : k === 2 ? `Stark. ${tag[0].toUpperCase()}${tag.slice(1)} frischst du es nur kurz auf.` : k ? `${tag[0].toUpperCase()}${tag.slice(1)} übst du es noch einmal.` : `Kein Problem. ${tag[0].toUpperCase()}${tag.slice(1)} üben wir es noch einmal, und danach öfter.`;
     };
     reihe.append(...LP_STAND.map((x, k) => el('button', { type: 'button', onclick: () => { buzz(6); nimm(k); } }, el('span', { 'aria-hidden': 'true' }, [0, 1, 2].map((i) => el('i', { class: i <= k ? 'da' : '' }))), x)));
-    zeig('ende', [el('div', { class: 'lpr-erg' }, erg.length > 0 && el('b', {}, gut, el('small', {}, ` von ${erg.length}`)), el('h1', {}, erg.length ? q >= 0.9 ? 'Das sitzt.' : q >= 0.6 ? 'Schon viel richtig.' : 'Guter Anfang.' : 'Geschafft.')), el('h2', {}, 'Wie gut kannst du das jetzt?'), reihe, satz], [knopf('Weiter', () => fertig(gut))]);
+    zeig('ende', [el('div', { class: 'lpr-erg' }, erg.length > 0 && el('b', {}, Math.round(q * 100), el('small', {}, ' %')), el('div', {}, el('h1', {}, erg.length ? q >= 0.9 ? 'Das sitzt.' : q >= 0.6 ? 'Schon viel richtig.' : 'Guter Anfang.' : 'Geschafft.'), erg.length > 0 && el('p', {}, `${gut} von ${erg.length} richtig${vorher ? `, letztes Mal ${lpAnteil(vorher)}` : ''}`))), el('h2', {}, 'Wie gut kannst du das jetzt?'), reihe, satz], [knopf('Weiter', () => fertig(gut))]);
     nimm(wahl);
   }
   function fertig(gut) {
     const p = lpPlan(), offen = (p.tage[p.heute] || []).filter((x) => !x.fertig), e = p.tests.find((x) => x.id === b.e.id) || b.e, danach = Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((x) => !x.fertig)).sort()[0], heute = (p.tage[p.heute] || []).filter((x) => x.fertig);
     kopf.textContent = lpName(e); art.textContent = '';
     if (offen.length) return zeig('weiter', [el('div', { class: 'lpr-naechste' }, el('p', { class: 'lpr-was' }, `Noch ${lpSumme(offen)} Minuten für heute`), el('h1', {}, lpTitel(offen[0])), el('p', {}, lpName(offen[0].e)))], [knopf('Später', () => zu(), ''), knopf('Gleich weiter', () => start(offen[0]))]);
-    zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, 'Für heute geschafft.'), el('p', {}, `${wPl(heute.length, 'Aufgabe', 'Aufgaben')} erledigt. ${b.art === 'wdh' && erg.length ? `${gut} von ${erg.length} Fragen richtig. ` : ''}${danach ? `Weiter geht es ${lpTagName(danach, p.heute) === 'Morgen' ? 'morgen' : `am ${lpTagName(danach, p.heute)}`}.` : 'Du bist mit deinem Plan durch. Viel Erfolg!'}`)), nicoBild('jubelt', { gross: true })), lpWeg(e, p)], [knopf('Fertig', () => zu())]);
+    zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, 'Für heute geschafft.'), el('p', {}, `${wPl(heute.length, 'Aufgabe', 'Aufgaben')} erledigt. ${b.art === 'wdh' && erg.length ? `${gut} von ${erg.length} richtig, das sind ${Math.round(100 * gut / erg.length)} %. ` : ''}${danach ? `Weiter geht es ${lpTagName(danach, p.heute) === 'Morgen' ? 'morgen' : `am ${lpTagName(danach, p.heute)}`}.` : 'Du bist mit deinem Plan durch. Viel Erfolg!'}`)), nicoBild('jubelt', { gross: true })), lpWeg(e, p)], [knopf('Fertig', () => zu())]);
     confetti(44); if (typeof sfx === 'function') sfx('win');
   }
   async function start(neu) {

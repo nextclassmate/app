@@ -10,8 +10,7 @@
 // Vertippte Adressen (große Buchstaben, fehlender Bindestrich) auf die richtige Seite leiten
 (function () {
   var w = location.pathname.toLowerCase().replace(/[^a-z]/g, ''), ziel = '';
-  if (/leopold|beuer|moldoc/.test(w)) ziel = '/leopold-beuer/';
-  else if (/^\/info/i.test(location.pathname)) ziel = '/info/';
+  if (/^\/info/i.test(location.pathname)) ziel = '/info/';
   if (ziel && location.pathname !== ziel) location.replace(ziel);
 })();
 </script>
@@ -29,6 +28,6 @@ div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center} a{display:inlin
 <img src="/img/nico/denkt.webp" alt="">
 <h1>Diese Seite gibt es nicht.</h1>
 <p>Vielleicht ist die Adresse vertippt.</p>
-<div><a href="/">NextClassmate öffnen</a><a href="/info/">Über die App</a><a href="/leopold-beuer/">Leopold Beuer</a></div>
+<div><a href="/">NextClassmate öffnen</a><a href="/info/">Über die App</a></div>
 </body>
 </html>
