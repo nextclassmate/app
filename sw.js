@@ -67,6 +67,7 @@ const SHELL = [
   './blatt.js?v=12.56',
   './dateien.js?v=12.56',
   './ablage.js?v=12.56',
+  './aufsblatt.js?v=12.56',
   './plan.js?v=12.56',
   './schrift.js?v=12.56',
   './schrift-goodnotes.js?v=12.56',

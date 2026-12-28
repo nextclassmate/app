@@ -151,7 +151,7 @@ async function blSichern() {
   const job = scanJob, n = job.seiten.length, S = await daStand().catch(() => null), hier = currentView === 'dateien' && S?.orte.has(daWo) ? daWo : '', jetzt = daJetzt();
   if (scanJob !== job) return;
   if (!S) { toast(daFehler()); return; }
-  const f = daFelder(S, { name: `Arbeitsblatt ${daTag()}`, ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
+  const f = daFelder(S, { name: (ort) => daScanName(S, ort), ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
   job.title = 'Speichern';
   const knopf = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
     knopf.disabled = true;

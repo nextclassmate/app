@@ -196,7 +196,7 @@ async function aufsBlatt(d, fertig) {
   }
   const zeichneLeiste = () => {
     const zeug = [['stift', 'pen-line', 'Stift'], ['marker', 'highlighter', 'Marker'], ['weg', 'eraser', 'Radierer'], ['text', 'signature', 'Meine Schrift']].map(([k, i, n]) => el('button', { type: 'button', 'aria-pressed': String(w.zeug === k), onclick: () => { w.zeug = k; wahlWeg(); zeichneLeiste(); } }, uiIcon(i), el('span', {}, n)));
-    leiste.replaceChildren(el('div', { class: 'au-unter' }, AU_FARBEN[w.zeug] ? farben(w.zeug, () => w.f[w.zeug], (f) => { w.f[w.zeug] = f; }) : el('p', {}, w.zeug === 'text' ? 'Tippe auf die Stelle, an der dein Text stehen soll' : 'Wisch über das, was weg soll')), el('div', { class: 'au-zeug', role: 'group', 'aria-label': 'Werkzeug' }, zeug));
+    leiste.replaceChildren(el('div', { class: 'au-unter' }, AU_FARBEN[w.zeug] ? farben(w.zeug, () => w.f[w.zeug], (f) => { w.f[w.zeug] = f; }) : el('p', {}, w.zeug === 'text' ? 'Tippe dorthin, wo dein Text stehen soll' : 'Wisch über das, was weg soll')), el('div', { class: 'au-zeug', role: 'group', 'aria-label': 'Werkzeug' }, zeug));
   };
   zeichneLeiste();
 
