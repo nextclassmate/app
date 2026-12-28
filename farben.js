@@ -51,7 +51,7 @@ function farbWerte({ h, c, g }, art) {
 }
 
 /* ---------- Anwenden ---------- */
-const FB_NAMEN = ['--bg', '--card', '--glass', '--fill', '--fill-2', '--line', '--line-2', '--muted', '--feld', '--accent', '--r1', '--r3', '--f-hell'];
+const FB_NAMEN = ['--bg', '--card', '--glass', '--fill', '--fill-2', '--line', '--line-2', '--muted', '--feld', '--accent', '--r1', '--r3', '--f-hell', '--e-ton', '--e-bg', '--e-card', '--e-fill', '--e-fill-2', '--e-line', '--e-line-2', '--e-muted', '--e-accent'];
 const farbeEigen = () => (hatPremium() && state.settings.eigen ? state.settings.eigen : null);
 let fbStand = '';
 // Aus applyTheme(): schreibt die Farben auf die ganze Seite oder nimmt sie wieder weg
@@ -60,7 +60,10 @@ function farbenSetzen(art) {
   if (e) wurzel.dataset.accent = 'eigen';
   if (stand === fbStand) return;
   fbStand = stand;
-  const w = e ? farbWerte(e, art) : {};
+  const w = e ? farbWerte(e, art === 'dunkel' ? 'hell' : art) : {};
+  // Farbige Seite mit weißen Karten: Die Seite nimmt die dunklen Werte (--e-…, design.css), die Karten bleiben weiß
+  if (e && art !== 'nacht') { w['--e-ton'] = w['--feld']; for (const n of ['--bg', '--card', '--fill', '--fill-2', '--line', '--line-2', '--muted']) delete w[n]; delete w['--glass']; delete w['--feld']; delete w['--accent']; }
+  if (e && art === 'dunkel') for (const [n, v] of Object.entries(farbWerte(e, 'dunkel'))) if (/^--(bg|card|fill|fill-2|line|line-2|muted|accent)$/.test(n)) w[`--e-${n.slice(2)}`] = v;
   for (const n of FB_NAMEN) { if (w[n]) wurzel.style.setProperty(n, w[n]); else wurzel.style.removeProperty(n); }
 }
 

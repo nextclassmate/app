@@ -13,7 +13,7 @@ const lwqTreff = (m, b) => { const xs = Math.abs(m) === 2 ? [-2, 2] : [-4, 2], p
 const lwqMini = (m, b) => `<svg viewBox="0 0 300 180"><g transform="translate(-41 -8) scale(.6)">${lwqGitter()}${lwqGerade(m, b)}</g></svg>`;
 lwWeg({
   id: 'mathe-funktionen', fach: 'mathe', titel: 'Lineare Funktionen', kurz: 'Steigung und Startwert, mehr brauchst du nicht. Du biegst Geraden zurecht und liest sie wie ein Profi.', zettel: ['mathe/lineare-funktionen'], grund: 'b',
-  bild: '<path style="stroke:#fff;stroke-width:7;stroke-linecap:round" d="M40 132H206M74 26V158"/><path style="stroke:var(--lw-gelb);stroke-width:12;stroke-linecap:round" d="M46 138L196 40"/><circle class="fw" cx="74" cy="120" r="10" style="stroke:none"/>',
+  bild: '<path style="stroke:var(--tw);stroke-width:7;stroke-linecap:round" d="M40 132H206M74 26V158"/><path style="stroke:var(--lw-gelb);stroke-width:12;stroke-linecap:round" d="M46 138L196 40"/><circle class="fw" cx="74" cy="120" r="10" style="stroke:none"/>',
   stationen: [
     { id: 'film', name: 'Eine Gerade, zwei Zahlen', sub: 'Bewegte Erklärung, 1 Minute', start: 'Jede Gerade steckt in der Formel y = m · x + b.', film: [
       [`${lwqGitter()}${lwqGerade(0.5, 1)}<circle class="fw rein" style="--n:1" cx="320" cy="137" r="12"/>${lsvT(376, 154, 'b = 1', '', 2)}`, 'Das *b* sagt, wo die Gerade die *y-Achse* schneidet. Das ist der Startwert.'],
@@ -35,7 +35,7 @@ const lwqLeiter = ([a, b, c]) => ({ art: 'regler', gross: true, frage: `Die Leit
 const LWQ_DREI = `<path class="l" style="fill:#1b2340" d="M170 300H470L170 100Z"/><path class="l lr" d="M170 272H198V300"/>`;
 lwWeg({
   id: 'mathe-pythagoras', fach: 'mathe', titel: 'Satz des Pythagoras', kurz: 'Ein Satz, der seit über 2000 Jahren hält. Du stellst Leitern an, misst Bildschirme und rettest Drachen.', zettel: ['mathe/satz-des-pythagoras'],
-  bild: '<path class="fg" style="stroke:none" d="M58 142V46L186 142Z"/><path style="fill:none;stroke:var(--tief);stroke-width:6" d="M58 122H78V142"/><path style="fill:none;stroke:#fff;stroke-width:7;stroke-linejoin:round" d="M58 142V46L186 142Z"/>',
+  bild: '<path class="fg" style="stroke:none" d="M58 142V46L186 142Z"/><path style="fill:none;stroke:var(--tief);stroke-width:6" d="M58 122H78V142"/><path style="fill:none;stroke:var(--tw);stroke-width:7;stroke-linejoin:round" d="M58 142V46L186 142Z"/>',
   stationen: [
     { id: 'film', name: 'Drei Quadrate', sub: 'Bewegte Erklärung, 1 Minute', start: 'Aus zwei kleinen Quadraten wird genau ein großes.', film: [
       [`<g transform="translate(0 -30)">${LWQ_DREI}${lsvT(140, 206, 'a', 'g', 0)}${lsvT(320, 342, 'b', 'g', 1)}${lsvT(350, 190, 'c', 'g', 2)}</g>`, 'Der Satz gilt nur mit einem *rechten Winkel*. Die beiden Seiten daran heißen *Katheten*, die längste gegenüber *Hypotenuse*.'],
@@ -76,7 +76,7 @@ const lwqStrahl = (a, d) => ({ art: 'regler', gross: true, frage: d > 0 ? `Morge
   bild: (v, f) => { const X = (n) => 320 + n * 14; return `<path class="l" style="stroke-width:14;stroke:#3a425a" d="M40 200H600"/><path class="l ${v.t < 0 ? 'lb' : 'lr'}" style="stroke-width:14" d="M${X(0)} 200H${X(v.t)}"/>${[-20, -15, -10, -5, 0, 5, 10, 15, 20].map((n) => `<path class="l" style="stroke-width:3" d="M${X(n)} 216V230"/><text x="${X(n)}" y="260" class="k">${lwqZ(n)}</text>`).join('')}<path class="fg" style="stroke:none" d="M${X(a) - 12} 160H${X(a) + 12}L${X(a)} 184Z"/><text x="${X(a)}" y="148" class="k">Start</text><circle class="fw" cx="${X(v.t)}" cy="200" r="15"/><text x="320" y="70" class="g">${lwqZ(v.t)} °C</text>`; } });
 lwWeg({
   id: 'mathe-negativ', fach: 'mathe', titel: 'Negative Zahlen', kurz: 'Minusgrade, Schulden, Tiefgarage. Nach diesem Weg bringt dich kein Vorzeichen mehr aus der Ruhe.', zettel: ['mathe/rationale-zahlen'],
-  bild: '<g style="stroke:#fff;stroke-width:7;stroke-linecap:round"><path d="M24 110H216M120 96V124M56 100V120M184 100V120"/></g><g style="font-size:34px;font-weight:780;text-anchor:middle"><text x="56" y="78" style="fill:#7d9bff">−2</text><text x="120" y="78" style="fill:#fff">0</text><text x="184" y="78" style="fill:var(--lw-gelb)">2</text></g>',
+  bild: '<g style="stroke:var(--tw);stroke-width:7;stroke-linecap:round"><path d="M24 110H216M120 96V124M56 100V120M184 100V120"/></g><g style="font-size:34px;font-weight:780;text-anchor:middle"><text x="56" y="78" style="fill:#7d9bff">−2</text><text x="120" y="78" style="fill:var(--tw)">0</text><text x="184" y="78" style="fill:var(--lw-gelb)">2</text></g>',
   stationen: [
     { id: 'film', name: 'Unter null geht es weiter', sub: 'Bewegte Erklärung, 1 Minute', start: 'Links von der Null ist nicht Schluss.', film: [
       [`<path class="l" d="M60 180H580"/>${[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((n) => `<path class="l" style="stroke-width:3" d="M${320 + n * 58} 168V192"/>${lsvT(320 + n * 58, 226, lwqZ(n), '')}`).join('')}${lsvT(170, 110, 'negativ', 'g', 1)}${lsvT(480, 110, 'positiv', 'g', 2)}`, 'Auf der *Zahlengeraden* stehen die negativen Zahlen links von der Null. Weiter links heißt immer *kleiner*: −4 ist kleiner als −1.'],

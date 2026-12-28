@@ -49,7 +49,7 @@ const lwmBruchAlltag = () => {
 };
 lwWeg({
   id: 'bruch', fach: 'mathe', titel: 'Bruchrechnung', kurz: 'Brüche sehen, erweitern und sicher damit rechnen. Danach verwechselst du plus und mal nie wieder.', zettel: ['mathe/bruchrechnung'], grund: 'b',
-  bild: '<g style="stroke:none"><path class="fw" d="M120 28A62 62 0 1 1 58 90H120Z"/><path class="fg" d="M108 78V16A62 62 0 0 0 46 78Z"/></g><path style="stroke:var(--tief);stroke-width:5" d="M120 90V152M120 90H182"/>',
+  bild: '<g style="stroke:none"><path class="fw" d="M120 28A62 62 0 1 1 58 90H120Z"/><path class="fg" d="M108 78V16A62 62 0 0 0 46 78Z"/></g><path style="stroke:var(--bild);stroke-width:5" d="M120 90V152M120 90H182"/>',
   stationen: [
     { id: 'film', name: 'So funktionieren Brüche', sub: 'Bewegte Erklärung, 1 Minute', start: 'Ich zeige dir kurz, warum man Brüche nicht einfach zusammenzählen darf.', film: [
       [`${lsvBalken(70, 60, 500, 70, 4, 3)}${lsvB(320, 210, 3, 4, '', 5)}`, 'Der *Nenner* unten sagt, in wie viele gleiche Teile das Ganze zerlegt ist. Der *Zähler* oben sagt, wie viele Teile du davon hast.'],
@@ -163,7 +163,7 @@ const lwmGlAlltag = () => {
 const lsvWaage = (a, b, c, d, dreh = 0) => `<g transform="translate(65 0) scale(.85)">${lwWaagenBild(a, b, c, d, dreh)}</g>`;
 lwWeg({
   id: 'gleichung', fach: 'mathe', titel: 'Gleichungen lösen', kurz: 'Eine Gleichung ist eine Waage. Du bringst x ganz allein auf eine Seite, ohne dass sie kippt.', zettel: ['mathe/gleichungen-loesen'],
-  bild: '<path class="lw" style="stroke-width:7;fill:none;stroke:#fff" d="M120 46V146M88 148H152M48 58H192M48 58V84M192 58V84"/><g style="stroke:none"><path class="fg" d="M14 84H82A20 20 0 0 1 62 112H34A20 20 0 0 1 14 84Z"/><path style="fill:var(--linie, var(--hell))" d="M158 84H226A20 20 0 0 1 206 112H178A20 20 0 0 1 158 84Z"/></g><text x="48" y="106" style="font-size:24px;font-weight:750;fill:var(--tief);text-anchor:middle">x</text><text x="192" y="106" style="font-size:22px;font-weight:750;fill:#fff;text-anchor:middle">5</text>',
+  bild: '<path class="lw" style="stroke-width:7;fill:none;stroke:var(--tw)" d="M120 46V146M88 148H152M48 58H192M48 58V84M192 58V84"/><g style="stroke:none"><path class="fg" d="M14 84H82A20 20 0 0 1 62 112H34A20 20 0 0 1 14 84Z"/><path style="fill:var(--linie, var(--hell))" d="M158 84H226A20 20 0 0 1 206 112H178A20 20 0 0 1 158 84Z"/></g><text x="48" y="106" style="font-size:24px;font-weight:750;fill:var(--tief);text-anchor:middle">x</text><text x="192" y="106" style="font-size:22px;font-weight:750;fill:var(--tw);text-anchor:middle">5</text>',
   stationen: [
     { id: 'film', name: 'Die Waage', sub: 'Bewegte Erklärung, 1 Minute', start: 'Wer die Waage verstanden hat, kann jede einfache Gleichung lösen.', film: [
       [lsvWaage(2, 3, 0, 11) + lsvT(320, 306, '2x + 3 = 11', 'g', 2), 'Das Gleichheitszeichen heißt: *Links ist so viel wie rechts.* Die Waage steht gerade.'],
