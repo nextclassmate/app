@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14286e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Probe-Account | NextClassmate</title>
+<link rel="icon" href="../icons/blau-favicon-48.png?v=navy" type="image/png">
+<style>
+@font-face{font-family:"Schibsted Grotesk";src:url(../vendor/fonts/schibsted-grotesk.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;align-content:center;justify-items:center;padding:32px 24px;background:#14286e;color:#fff;font:18px/1.5 "Schibsted Grotesk",-apple-system,sans-serif;text-align:center}
+img{height:180px;width:auto} h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:20px 0 8px} p{margin:0 0 16px;color:#c3d0f3;max-width:34em}
+div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 20px}
+button,a{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:11px;border:1px solid #4a64b4;background:none;color:inherit;font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+button{background:#fff;border-color:#fff;color:#14286e} button:disabled{opacity:.6} :focus-visible{outline:3px solid #fff;outline-offset:3px} .klein{font-size:15px}
+</style>
+</head>
+<body>
+<img src="../img/nico-2/denkt.webp" alt="">
+<h1 id="titel">Probe-Account</h1>
+<p id="text">Die App, schon ausgefüllt: Stundenplan, Noten, Tests, Lernplan, Karteikarten, Ordner mit Blättern und eine eigene Schrift.</p>
+<div><button id="los" type="button">Probe-Account öffnen</button><a id="zurueck" href="../">Zur normalen App</a></div>
+<p class="klein">Mia und alles in diesem Account sind erfunden. Deine eigenen Daten auf diesem Gerät bleiben unberührt. Der Probe-Account gilt nur in diesem Tab, was du darin änderst, verschwindet beim nächsten Öffnen wieder.</p>
+<p class="klein" id="status" role="status"></p>
+<noscript><p>Dafür muss JavaScript eingeschaltet sein.</p></noscript>
+<script src="probe.js?v=1"></script>
+</body>
+</html>
