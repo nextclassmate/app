@@ -354,11 +354,12 @@
             <div class="ms-bar font-actions">
               <span id="font-pages"></span>
               <span class="spacer"></span>
+              <button class="btn" id="font-ordner">In den Ordner</button>
               <button class="btn" id="font-share-open">Teilen</button>
               <button class="btn" id="font-copy">Kopieren</button>
             </div>
             <div class="card ms-gn" id="font-gn" hidden>
-              <div class="ms-gn-open"><button type="button" class="btn primary" id="font-gn-open">In GoodNotes öffnen</button><small>Dort kannst du radieren und verschieben (Beta)</small></div>
+              <div class="ms-gn-open"><button type="button" class="btn primary" id="font-gn-open">In Goodnotes öffnen</button><small>Dort kannst du radieren und verschieben (Beta)</small></div>
               <div class="ms-drag" id="font-drag" hidden>
                 <div class="ms-drag-t"><b>Oder rüberziehen</b><small>Schrift gedrückt halten und in dein Heft ziehen. Als Bild, ohne Radieren.</small></div>
                 <div class="ms-drag-i"><img id="font-drag-img" alt="Deine Schrift ohne Papier, zum Rüberziehen" draggable="true"></div>
@@ -432,7 +433,7 @@
   <dialog id="font-share" class="ms-share" aria-labelledby="font-share-t">
         <div class="ms-share-h"><h2 id="font-share-t">Teilen</h2><span id="font-share-wait" role="status"></span><form method="dialog"><button class="ms-icon" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></div>
         <div class="ui-group">
-          <button type="button" class="ui-row" id="font-goodnotes"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1zM13.5 6.5l4 4"/></svg><span class="ui-row-t"><b>GoodNotes-Datei (Beta)</b><small>Striche bleiben beweglich, mit Lasso und Radierer</small></span></button>
+          <button type="button" class="ui-row" id="font-goodnotes"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1zM13.5 6.5l4 4"/></svg><span class="ui-row-t"><b>Goodnotes-Datei (Beta)</b><small>Striche bleiben beweglich, mit Lasso und Radierer</small></span></button>
           <button type="button" class="ui-row" id="font-ink"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4M8 15l4-7 4 7M9.5 12.5h5"/></svg><span class="ui-row-t"><b>Nur die Schrift</b><small>Bild ohne Papier, zum Einfügen in andere Apps</small></span></button>
           <button type="button" class="ui-row" id="font-save"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5 5 4"/></svg><span class="ui-row-t"><b>Seite als Bild</b><small>Mit Papier</small></span></button>
           <button type="button" class="ui-row" id="font-pdf"><svg class="ui-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="ui-row-t"><b>PDF</b><small>Alle Seiten in einer Datei</small></span></button>
@@ -1151,6 +1152,7 @@
   <script src="scan.js?v=12.51"></script>
   <script src="blatt.js?v=12.51"></script>
   <script src="dateien.js?v=12.51"></script>
+  <script src="ablage.js?v=12.51"></script>
   <script src="plan.js?v=12.51"></script>
   <script src="schrift.js?v=12.51"></script>
   <script src="schrift-goodnotes.js?v=12.51"></script>

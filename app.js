@@ -231,6 +231,8 @@ function ensureSubject(name) {
 function toast(msg) {
   const t = $('#toast');
   t.textContent = String(msg).replace(/ ?🪙/g, ' Münzen').replace(/ ?🏆/g, ' Trophäen').replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u2600-\u2612\u26A1\u2B50\u2705\u2728]\uFE0F?)+/gu, '').trim();
+  // Über einem offenen Fenster wäre die Meldung sonst nicht zu sehen
+  if (t.showPopover) { t.removeAttribute('popover'); if (document.querySelector('dialog[open]')) { t.setAttribute('popover', 'manual'); t.showPopover(); } }
   t.classList.add('show');
   clearTimeout(toast._t);
   // Längere Meldungen bleiben länger stehen; mit der Maus darüber oder Finger drauf pausiert die Meldung

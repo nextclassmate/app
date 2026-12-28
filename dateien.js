@@ -1,4 +1,4 @@
-/* NextClassmate – Ordner: Scans, PDFs, Bilder und Notizen, nur für dich. Jedes Fach hat einen Ordner, eigene kommen dazu, darin geht eine Ebene
+/* NextClassmate – Ordner: Scans, PDFs, Bilder und Notizen, nur für dich. Jedes Fach aus dem Stundenplan hat einen Ordner, eigene kommen dazu, darin geht eine Ebene
    Unterordner. Im Ordner eines Fachs stehen auch seine Karteikarten und Lernzettel, die bleiben aber dort gespeichert, wo sie sind.
    Themen aus dem Lernstoff liegen als Verweis im Ordner (art „thema“, ziel „mathe/pythagoras“).
    Alles liegt in der Datenbank des Browsers auf diesem Gerät (IndexedDB), nichts wird übertragen und nichts wandert in Abgleich oder Sicherung.
@@ -55,11 +55,12 @@ const daFehler = (e) => (e?.name === 'QuotaExceededError' ? 'Dein Speicher ist v
 const daOrtVon = (d) => d.ort ?? (d.fach ? `f:${d.fach}` : '');
 // Ein gelöschter Fachordner bekommt einen Eintrag mit fach und aus (Zeitpunkt), das Fach selbst bleibt in Plan und Noten unberührt
 const DA_TAGE = 30, daRest = (d) => Math.max(0, Math.ceil(DA_TAGE - (Date.now() - d.weg) / 864e5));
+const daPlanFaecher = () => [...new Set(Object.values(state.timetable || {}).map((c) => c?.subject).filter(Boolean))];
 async function daStand() {
   const wer = daIch(), [alle, mappen] = await Promise.all([daAlle(), daMappen()]), meine = alle.filter((d) => d.wer === wer), mir = mappen.filter((m) => m.wer === wer), eigene = mir.filter((m) => !m.fach), aus = mir.filter((m) => m.fach);
-  const da = meine.filter((d) => !d.weg), orte = new Map(), sort = (a, b) => a.name.localeCompare(b.name, 'de'), fest = new Set(Object.keys(state.subjects || {}));
-  gradeSubjects().forEach((f) => fest.add(f)); if (!fest.size) ['Deutsch', 'Mathe', 'Englisch'].forEach((f) => fest.add(f));
-  for (const k of [...meine.map(daOrtVon), ...eigene.map((m) => m.eltern)]) if (k?.startsWith('f:')) fest.add(k.slice(2)); // Fach nicht mehr im Plan: Der Ordner bleibt, solange etwas darin liegt
+  const da = meine.filter((d) => !d.weg), orte = new Map(), sort = (a, b) => a.name.localeCompare(b.name, 'de'), fest = new Set();
+  for (const k of [...da.map(daOrtVon), ...eigene.filter((m) => !m.weg).map((m) => m.eltern)]) if (k?.startsWith('f:')) fest.add(k.slice(2)); // Fach nicht im Stundenplan: Der Ordner bleibt, solange etwas darin liegt
+  daPlanFaecher().forEach((f) => { if (![...fest].some((x) => x.toLowerCase() === f.toLowerCase())) fest.add(f); });
   aus.forEach((m) => fest.delete(m.name));
   const oben = [...[...fest].filter(Boolean).map((f) => ({ key: `f:${f}`, name: f, fest: true })), ...eigene.filter((m) => !m.eltern && !m.weg).map((m) => ({ key: m.id, name: m.name, m }))].sort(sort);
   for (const o of oben) {
@@ -94,9 +95,12 @@ function daHer(mappen, key) {
 // Einen gelöschten Ordner zurückholen, mit allem, was zusammen mit ihm gelöscht wurde
 async function daOrdnerZurueck({ m, unter, drin }) {
   const her = daHer(await daMappen(), m.fach || m.id), ohne = ({ weg, ...x }) => x;
-  await daTun('readwrite', (l, i, o) => { drin.forEach((d) => l.put(ohne(d))); unter.forEach((u) => o.put(ohne(u))); her(o); });
+  // Ein leerer Fachordner, dessen Fach nicht mehr im Stundenplan steht, kommt als eigener Ordner zurück
+  const neu = m.fach && !drin.length && !unter.length && !daPlanFaecher().includes(m.name) && { id: daId(), wer: daIch(), eltern: '', name: m.name };
+  await daTun('readwrite', (l, i, o) => { drin.forEach((d) => l.put(ohne(d))); unter.forEach((u) => o.put(ohne(u))); her(o); if (neu) o.put(neu); });
+  return neu ? neu.id : m.fach || m.id;
 }
-const daFachZurueck = async (S, m) => { await daOrdnerZurueck(S.korbOrdner.find((x) => x.m === m) || { m, unter: [], drin: [] }); };
+const daFachZurueck = (S, m) => daOrdnerZurueck(S.korbOrdner.find((x) => x.m === m) || { m, unter: [], drin: [] });
 async function daOrdnerWeg(o, S) {
   const drin = S.alles(o);
   if (!confirm(`„${o.name}“ löschen? ${o.m ? '' : 'Dein Fach bleibt mit Stundenplan und Noten erhalten. '}${drin.length ? `Der Ordner und was darin liegt (${daAnzahl(drin)}) kommen` : 'Der Ordner kommt'} in den Papierkorb. Dort kannst du ihn ${DA_TAGE} Tage lang zurückholen.`)) return;
@@ -109,7 +113,7 @@ async function daOrdnerWeg(o, S) {
 // Neuer Ordner (eltern: Schlüssel oder '') oder, mit alt, ein anderer Name
 function daOrdnerName(S, eltern, alt) {
   const feld = el('input', { type: 'text', value: alt?.name || '', maxlength: 40, autocomplete: 'off', required: true, placeholder: eltern ? 'Zum Beispiel Bruchrechnung' : 'Zum Beispiel Referate' });
-  const holen = async (m) => { try { await daFachZurueck(S, m); fenster.close(); daAuf(m.fach); } catch (e) { toast(daFehler(e)); } };
+  const holen = async (m) => { try { const key = await daFachZurueck(S, m); fenster.close(); daAuf(key); } catch (e) { toast(daFehler(e)); } };
   const fenster = npDialog(alt ? 'Ordner umbenennen' : eltern ? 'Neuer Unterordner' : 'Neuer Ordner', 'da-aendern', el('form', { class: 'np-in', onsubmit: async (e) => {
     e.preventDefault(); const name = feld.value.trim(); if (!name) return;
     const altes = !eltern && !alt && S.aus.find((x) => x.name.toLowerCase() === name.toLowerCase()); if (altes) { holen(altes); return; }
@@ -283,7 +287,8 @@ async function renderDateien() {
   box.replaceChildren(...[neu,
     S.ohne.length > 0 && el('div', { class: 'card papier da-ohne' }, el('p', {}, `${S.ohne.length === 1 ? 'Eine Datei wurde' : `${S.ohne.length} Dateien wurden`} auf diesem Gerät ohne Konto abgelegt. ${S.ohne.length === 1 ? 'Ist das deine' : 'Sind das deine'}?`), el('button', { type: 'button', class: 'btn small-btn', onclick: async () => { try { await daUmziehen('geraet', daIch()); } catch (e) { toast(daFehler(e)); } renderDateien(); } }, 'Zu meinen Ordnern')),
     daTools(), el('h2', { class: 'ui-label' }, 'Deine Ordner'),
-    el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.alles(x)))),
+    S.oben.length > 0 && el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.alles(x)))),
+    !hasOwnPlan() ? leerStand('calendar-days', S.oben.length ? 'Mehr Ordner aus deinem Stundenplan' : 'Deine Ordner kommen aus dem Stundenplan', 'Trag deine Fächer ein, dann bekommt jedes von selbst einen Ordner.', el('button', { type: 'button', class: 'btn', onclick: () => showView('timetable') }, 'Zum Stundenplan')) : !S.oben.length && leerStand('folder', 'Kein Ordner da', 'Über „Hinzufügen“ legst du einen an oder holst einen gelöschten zurück.'),
     ...(liste ? [el('h2', { class: 'ui-label' }, 'Ohne Ordner'), liste] : []),
     S.korb.length + S.korbOrdner.length > 0 && el('div', { class: 'ui-group' }, lnZeile('trash-2', 'Papierkorb', '', () => daAuf('papierkorb'), String(S.korb.length + S.korbOrdner.length))),
     el('p', { class: 'muted small da-hinweis' }, 'Nur für dich: Dateien und Notizen bleiben auf diesem Gerät und werden nicht hochgeladen. Sie sind deshalb auch nicht in deinem Konto und nicht in der Sicherung. Wichtiges speicherst du zusätzlich woanders.'),
@@ -307,14 +312,17 @@ async function daZeigen(d) {
   const dlg = el('dialog', { class: 'da-voll', tabindex: '-1', 'aria-label': d.name }), titel = el('b', { class: 'keep-emo' }, d.name), blatt = el('div', { class: 'da-blatt' }, el('p', { class: 'sc-status', role: 'status' }, 'Wird geöffnet …')), adressen = [];
   let datei = null, lader = null, zu = false;
   const adresse = (b) => { const u = URL.createObjectURL(b); adressen.push(u); return u; };
-  // Auf iPhone und iPad führt der einzige Weg zu „In Dateien sichern“ und GoodNotes über das Menü des Geräts, ein Download würde dort die App verlassen
+  // Auf iPhone und iPad führt der einzige Weg zu „In Dateien sichern“ und Goodnotes über das Menü des Geräts, ein Download würde dort die App verlassen
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const laden = () => { const a = el('a', { href: URL.createObjectURL(datei), download: datei.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   // Die Datei liegt schon bereit, bevor jemand tippt: Safari öffnet das Menü nur direkt nach dem Tippen
-  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: async () => {
+  const menue = async () => {
     if (!ios || !navigator.canShare?.({ files: [datei] })) { laden(); return; }
     try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') laden(); }
-  } }, uiIcon('download'), ' Auf dem Gerät speichern');
+  };
+  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: menue }, uiIcon('download'), ' Auf dem Gerät speichern');
+  // Eine Website kann keine Datei direkt an Goodnotes geben, das geht nur über das Menü des Geräts. Auf dem Mac bleibt der Download
+  const goodnotes = (ios || /Mac/.test(navigator.userAgent)) && ['scan', 'pdf', 'bild'].includes(d.art) && el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: menue }, uiIcon('notebook-pen'), ios ? ' In Goodnotes öffnen' : ' Für Goodnotes laden');
   const aendern = async () => {
     let S; try { S = await daStand(); } catch (e) { return; }
     const f = daFelder(S, { name: d.name, ort: daOrtVon(d) }), fenster = npDialog('Datei ändern', 'da-aendern', el('form', { class: 'np-in', onsubmit: async (e) => {
@@ -329,11 +337,11 @@ async function daZeigen(d) {
   const bereit = () => {
     if (!teile) return; const name = d.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'Datei';
     datei = d.art === 'scan' ? new File([blPdf(teile.map((jpeg, i) => ({ jpeg, w: d.masse[i][0], h: d.masse[i][1] })), d.name)], `${name}.pdf`, { type: 'application/pdf' }) : new File(teile, name + (d.endung || ''), { type: d.mime });
-    sichern.disabled = false;
+    sichern.disabled = false; if (goodnotes) goodnotes.disabled = false;
   };
   dlg.append(el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => dlg.close() }, uiIcon('x')), titel,
     el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Name und Ordner ändern', onclick: aendern }, uiIcon('pencil')), el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Löschen', onclick: loeschen }, uiIcon('trash-2'))),
-    blatt, el('footer', { class: 'sc-foot' }, sichern, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
+    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), sichern, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
   dlg.addEventListener('close', () => { zu = true; adressen.forEach((u) => URL.revokeObjectURL(u)); lader?.destroy(); dlg.remove(); });
   document.body.append(dlg); dlg.showModal(); dlg.focus();
   const nichts = (t) => blatt.replaceChildren(leerStand('file-text', 'Keine Vorschau', t));
