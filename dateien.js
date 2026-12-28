@@ -336,6 +336,11 @@ function daSuche(q) {
 }
 
 /* ---------- Eine Datei ansehen ---------- */
+// Was „Lernen“ bei Scans, PDFs und Bildern anbietet: [Zeichen, Name, Text, (Datei, zurueck) => …]. Das Fenster der Datei ist dann schon zu, zurueck(Datei) öffnet es wieder
+const DA_LERNEN = [
+  ['eye-off', 'Abfragen', (d) => (d.decken ? `${wPl(d.decken, 'Stelle', 'Stellen')} zugehalten` : 'Lösungen zuhalten und antippen'), (d, zurueck) => blattAbfragen(d, zurueck)],
+  ['layers', 'Karteikarte machen', 'Frage und Antwort auf dem Blatt markieren', (d, zurueck) => blattKarte(d, zurueck)],
+];
 async function daZeigen(d) {
   const dlg = el('dialog', { class: 'da-voll', tabindex: '-1', 'aria-label': d.name }), titel = el('b', { class: 'keep-emo' }, d.name), blatt = el('div', { class: 'da-blatt' }, el('p', { class: 'sc-status', role: 'status' }, 'Wird geöffnet …')), adressen = [];
   let datei = null, lader = null, zu = false;
@@ -354,6 +359,10 @@ async function daZeigen(d) {
   // Aufs Blatt schreiben (aufsblatt.js). Das Original bleibt und lässt sich weiter einzeln speichern
   let schrift = [], original = null;
   const schreiben = auDrauf(d) && el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => { dlg.close(); aufsBlatt(d, (neu) => { renderDateien(); daZeigen(neu); }); } }, uiIcon('pen-line'), ' Beschriften');
+  const lernen = auDrauf(d) && el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => {
+    const wieder = (neu) => { renderDateien(); daZeigen(neu || d); };
+    const fenster = npDialog('Mit dem Blatt lernen', 'da-aendern', el('div', { class: 'da-wahl' }, DA_LERNEN.map(([icon, name, text, tun]) => lnZeile(icon, name, typeof text === 'function' ? text(d) : text, () => { fenster.close(); dlg.close(); tun(d, wieder); }))));
+  } }, uiIcon('graduation-cap'), ' Lernen');
   const nurOriginal = el('button', { type: 'button', class: 'nc-link', hidden: true, onclick: () => menue(original) }, 'Original ohne deine Schrift speichern');
   const aendern = async () => {
     let S; try { S = await daStand(); } catch (e) { return; }
@@ -376,7 +385,7 @@ async function daZeigen(d) {
   };
   dlg.append(el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => dlg.close() }, uiIcon('x')), titel,
     el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Name und Ordner ändern', onclick: aendern }, uiIcon('pencil')), el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Löschen', onclick: loeschen }, uiIcon('trash-2'))),
-    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), schreiben ? el('div', { class: 'da-zwei' }, schreiben, sichern) : sichern, nurOriginal, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
+    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), schreiben ? el('div', { class: 'da-drei' }, schreiben, lernen, sichern) : sichern, nurOriginal, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
   dlg.addEventListener('close', () => { zu = true; adressen.forEach((u) => URL.revokeObjectURL(u)); lader?.destroy(); dlg.remove(); });
   document.body.append(dlg); dlg.showModal(); dlg.focus();
   // Das Bild einer Seite mit dem, was darauf geschrieben wurde
@@ -387,7 +396,7 @@ async function daZeigen(d) {
     return s;
   };
   const nichts = (t) => blatt.replaceChildren(leerStand('file-text', 'Keine Vorschau', t));
-  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); if (d.schrift) schrift = await auLaden(d.id); bereit(); if (schreiben) schreiben.disabled = false; } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
+  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); if (d.schrift) schrift = await auLaden(d.id); bereit(); if (schreiben) schreiben.disabled = lernen.disabled = false; } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
   if (zu) return;
   if (d.art === 'notiz') {
     const feld = el('textarea', { class: 'da-notiz', maxlength: 50000, placeholder: 'Schreib los …', 'aria-label': 'Notiz' }); feld.value = new TextDecoder().decode(teile[0]);
@@ -403,7 +412,7 @@ async function daZeigen(d) {
     dlg.addEventListener('close', async () => { document.removeEventListener('visibilitychange', weg); if (d.weg) return; await notizFertig(); if (!feld.value.trim()) await daWeg([d.id]).catch(() => {}); renderDateien(); });
     blatt.replaceChildren(feld); if (!feld.value) feld.focus();
   } else if (d.art === 'scan') blatt.replaceChildren(...teile.map((t, i) => drauf(i, el('img', { src: adresse(new Blob([t], { type: 'image/jpeg' })), alt: `Seite ${i + 1}`, width: d.masse[i][0], height: d.masse[i][1] }))));
-  else if (d.art === 'bild') blatt.replaceChildren(drauf(0, el('img', { src: adresse(new Blob(teile, { type: d.mime })), alt: d.name, onerror: () => { if (schreiben) schreiben.disabled = true; nichts('Dieses Bildformat kann dein Browser nicht zeigen. Über „Speichern“ öffnest du es in einer anderen App.'); } })));
+  else if (d.art === 'bild') blatt.replaceChildren(drauf(0, el('img', { src: adresse(new Blob(teile, { type: d.mime })), alt: d.name, onerror: () => { if (schreiben) schreiben.disabled = lernen.disabled = true; nichts('Dieses Bildformat kann dein Browser nicht zeigen. Über „Speichern“ öffnest du es in einer anderen App.'); } })));
   else if (d.art === 'pdf') {
     try {
       lader = await daPdfAuf(teile[0]); if (zu) { lader.destroy(); return; }
