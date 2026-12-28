@@ -50,6 +50,7 @@ try {
   const navy = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = navy ? 'dark' : 'light'; document.documentElement.dataset.grund = navy ? 'navy' : '';
   document.documentElement.dataset.accent = s.designV >= 4 && ['schwarz', 'gruen', 'rot', 'lila'].includes(s.accent) ? s.accent : 'tinte' /* dieselben fünf wie APP_FARBEN in app.js */;
+  if (localStorage.getItem('schulplaner.luft')) document.documentElement.classList.add('luft'); // „Mehr Abstand“, siehe hilfe.js
 } catch (e) {}
 
 /* Ladebildschirm: Nico guckt erst hoch, wenn sein Bild da ist, sonst wäre die Bewegung beim ersten Besuch schon vorbei */

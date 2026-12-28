@@ -17,7 +17,7 @@ const HILFE = [
   ['Brauche ich ein Konto?', 'Nein. Ohne Konto liegt alles nur auf diesem Gerät. Mit Konto (ab 16 Jahren) liegen deine Daten zusätzlich auf unserem Server in der EU, damit du sie auf jedem Gerät hast. NextClassmate ist kostenlos.'],
   ['Wie gehen meine Daten nicht verloren?', 'Ohne Konto: Speichere ab und zu eine Sicherung. Das ist eine Datei, aus der du alles wiederherstellen kannst. Du findest sie in den Einstellungen unter „Sicherung“.', 'Zu den Einstellungen', () => showView('settings')],
   ['Wie bekomme ich die App auf den Startbildschirm?', 'NextClassmate läuft im Browser, du musst nichts aus einem Store laden. Du kannst sie aber wie eine App auf den Startbildschirm legen.', 'Schritt für Schritt zeigen', () => showInstallGuide(0)],
-  ['Die Schrift ist mir zu klein.', 'Schalte in den Einstellungen unter „Aussehen“ die große Schrift ein.', 'Große Schrift einschalten', () => { grosseSchrift(true); showView('today'); toast('Große Schrift ist an'); }],
+  ['Wie kann ich leichter lesen?', 'In den Einstellungen unter „Aussehen“ gibt es „Leichter lesen“. Dort schaltest du eine größere Schrift und mehr Abstand zwischen Buchstaben, Wörtern und Zeilen ein, einzeln oder zusammen.', 'Leichter lesen öffnen', () => lesenAuf()],
   ['Etwas funktioniert nicht.', 'Lade die Seite einmal neu. Wenn das nicht hilft, schreib uns kurz, was passiert ist.', 'Fehler melden', () => { showView('settings'); $('#feedback-btn').click(); }],
 ];
 function hilfeAuf() {
@@ -32,7 +32,15 @@ function hilfeAuf() {
 }
 $$('[data-hilfe]').forEach((b) => b.addEventListener('click', hilfeAuf));
 
-/* ---------- Große Schrift ---------- */
-function grosseSchrift(an) { state.settings.gross = an; save(); applyTheme(); $('#gross-toggle').checked = an; }
+/* ---------- Leichter lesen: große Schrift und mehr Abstand (lesen.css) ---------- */
+// „Mehr Abstand“ steht absichtlich nicht in state.settings: So bleibt es auf dem Gerät und geht weder ins Konto noch in die Sicherung oder die Statistik.
+// Die App fragt nie nach dem Grund, denn das wären Gesundheitsdaten. boot.js setzt die Klasse schon vor dem ersten Bild.
+const LUFT_KEY = 'schulplaner.luft';
+function lesenZeigen() { $('#gross-toggle').checked = !!state.settings.gross; $('#luft-toggle').checked = document.documentElement.classList.contains('luft'); }
+function grosseSchrift(an) { state.settings.gross = an; save(); applyTheme(); lesenZeigen(); }
+function mehrAbstand(an) { try { if (an) localStorage.setItem(LUFT_KEY, '1'); else localStorage.removeItem(LUFT_KEY); } catch (e) { /* gilt dann nur bis zum Schließen */ } document.documentElement.classList.toggle('luft', an); lesenZeigen(); }
+function lesenAuf() { showView('settings'); $('#lesen-set').open = true; $('#lesen-set').scrollIntoView({ block: 'center' }); }
 $('#gross-toggle').addEventListener('change', (e) => grosseSchrift(e.target.checked));
-{ const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') $('#gross-toggle').checked = !!state.settings.gross; return r; }; }
+$('#luft-toggle').addEventListener('change', (e) => mehrAbstand(e.target.checked));
+{ const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') lesenZeigen(); return r; }; }
+S_ORTE.push(['Leichter lesen', 'a-large-small', 'settings', 'grosse schrift schriftgrosse abstand zeilenabstand lesbar lesen']);
