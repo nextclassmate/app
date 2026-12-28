@@ -1332,13 +1332,6 @@ h1 .beta-badge { font-size: 12px; top: -4px; }
 
 /* ---------- Vortrag / Referat ---------- */
 .hw-kind { margin-bottom: 4px; }
-.vt-steps-inline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
-.vt-step { border: 1px solid var(--rand); background: var(--card); color: var(--text); border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.vt-step small { color: var(--muted); font-weight: 500; }
-.vt-step.on { background: color-mix(in srgb, #16a34a 14%, var(--card)); border-color: #16a34a; color: #15803d; }
-.vt-step.late { border-color: #f59e0b; }
-.vt-plan { background: var(--bg); border-radius: var(--r-lg); padding: 10px 12px; }
-.vt-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--s-neben); }
 
 /* ---------- Anleitung: Zum Home-Bildschirm ---------- */
 .ig-dlg { max-width: 420px; }

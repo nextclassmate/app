@@ -26,25 +26,50 @@ function toggleHomework(id) {
   render();
 }
 
+/* ---------- Referate: was die Listen und „Heute“ davon brauchen, der Rest steht in referat.js ---------- */
+const refIst = (x) => x?.type === 'referat' || x?.kind === 'vortrag';
+const refAlle = () => [...state.events, ...state.homework];
+const refDatum = (x) => x.date || x.due;
+const refThema = (x) => (x.kind ? x.text : topicsOf(x).join(', ') || (['Referat', `Referat ${x.subject}`].includes(x.title) ? '' : x.title)) || '';
+// Alle, die noch kommen, das nächste zuerst
+const refListe = () => refAlle().filter((x) => refIst(x) && !x.done && refDatum(x) >= todayIso()).sort((a, b) => refDatum(a).localeCompare(refDatum(b)));
+function refStand(x) {
+  const l = x.ref?.schritte || (x.steps || []).map((s) => ({ ok: s.done })), n = l.filter((s) => s.ok).length;
+  return !l.length ? 'Vorbereiten' : n === l.length ? 'Alles vorbereitet' : `${n} von ${l.length} Schritten`;
+}
+function refHaken(x, i) {
+  const s = x.ref.schritte[i]; s.ok = !s.ok;
+  if (s.ok) { buzz(8); s.am = todayIso(); if (s.k && !s.r) { s.r = 1; earn(3, 'Referat vorbereitet', null); } } else { delete s.am; if (s.d < todayIso()) s.d = todayIso(); }
+  save();
+}
+// Zeilen für „Heute“: von jedem Referat der nächste Schritt, sobald er dran ist
+function refHeute() {
+  const heute = todayIso();
+  return refListe().filter((x) => daysBetween(heute, refDatum(x)) <= 21).flatMap((x) => {
+    const zeile = { fach: x.subject, s: `Referat ${vtCountdown(refDatum(x))}`, auf: () => refAuf(x) }, l = x.ref?.schritte;
+    if (!l) return [{ ...zeile, icon: 'mic', t: 'Referat vorbereiten' }];
+    const fertig = l.filter((s) => s.ok && s.am === heute).map((s) => [s, true]), offen = l.filter((s) => !s.ok && s.d <= heute).slice(0, 1).map((s) => [s, false]);
+    return [...offen, ...fertig].map(([s, ok]) => ({ ...zeile, fertig: ok, t: s.t, haken: () => { refHaken(x, l.indexOf(s)); render(); } }));
+  });
+}
+const hwAuf = (h) => (h.kind === 'vortrag' ? refAuf(h) : openHomework(h));
+
 /* ---------- Liste ---------- */
 // Eine Aufgabe: links der Haken, dann Aufgabe und Fach. when: Datum mit anzeigen
 function homeworkItem(h, when = true) {
   const today = todayIso(), late = !h.done && h.due < today, vt = h.kind === 'vortrag';
-  const wann = vt && !h.done ? `Vortrag ${vtCountdown(h.due)}` : when || late ? relativeDay(h.due) : '';
+  const wann = vt && !h.done ? `Referat ${vtCountdown(h.due)}` : when || late ? relativeDay(h.due) : '';
   return el('li', { class: `hw-row ${h.done ? 'done' : ''}`, style: `--c:${subjectColor(h.subject)}` }, checkBtn(h),
-    el('button', { type: 'button', class: 'hw-main', onclick: () => openHomework(h) },
+    el('button', { type: 'button', class: 'hw-main', onclick: () => hwAuf(h) },
       el('span', { class: 'hw-text' }, h.text || 'Ohne Text'),
-      el('span', { class: 'hw-sub' }, fachName(h.subject || 'Ohne Fach'), wann && el('span', { class: late ? 'late' : '' }, wann))),
-    vt && h.steps && !h.done && el('div', { class: 'vt-steps-inline' },
-      h.steps.map((st, i) => el('button', { type: 'button', class: `vt-step ${st.done ? 'on' : ''} ${!st.done && st.date < today ? 'late' : ''}`,
-        onclick: () => toggleVtStep(h, i) }, st.done && uiIcon('check'), st.t.replace(/^\P{L}+/u, ''), !st.done && el('small', {}, ` ${relativeDay(st.date)}`)))));
+      el('span', { class: 'hw-sub' }, fachName(h.subject || 'Ohne Fach'), wann && el('span', { class: late ? 'late' : '' }, wann), vt && !h.done && el('span', {}, refStand(h)))));
 }
 function testRow(e, when = false) {
   const plan = PLAN_TYPES.includes(e.type), art = EVENT_TYPES[e.type] || 'Termin', themen = topicsOf(e).join(', '), eigen = e.title && ![art, `${art} ${e.subject}`, `${art}: ${e.subject}`].includes(e.title) ? e.title : '';
   return el('li', { class: 'hw-row test', style: `--c:${subjectColor(e.subject)}` }, uiIcon(plan ? 'calendar-check' : 'calendar-days', 'tu-ic'),
     el('button', { type: 'button', class: 'hw-main', onclick: () => (plan ? viewTest(e) : openEvent(e)) },
       el('span', { class: 'hw-text' }, themen || eigen || (plan ? 'Themen eintragen' : art)),
-      el('span', { class: 'hw-sub' }, e.subject && fachName(e.subject), el('span', { class: plan ? 'late' : '' }, art), when && el('span', {}, relativeDay(e.date)))),
+      el('span', { class: 'hw-sub' }, e.subject && fachName(e.subject), el('span', { class: plan ? 'late' : '' }, art), when && el('span', {}, relativeDay(e.date)), e.type === 'referat' && e.date >= todayIso() && el('span', {}, refStand(e)))),
     uiIcon('chevron-right', 'ui-chev'));
 }
 // Fächer des letzten Schultags: ein Tipp, und die Aufgabe steht für die nächste Stunde bereit
@@ -114,7 +139,7 @@ function heftSeiten(montag) {
     const rows = [
       ...x.tests.map((e) => el('div', { class: 'hb-row test', role: 'button', tabindex: 0, onclick: () => viewTest(e) },
         el('span', { class: 'hb-subj', style: `--c:${subjectColor(e.subject)}` }, el('i', {}, subjectShort(e.subject || ''))), el('span', { class: 'hb-text' }, `${EVENT_TYPES[e.type] || 'Test'}!${topicsOf(e).length ? ` ${topicsOf(e).join(', ')}` : ''}`), el('span'))),
-      ...x.hw.map((h) => el('div', { class: `hb-row ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
+      ...x.hw.map((h) => el('div', { class: `hb-row ${h.done ? 'done' : ''}`, onclick: () => hwAuf(h) },
         el('span', { class: 'hb-subj', style: `--c:${subjectColor(h.subject)}` }, el('i', {}, subjectShort(h.subject || ''))), el('span', { class: 'hb-text' }, el('span', {}, h.text || '')), checkBtn(h, 'hb-check'))),
     ];
     const frei = holidayOn(x.ds);

@@ -832,7 +832,7 @@ function evWochenliste(mo) {
     const d = iso(addDays(mo, i)), [ev, ha] = evAm(d);
     const eintrag = (fach, text, auf) => el('button', { type: 'button', class: 'ev-e', style: `--c:${subjectColor(fach)}`, onclick: auf }, el('b', {}, fach || 'Termin'), text);
     return el('li', { class: d === todayIso() ? 'heute' : '' }, el('span', { class: 'ev-d' }, name, el('b', {}, parseIso(d).getDate())),
-      el('div', {}, ev.map((e) => eintrag(e.subject, e.title || EVENT_TYPES[e.type] || 'Termin', () => openEvent(e))), ha.map((h) => eintrag(h.subject, h.text || 'Hausaufgabe', () => openHomework(h)))),
+      el('div', {}, ev.map((e) => eintrag(e.subject, e.title || EVENT_TYPES[e.type] || 'Termin', () => openEvent(e))), ha.map((h) => eintrag(h.subject, h.text || 'Hausaufgabe', () => hwAuf(h)))),
       el('button', { type: 'button', class: 'ev-pfeil', 'aria-label': `Termin am ${formatDate(d)} eintragen`, onclick: () => openEvent(null, { date: d }) }, uiIcon('plus')));
   }));
 }
@@ -1166,39 +1166,17 @@ function periodPreview() {
 /* Hausaufgabe */
 let editingHomework = null;
 const dlgHomework = $('#dlg-homework');
-/* Vortrag / Referat: eigener Typ mit Countdown und Vorbereitungsplan */
-const VT_STEPS = ['🔎 Thema recherchieren', '🧩 Gliederung machen', '🖼 Folien oder Plakat erstellen', '🗣 Laut üben (mit Uhr)'];
-function vtStepDates(due) {
-  const n = Math.max(0, daysBetween(todayIso(), due));
-  const back = [Math.ceil(n * 0.8), Math.ceil(n * 0.55), Math.ceil(n * 0.3), 1];
-  return back.map((b) => iso(addDays(parseIso(due), -Math.min(Math.max(b, 0), n))));
-}
+/* Referat: eigener Typ (kind „vortrag“), die Vorbereitung steht in referat.js */
 function setHwKind(f, kind) {
   f.kind.value = kind;
   const vt = kind === 'vortrag';
   $$('#hw-kind button').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
-  $('#homework-title').textContent = editingHomework ? (vt ? 'Vortrag bearbeiten' : 'Hausaufgabe bearbeiten') : (vt ? 'Neuer Vortrag' : 'Neue Hausaufgabe');
+  $('#homework-title').textContent = editingHomework ? (vt ? 'Referat bearbeiten' : 'Hausaufgabe bearbeiten') : (vt ? 'Neues Referat' : 'Neue Hausaufgabe');
   $('#hw-text-label').textContent = vt ? 'Thema' : 'Aufgabe';
   f.text.placeholder = vt ? 'Zum Beispiel Die Französische Revolution' : 'Zum Beispiel Buch S. 42, Nr. 3';
-  $('#hw-due-label').textContent = vt ? 'Vortrag am' : 'Fällig am';
-  $('#vt-plan').hidden = !vt || !!(editingHomework && editingHomework.steps);
-  renderVtPreview(f);
-}
-function renderVtPreview(f) {
-  if ($('#vt-plan').hidden || !f.due.value) return;
-  const ds = vtStepDates(f.due.value);
-  $('#vt-preview').replaceChildren(...VT_STEPS.map((t, i) => el('li', {}, t, el('span', { class: 'muted small' }, ` · ${relativeDay(ds[i])}`))));
-  $('#vt-preview').hidden = !f.vtplan.checked;
+  $('#hw-due-label').textContent = vt ? 'Referat am' : 'Fällig am';
 }
 $$('#hw-kind button').forEach((b) => b.addEventListener('click', () => setHwKind($('form', dlgHomework), b.dataset.kind)));
-$('#dlg-homework form').due.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
-$('#dlg-homework form').vtplan.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
-function toggleVtStep(h, i) {
-  const st = h.steps[i]; st.done = !st.done;
-  if (st.done) { buzz(8); if (!st.rewarded) { st.rewarded = true; earn(3, 'Vortrag vorbereitet', null); } }
-  if (h.steps.every((x) => x.done) && st.done) toast('Super vorbereitet! Jetzt kann der Vortrag kommen 🎤');
-  save(); render();
-}
 function openHomework(h = null, preset = null) {
   editingHomework = h;
   const f = $('form', dlgHomework);
@@ -1266,12 +1244,10 @@ setupDialog(dlgHomework, (action, f) => {
   const kind = f.kind.value || undefined;
   if (editingHomework) {
     Object.assign(editingHomework, { subject, text, due, kind });
-    if (kind === 'vortrag' && !editingHomework.steps && f.vtplan.checked) editingHomework.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
   } else {
     savedHw = { id: uid(), subject, text, due, done: false, created: new Date().toISOString(), kind };
-    if (kind === 'vortrag' && f.vtplan.checked) savedHw.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
     state.homework.push(savedHw);
-    toast('Hausaufgabe gespeichert');
+    if (kind === 'vortrag') setTimeout(() => refAuf(savedHw), 0); else toast('Hausaufgabe gespeichert');
   }
   if (f.tocal.checked) setTimeout(() => addToCalendar(calItem('hw', savedHw)), 0);
   save(); render();
@@ -1361,7 +1337,7 @@ setupDialog(dlgEvent, (action, f) => {
   else { saved = { id: uid(), ...data }; state.events.push(saved); toast('Test gespeichert'); }
   save(); render();
   if (f.tocal.checked) addToCalendar(calItem('test', saved));
-  if (!editingEvent) lpoFrage(saved); // gleich einen Lernplan? (lernplan-ordner.js)
+  if (!editingEvent && saved.type === 'referat') setTimeout(() => refAuf(saved), 0); else if (!editingEvent) lpoFrage(saved); // gleich einen Lernplan? (lernplan-ordner.js)
 });
 
 /* ---------- Sicherungscode ---------- */
@@ -2319,6 +2295,7 @@ function testItem(e) {
 let viewingTest = null;
 const dlgTestView = $('#dlg-test-view');
 function viewTest(e) {
+  if (e.type === 'referat') { refAuf(e); return; }
   viewingTest = e;
   $('#tv-type').textContent = EVENT_TYPES[e.type] || 'Test';
   $('#tv-type').className = `pill ${e.type}`;
