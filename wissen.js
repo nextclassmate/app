@@ -103,7 +103,6 @@ function wStart() {
   const test = typeof ltKarte === 'function'; // „Wie lernst du?“: vor dem ersten Test weiter oben, danach unten bei „Lernen lernen“
   return [
     el('button', { class: 'w-search', onclick: () => sucheAuf() }, uiIcon('search'), el('span', {}, 'Was möchtest du verstehen?')),
-    schnellKarte(),
     wHead(mine.length ? 'Deine Fächer' : 'Fächer', el('a', { class: 'nc-more', href: '#wissen/alle' }, 'Alle Fächer')), el('div', { class: 'w-tiles' }, zeig.map(tile)),
     test && !ltLaden() && ltKarte(),
     ...(tipps.length ? [wHead('Vorschläge für dich'), el('div', { class: 'w-tipps' }, tipps.map(([a, grund]) => el('a', { class: 'w-tipp', href: `#wissen/${a.f}/${a.i}` }, wBild(a.f), el('span', {}, el('em', {}, grund), el('b', {}, a.t), el('small', {}, `${wName(a.f)}, ${wLevel(a)}`)))))] : []),

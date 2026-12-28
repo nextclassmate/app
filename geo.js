@@ -88,6 +88,9 @@ const GEO_MODES = [
   { id: 'factsw', grp: 'world', icon: '🌋', name: 'Welt-Wissen', sub: 'Meere, Berge, Klima, Kartenkunde', isNew: true },
   { id: 'tz', grp: 'world', icon: '🕐', name: 'Zeitzonen', sub: 'Wie spät ist es gerade in Tokio?', isNew: true },
 ];
+function geoStart(id) {
+  geo.mode = id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.result = null; geo.round = id === 'say' ? null : { n: 0, score: 0, right: 0 }; geo.zoom = 1; geo.cx = geo.cy = null; geoSave();
+}
 const GEO_GROUPS = [{ id: 'eu', name: '🇪🇺 Europa' }, { id: 'world', name: '🌎 Weltweit' }];
 // Weltkarte: Länder (a2 = Ländercode) – doppelte Einträge raus
 const geoWorld = (() => { const seen = new Set(); return (typeof GEO_WORLD !== 'undefined' ? GEO_WORLD : []).filter((c) => !seen.has(c.a2) && seen.add(c.a2)); })();
@@ -263,7 +266,7 @@ function renderGeografie() {
   if (!geo.mode) {
     box.replaceChildren(
       el('div', { class: 'card geo-intro' }, el('div', { class: 'geo-globe' }, '🌍'), el('div', {}, el('h2', {}, 'Geografie'), el('p', { class: 'muted small' }, 'Flaggen, Länder, Hauptstädte und Zeitzonen. Jede Runde hat 10 Fragen, schnelle Antworten geben Extrapunkte.'))),
-      ...GEO_GROUPS.flatMap((g) => [el('h2', { class: 'geo-grp' }, g.name), el('div', { class: 'geo-modes' }, GEO_MODES.filter((m) => m.grp === g.id).map((m) => el('button', { class: 'card geo-mode', onclick: () => { geo.mode = m.id; geo.streak = 0; geo.right = 0; geo.total = 0; geo.q = null; geo.say = null; geo.result = null; geo.round = m.id === 'say' ? null : { n: 0, score: 0, right: 0 }; geo.zoom = 1; geo.cx = geo.cy = null; geoSave(); renderGeografie(); } },
+      ...GEO_GROUPS.flatMap((g) => [el('h2', { class: 'geo-grp' }, g.name), el('div', { class: 'geo-modes' }, GEO_MODES.filter((m) => m.grp === g.id).map((m) => el('button', { class: 'card geo-mode', onclick: () => { geoStart(m.id); renderGeografie(); } },
         el('span', { class: 'geo-mi' }, m.icon), el('b', {}, m.name), el('span', { class: 'muted small' }, m.sub), geo.best[m.id] ? el('span', { class: 'geo-best' }, `🏆 ${geo.best[m.id]}`) : m.isNew ? el('span', { class: 'geo-best new' }, 'Neu') : null)))]));
     return;
   }

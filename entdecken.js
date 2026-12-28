@@ -41,6 +41,8 @@ function enListe() {
   for (const [f, ids] of Object.entries(EN_WZ)) for (const id of ids.split(' ')) { const T = WZ_TOOLS[id]; if (T) l.push({ t: 'werkzeug', f, id, icon: T.icon, n: T.name, s: T.sub || '', go: () => probierenAuf(id) }); }
   for (const [f, tabs] of Object.entries(EN_REITER)) for (const [n, icon, s] of tabs) l.push({ t: 'werkzeug', f, icon, n, s, go: () => enReiterAuf(f, n) });
   for (const [f, S] of Object.entries(FQ_SUBJECTS)) if (W_FAECHER[f]) for (const m of S.modes || []) l.push({ t: 'quiz', f, icon: 'circle-help', n: m.name, s: m.sub || '', g: m.g, go: () => { fqs.mode[f] = m.id; fqs.run = null; fqSave(); showView(f); } });
+  // Geografie hat eigene Quizze (geo.js), nach Europa und Welt sortiert
+  if (typeof GEO_MODES !== 'undefined') for (const m of GEO_MODES) l.push({ t: 'quiz', f: 'geo', icon: 'circle-help', n: m.name, s: m.sub, go: () => { geo2Tab = 'quiz'; localStorage.setItem('schulplaner.geotab', geo2Tab); geoStart(m.id); showView('geo'); } });
   return (enAlle = l.map((x) => ({ ...x, q: sNorm(`${x.n} ${x.s} ${wName(x.f)}`) })));
 }
 // Eigene Fächer zuerst

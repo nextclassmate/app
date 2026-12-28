@@ -1,4 +1,4 @@
-/* NextClassmate – Bereich „Lernen“: eigene Karteikarten, fertige Vokabelpakete und die Fächer-Quizze.
+/* NextClassmate – Bereich „Lernen“: eigene Karteikarten und fertige Vokabelpakete.
    Lernkartei nach Leitner: siehe CARD_INTERVALS in app.js. */
 'use strict';
 
@@ -104,7 +104,7 @@ function renderCards() {
   hero.hidden = true;
   $('#view-cards .lern-tabs').hidden = !!deck;
   if (deck) { main.replaceChildren(...deckDetail(deck)); return; }
-  const TABS = { karten: ['Meine Karten', ktOwn], vokabeln: ['Vokabeln', ktVocab], quiz: ['Quiz', ktQuiz] };
+  const TABS = { karten: ['Meine Karten', ktOwn], vokabeln: ['Vokabeln', ktVocab] };
   const tab = TABS[kt.tab] ? kt.tab : 'karten';
   main.replaceChildren(
     el('div', { class: 'segmented k-wahl', role: 'tablist' }, Object.entries(TABS).map(([k, [n]]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), class: k === tab ? 'active' : '', onclick: () => { kt.tab = k; ktSave(); renderCards(); } }, n))),
@@ -170,21 +170,6 @@ function kDaily(pool) {
   let pick = due.slice(0, 7); pick = [...pick, ...fresh.slice(0, 10 - pick.length)]; pick = [...pick, ...due.slice(7)].slice(0, 10);
   if (pick.length < 10) pick = [...pick, ...shuffle(items.filter((x) => !pick.includes(x) && !pick.some((p) => p.card === x.card))).slice(0, 10 - pick.length)];
   kStart(pick, 'mix', 'Vokabeltraining', () => kDaily(pool.map((d) => (d.pack ? packDeck(d) : d))));
-}
-const K_SUBJ_ICON = { mathe: 'calculator', deutsch: 'book-open', englisch: 'languages', franzoesisch: 'languages', spanisch: 'languages', latein: 'landmark', bio: 'leaf', chemie: 'flask-conical', physik: 'atom', informatik: 'cpu', geschichte: 'hourglass', geo: 'globe', politik: 'vote', religion: 'heart-handshake', kunst: 'palette', sport: 'dumbbell', music: 'music' };
-function ktQuiz() {
-  const mine = typeof tcSubjects === 'function' ? tcSubjects() : [], rows = Object.entries(FQ_SUBJECTS).filter(([id]) => id !== 'tages');
-  const row = ([id, S]) => { const done = S.modes.filter((m) => (fqs.scores[`${id}-${m.id}`] || []).length).length;
-    return el('button', { type: 'button', class: 'ui-row', onclick: () => showView(id) }, uiTile(UI_ICONS[K_SUBJ_ICON[id]] ? K_SUBJ_ICON[id] : 'graduation-cap', S.color), el('span', { class: 'ui-row-t' }, el('b', {}, S.title), el('small', {}, `${done} von ${S.modes.length} Quizzen gespielt`)), kChev()); };
-  const geo = document.getElementById('view-geo') ? [['geo', null]] : [];
-  const any = (id, S) => (S ? row([id, S]) : el('button', { type: 'button', class: 'ui-row', onclick: () => showView('geo') }, uiTile('globe', 'var(--cyan)'), el('span', { class: 'ui-row-t' }, el('b', {}, 'Geografie'), el('small', {}, 'Karten, Hauptstädte, Flaggen')), kChev()));
-  const all = [...rows, ...geo].sort((a, b) => (a[1]?.title || 'Geografie').localeCompare(b[1]?.title || 'Geografie', 'de'));
-  const a = all.filter(([id]) => mine.includes(id)), b = all.filter(([id]) => !mine.includes(id));
-  return [
-    el('div', { class: 'ui-group' }, el('button', { type: 'button', class: 'ui-row', onclick: () => tcOpen() }, uiTile('target', 'var(--orange)'), el('span', { class: 'ui-row-t' }, el('b', {}, 'Tages-Challenge'), el('small', {}, tcDoneToday() ? 'Heute geschafft' : '10 Fragen aus deinen Fächern')), kChev())),
-    a.length ? el('p', { class: 'ui-label' }, 'Deine Fächer') : null, a.length ? el('div', { class: 'ui-group' }, a.map((x) => any(...x))) : null,
-    b.length ? el('p', { class: 'ui-label' }, a.length ? 'Weitere Fächer' : 'Alle Fächer') : null, b.length ? el('div', { class: 'ui-group' }, b.map((x) => any(...x))) : null,
-  ].filter(Boolean);
 }
 
 /* ---------- Ein Stapel ---------- */

@@ -4282,8 +4282,6 @@ setupDialog(dlgReport, (action, f) => {
 const CHARTS = [
   { id: 'bars', icon: '▤', name: 'Balken', price: 0 },
   { id: 'radar', icon: '✶', name: 'Netz', price: 0 },
-  { id: 'columns', icon: '▥', name: 'Säulen', price: 40 },
-  { id: 'rings', icon: '◎', name: 'Ringe', price: 60 },
   { id: 'bubbles', icon: '◉', name: 'Blasen', price: 80 },
   { id: 'timeline', icon: '⟋', name: 'Verlauf', price: 100 },
 ];
@@ -4303,7 +4301,7 @@ function chartBeispiel() {
 function currentChart() {
   if (chartPreview) return chartPreview;
   const c = state.gradeSettings.chart;
-  return ownedCharts().includes(c) && !chartPremium(c) ? c : gradeSubjects().filter((n) => subjectAverage(n).avg != null).length > 2 ? 'radar' : 'bars';
+  return CHARTS.some((x) => x.id === c) && ownedCharts().includes(c) && !chartPremium(c) ? c : gradeSubjects().filter((n) => subjectAverage(n).avg != null).length > 2 ? 'radar' : 'bars';
 }
 function pickChart(c) {
   if (!ownedCharts().includes(c.id)) {
@@ -4325,9 +4323,9 @@ function renderChartCard(avgs, scale) {
     return el('button', { class: `chart-pick ${c.id === cur ? 'on' : ''} ${owned ? '' : 'locked'}`, onclick: () => pickChart(c), title: owned ? c.name : `${c.name} · ${c.price} Münzen` },
       el('span', { class: 'cp-icon' }, c.icon), el('span', {}, c.name), chartPremium(c.id) && pmZeichen(true), !owned && el('i', {}, `🔒 ${c.price}`));
   }));
-  const hints = { bars: 'Länger = besser.', radar: 'Je weiter außen, desto besser.', columns: 'Höher = besser.', rings: 'Ein voller Ring ist die Bestnote.', bubbles: 'Größer = besser.', timeline: 'Alle Noten über die Zeit, gute Noten oben.' };
+  const hints = { bars: 'Länger = besser.', radar: 'Je weiter außen, desto besser.', bubbles: 'Größer = besser.', timeline: 'Alle Noten über die Zeit, gute Noten oben.' };
   $('#chart-hint').textContent = hints[cur];
-  const fn = { bars: gradeBars, radar: gradeRadar, columns: gradeColumns, rings: gradeRings, bubbles: gradeBubbles, timeline: gradeTimeline }[cur];
+  const fn = { bars: gradeBars, radar: gradeRadar, bubbles: gradeBubbles, timeline: gradeTimeline }[cur];
   const premium = chartPremium(cur), bild = $('#grades-chart');
   bild.innerHTML = premium ? fn(chartBeispiel(), 'noten') : fn(avgs, scale);
   bild.classList.toggle('pm-beispiel', premium);
@@ -4338,38 +4336,6 @@ function renderChartCard(avgs, scale) {
   $('#grades-chart').dataset.chart = cur;
 }
 const noData = (n) => `<p class="muted small">Sobald du Noten einträgst, erscheint hier dein Diagramm.${n ? ` (${n})` : ''}</p>`;
-function gradeColumns(avgs, scale) {
-  const rows = avgs.filter((a) => a.avg != null);
-  if (!rows.length) return noData();
-  const W = diaBreite(), H = 240, B = 40, T = 26, gap = W < 500 ? 8 : 14;
-  const w = Math.min(70, (W - gap * (rows.length + 1)) / rows.length);
-  const zeichen = Math.floor((w + gap) / 7), kurz = (n) => (n.length <= zeichen ? n : zeichen < 5 ? n.slice(0, 2) : n.slice(0, zeichen - 1) + '…');
-  const x0 = (W - (rows.length * w + (rows.length - 1) * gap)) / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Säulen">`;
-  rows.forEach((a, i) => {
-    const g = Math.max(0.04, goodness(a.avg, scale)), h = g * (H - B - T), x = x0 + i * (w + gap), y = H - B - h;
-    const id = 'cg' + uid();
-    svg += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${subjectColor(a.name)}"/><stop offset="1" stop-color="${subjectColor(a.name)}" stop-opacity=".55"/></linearGradient></defs>`;
-    svg += `<g class="col" style="animation-delay:${i * 60}ms"><title>${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}</title><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="url(#${id})"/>`;
-    svg += `<text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" class="c-val">${fmtAvg(a.avg, scale)}</text></g>`;
-    svg += `<text x="${x + w / 2}" y="${H - 16}" text-anchor="middle" class="c-name">${escapeHtml(kurz(a.name))}</text>`;
-  });
-  return svg + '</svg>';
-}
-// Ringe: ein Mini-Ring pro Fach (alle Fächer), bestes Fach zuerst
-function gradeRings(avgs, scale) {
-  const rows = avgs.filter((a) => a.avg != null).sort((a, b) => goodness(b.avg, scale) - goodness(a.avg, scale));
-  if (!rows.length) return noData();
-  const r = 30, sw = 8, S = 2 * (r + sw), C = 2 * Math.PI * r;
-  return '<div class="mini-rings">' + rows.map((a, i) => {
-    const g = Math.max(0.03, goodness(a.avg, scale)), col = subjectColor(a.name);
-    return `<div class="mini-ring" title="${escapeHtml(a.name)}: ${fmtAvg(a.avg, scale)}"><svg viewBox="0 0 ${S} ${S}" aria-hidden="true">`
-      + `<circle cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="${sw}"/>`
-      + `<circle class="ring-arc" cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(C * g).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${S / 2} ${S / 2})" style="--len:${(C * g).toFixed(1)};animation-delay:${i * 60}ms"/>`
-      + `<text x="${S / 2}" y="${S / 2 + 6}" text-anchor="middle" class="mr-val">${fmtAvg(a.avg, scale)}</text></svg>`
-      + `<span class="mr-name">${escapeHtml(a.name)}</span></div>`;
-  }).join('') + '</div>';
-}
 // Blasen: je besser die Note, desto größer die Blase. Die Blasen werden eng um die größte gepackt.
 function gradeBubbles(avgs, scale) {
   const rows = avgs.filter((a) => a.avg != null).map((a) => ({ a, g: goodness(a.avg, scale) })).sort((p, q) => q.g - p.g);
