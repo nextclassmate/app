@@ -172,7 +172,7 @@ function fourBrett() { // Vorderseite mit Löchern, einmal gezeichnet
 function fourPaint(ctx, g, dark) {
   const X = (c) => F4_X + (c + 0.5) * F4_N, Y = (r) => F4_Y + (r + 0.5) * F4_N, h = F_H * F4_N;
   ctx.fillStyle = dark ? 'rgba(0,0,0,.4)' : 'rgba(40,45,70,.13)'; ctx.beginPath(); ctx.ellipse(F4_W / 2, F4_H - 11, F4_W / 2 - 4, 8, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = dark ? '#141a30' : '#e3e8f6'; spRound(ctx, 4, F4_Y - 3, F4_W - 8, h + 6, 14); ctx.fill();
+  ctx.fillStyle = dark ? '#0f1f58' : '#e3e8f6'; spRound(ctx, 4, F4_Y - 3, F4_W - 8, h + 6, 14); ctx.fill();
   if (g.hover != null && !g.b[0][g.hover] && !g.done && !g.over && !g.fall && !g.demo) { // Vorschau: wo der Stein landet
     const p = g.turn; if (g.duo || p === 1) { let r = F_H - 1; while (r >= 0 && g.b[r][g.hover]) r--; ctx.globalAlpha = 0.26; fourStein(ctx, X(g.hover), Y(r), p); ctx.globalAlpha = 1; }
     fourStein(ctx, X(g.hover), 27 + Math.sin(g.t / 16) * 2, p);

@@ -40,7 +40,7 @@ function farbWerte({ h, c, g }, art) {
     }
     w['--glass'] = w['--card'];
   }
-  const boden = { hell: ['#f5f6f7', '#ffffff', '#eef0f2'], dunkel: ['#111214', '#1a1c1f', '#25282c'], nacht: ['#07080c', '#10131b', '#1c202b'] }[art];
+  const boden = { hell: ['#eef2fb', '#ffffff', '#e5ebf9'], dunkel: ['#14286e', '#1d3480', '#2b4597'], nacht: ['#0f1f58', '#182c72', '#233b8b'] }[art];
   const flaechen = [w['--bg'] || boden[0], w['--card'] || boden[1], w['--fill'] || boden[2]];
   w['--feld'] = grau ? (art === 'hell' ? '#17191c' : '#4a4f58') : fbSicher(0.58, -0.01, c, h, ['#ffffff'], 4.7);
   w['--accent'] = art === 'hell' ? (grau ? '#17191c' : fbSicher(0.56, -0.01, c, h, flaechen, 4.6)) : grau ? '#e4e6ea' : fbSicher(0.78, 0.01, Math.min(c, 0.15), h, flaechen, 5);
@@ -78,9 +78,9 @@ function fbMuster() {
   const tag = el('div', { class: 'fb-seite' }, el('b', {}, 'Lernen'), el('div', { class: 'fb-feld' }, el('span', {}, 'Weiterüben'), el('i', {})), el('div', { class: 'fb-karte' }, el('span', {}, 'Bio'), el('small', {}, '12 Karten')), el('div', { class: 'fb-karte' }, el('span', {}, 'Englisch'), el('small', {}, '8 Karten')), leiste());
   const box = el('div', { class: 'fb-muster', 'aria-hidden': 'true' }, heute, tag);
   return [box, (e) => {
-    const t = state.settings.theme, dunkel = t === 'dark' || (t === 'auto' && darkQuery.matches), text = { dunkel: '#eceef0', hell: '#17191c' }, art = dunkel ? 'dunkel' : 'hell';
+    const t = state.settings.theme, dunkel = t === 'dark' || (t === 'auto' && darkQuery.matches), text = { dunkel: '#ffffff', hell: '#101d4d' }, art = dunkel ? 'dunkel' : 'hell';
     for (const seite of [heute, tag]) {
-      const w = { ...farbWerte({ ...e, g: true }, art), ...(e.g ? {} : { hell: { '--bg': '#f5f6f7', '--card': '#ffffff', '--muted': '#686e76' }, dunkel: { '--bg': '#111214', '--card': '#1a1c1f', '--muted': '#9ea4ac' } }[art]), ...farbWerte(e, art), '--text': text[art] };
+      const w = { ...farbWerte({ ...e, g: true }, art), ...(e.g ? {} : { hell: { '--bg': '#eef2fb', '--card': '#ffffff', '--muted': '#55618a' }, dunkel: { '--bg': '#14286e', '--card': '#1d3480', '--muted': '#b9c8f0' } }[art]), ...farbWerte(e, art), '--text': text[art] };
       for (const [n, v] of Object.entries(w)) seite.style.setProperty(n, v);
     }
   }];

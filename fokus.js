@@ -9,12 +9,15 @@ const fokusLaden = (k) => { try { return JSON.parse(localStorage.getItem(k)); } 
 let fokusTick = null, fokusWach = null, fokusStopp = 0;
 
 /* ---------- Einstellen ---------- */
-const fokusW = { min: 25, runden: 1, hw: null, text: '', optik: 'finster' };
+const fokusW = { min: 25, runden: 1, hw: null, text: '', optik: 'ruhe' };
 function openFocusPicker() { showView('fokus'); }
-function fokusMerken() { localStorage.setItem(FOCUS_WAHL, JSON.stringify({ min: fokusW.min, runden: fokusW.runden, optik: fokusW.optik })); }
+function fokusMerken() { localStorage.setItem(FOCUS_WAHL, JSON.stringify({ min: fokusW.min, runden: fokusW.runden, optik: fokusW.optik, neu: 1 })); }
+function fokusWahl() {
+  const alt = fokusLaden(FOCUS_WAHL); if (alt) { fokusW.min = Math.min(90, Math.max(5, Number(alt.min) || 25)); fokusW.runden = Math.min(4, Math.max(1, Number(alt.runden) || 1)); fokusW.optik = !alt.neu && alt.optik === 'finster' ? 'ruhe' : foArt(alt.optik); } // „Finsternis“ war früher die Vorgabe
+}
 function renderFokus() {
   const box = $('#fokus-main'); if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  const alt = fokusLaden(FOCUS_WAHL); if (alt) { fokusW.min = Math.min(90, Math.max(5, Number(alt.min) || 25)); fokusW.runden = Math.min(4, Math.max(1, Number(alt.runden) || 1)); fokusW.optik = foArt(alt.optik); }
+  fokusWahl();
   const offen = state.homework.filter((h) => !h.done).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4);
   if (!offen.some((h) => h.id === fokusW.hw)) fokusW.hw = null;
   const set = (o) => { Object.assign(fokusW, o); fokusMerken(); renderFokus(); buzz(5); };
@@ -37,7 +40,7 @@ function renderFokus() {
       el('div', { class: 'fk-vor', role: 'group', 'aria-label': 'Runden' }, [1, 2, 3, 4].map((n) => el('button', { type: 'button', class: fokusW.runden === n ? 'active' : '', onclick: () => set({ runden: n }) }, n))),
       fokusW.runden > 1 && el('p', { class: 'muted small' }, `Dazwischen sind je ${FOCUS_PAUSE} Minuten Pause.`),
       el('h2', {}, 'Bild'),
-      el('div', { class: 'fk-optiken', role: 'group', 'aria-label': 'Bild' }, FO_ARTEN.map(([k, n]) => el('button', { type: 'button', class: fokusW.optik === k ? 'active' : '', 'aria-pressed': String(fokusW.optik === k), onclick: () => set({ optik: k }) }, el('img', { src: `img/fokus/${k}-klein.webp`, alt: '', width: 240, height: 300 }), el('span', {}, n))), MIT_PREMIUM && pmSzenenKnopf()),
+      el('div', { class: 'fk-optiken', role: 'group', 'aria-label': 'Bild' }, FO_ARTEN.map(([k, n]) => el('button', { type: 'button', class: fokusW.optik === k ? 'active' : '', 'aria-pressed': String(fokusW.optik === k), onclick: () => set({ optik: k }) }, k === 'ruhe' ? el('i', { class: 'fk-ruhe' }, '25:00') : el('img', { src: `img/fokus/${k}-klein.webp`, alt: '', width: 240, height: 300 }), el('span', {}, n))), MIT_PREMIUM && pmSzenenKnopf()),
       el('button', { type: 'button', class: 'btn primary fk-los', onclick: () => startFocus(fokusW.min, true) }, uiIcon('play'), 'Starten'), info),
     el('div', { class: 'fk-b' },
       el('h2', {}, 'Woran arbeitest du?'),
@@ -52,8 +55,9 @@ function fokusWoche() {
 
 /* ---------- Läuft ---------- */
 function startFocus(min, plan = false) {
+  if (!plan) fokusWahl();
   const h = plan && fokusW.hw && state.homework.find((x) => x.id === fokusW.hw);
-  const f = { min, end: Date.now() + min * 60000, phase: 'fokus', runde: 1, runden: plan ? fokusW.runden : 1, hw: h ? h.id : null, optik: foArt(fokusLaden(FOCUS_WAHL)?.optik || fokusW.optik), was: h ? `${h.subject ? `${h.subject}: ` : ''}${h.text || 'Hausaufgabe'}` : plan ? fokusW.text.trim() : '' };
+  const f = { min, end: Date.now() + min * 60000, phase: 'fokus', runde: 1, runden: plan ? fokusW.runden : 1, hw: h ? h.id : null, optik: foArt(fokusW.optik), was: h ? `${h.subject ? `${h.subject}: ` : ''}${h.text || 'Hausaufgabe'}` : plan ? fokusW.text.trim() : '' };
   localStorage.setItem(FOCUS_KEY, JSON.stringify(f)); showFocus();
 }
 const fokusRest = (f) => Math.max(0, f.halt != null ? f.halt : f.end - Date.now());

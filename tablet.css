@@ -45,6 +45,6 @@
 }
 @media (max-width: 380px) {
   .tt-cell .short { font-size: 10px; letter-spacing: -.04em; }
-  .k8-game b { font-size: 14px; overflow-wrap: anywhere; hyphens: auto; }
-  .rk dd { font-size: 17px; }
+  .k8-game b { font-size: var(--s-neben); overflow-wrap: anywhere; hyphens: auto; }
+  .rk dd { font-size: var(--s-mittel); }
 }

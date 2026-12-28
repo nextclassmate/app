@@ -4,7 +4,7 @@
 /* ---------- Simple Present und Present Progressive ---------- */
 lwWeg({
   id: 'englisch-present', fach: 'englisch', titel: 'Simple Present oder -ing?', kurz: 'I play oder I am playing? Immer oder gerade jetzt, das ist die ganze Frage.', zettel: ['englisch/simple-present-present-progressive'],
-  bild: '<g style="stroke:none"><rect class="fb" x="22" y="50" width="92" height="80" rx="14"/><rect class="fg" x="126" y="50" width="92" height="80" rx="14"/></g><g style="font-size:28px;font-weight:780;text-anchor:middle"><text x="68" y="100" style="fill:#fff">plays</text><text x="172" y="100" style="fill:#07080c">-ing</text></g>',
+  bild: '<g style="stroke:none"><rect class="fb" x="22" y="50" width="92" height="80" rx="14"/><rect class="fg" x="126" y="50" width="92" height="80" rx="14"/></g><g style="font-size:28px;font-weight:780;text-anchor:middle"><text x="68" y="100" style="fill:#fff">plays</text><text x="172" y="100" style="fill:var(--tief)">-ing</text></g>',
   stationen: [
     { id: 'film', name: 'Immer oder gerade?', sub: 'Bewegte Erklärung, 1 Minute', start: 'Im Deutschen sagst du beides Mal „ich spiele“. Im Englischen nicht.', film: [
       [`${lsvT(320, 80, 'I play tennis.', 'g', 0)}${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle class="fg rein" style="--n:${i * 0.3}" cx="${110 + i * 70}" cy="170" r="14"/>`).join('')}${lsvT(320, 250, 'jede Woche, immer wieder', '', 3)}`, 'Das *Simple Present* nimmst du für alles, was *regelmäßig* passiert oder immer stimmt.'],
@@ -22,7 +22,7 @@ lwWeg({
 /* ---------- Adjective oder Adverb ---------- */
 lwWeg({
   id: 'englisch-adverb', fach: 'englisch', titel: 'Adjective oder Adverb?', kurz: 'slow oder slowly, good oder well? Eine Frage reicht: Was beschreibst du eigentlich?', zettel: ['englisch/adjectives-adverbs'], grund: 'b',
-  bild: '<g style="stroke:none"><rect class="fw" x="22" y="58" width="112" height="64" rx="12"/><rect class="fg" x="142" y="58" width="76" height="64" rx="12"/></g><g style="font-size:32px;font-weight:780;text-anchor:middle"><text x="78" y="101" style="fill:#07080c">quick</text><text x="180" y="101" style="fill:#07080c">-ly</text></g>',
+  bild: '<g style="stroke:none"><rect class="fw" x="22" y="58" width="112" height="64" rx="12"/><rect class="fg" x="142" y="58" width="76" height="64" rx="12"/></g><g style="font-size:32px;font-weight:780;text-anchor:middle"><text x="78" y="101" style="fill:var(--tief)">quick</text><text x="180" y="101" style="fill:var(--tief)">-ly</text></g>',
   stationen: [
     { id: 'film', name: 'Wie ist es, wie tut man es?', sub: 'Bewegte Erklärung, 1 Minute', start: 'Im Deutschen heißt beides „langsam“. Im Englischen nicht.', film: [
       [`${lsvT(320, 90, 'a slow car', 'g', 0)}${lsvT(320, 150, 'Wie ist das Auto?', '', 1)}${lsvT(320, 250, 'Adjective', 'g', 2)}`, 'Beschreibst du ein *Ding* oder eine *Person*, nimmst du das *Adjective*.'],
@@ -58,7 +58,7 @@ lwWeg({
 /* ---------- Passiv ---------- */
 lwWeg({
   id: 'englisch-passive', fach: 'englisch', titel: 'Passive Voice', kurz: 'The cake was eaten. Von wem? Das musst du nicht verraten. So geht das englische Passiv.', zettel: ['englisch/passive-voice'], grund: 'b',
-  bild: '<g style="stroke:none"><rect class="fg" x="30" y="44" width="70" height="92" rx="14"/><rect class="fw" x="110" y="44" width="100" height="92" rx="14"/></g><g style="font-size:27px;font-weight:780;text-anchor:middle"><text x="65" y="99" style="fill:#07080c">be</text><text x="160" y="99" style="fill:#07080c">eaten</text></g>',
+  bild: '<g style="stroke:none"><rect class="fg" x="30" y="44" width="70" height="92" rx="14"/><rect class="fw" x="110" y="44" width="100" height="92" rx="14"/></g><g style="font-size:27px;font-weight:780;text-anchor:middle"><text x="65" y="99" style="fill:var(--tief)">be</text><text x="160" y="99" style="fill:var(--tief)">eaten</text></g>',
   stationen: [
     { id: 'film', name: 'be + dritte Form', sub: 'Bewegte Erklärung, 1 Minute', start: 'Mehr als diese Formel ist es nicht.', film: [
       [`${lsgK(60, 90, 150, 70, 'fg', 'Ben', 0, true)}${lsgK(225, 90, 150, 70, 'fb', 'cleans', 1)}${lsgK(390, 90, 190, 70, 'fw', 'the car', 2, true)}${lsvT(320, 240, 'active', 'g', 3)}`, 'Im *active* erfährst du, *wer* etwas tut.'],
@@ -76,7 +76,7 @@ lwWeg({
 /* ---------- some und any, much und many ---------- */
 lwWeg({
   id: 'englisch-mengen', fach: 'englisch', titel: 'some, any, much, many', kurz: 'Wie viel ist wie viel? Einkaufen auf Englisch, ohne über die kleinen Wörter zu stolpern.', zettel: ['englisch/some-any-much-many'],
-  bild: '<path class="fg" style="stroke:none" d="M44 66H196L180 150C178 158 172 162 164 162H76C68 162 62 158 60 150Z"/><path style="fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round" d="M82 66C82 14 158 14 158 66"/><g style="font-size:30px;font-weight:780;text-anchor:middle"><text x="120" y="125" style="fill:#07080c">some</text></g>',
+  bild: '<path class="fg" style="stroke:none" d="M44 66H196L180 150C178 158 172 162 164 162H76C68 162 62 158 60 150Z"/><path style="fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round" d="M82 66C82 14 158 14 158 66"/><g style="font-size:30px;font-weight:780;text-anchor:middle"><text x="120" y="125" style="fill:var(--tief)">some</text></g>',
   stationen: [
     { id: 'film', name: 'Zählbar oder nicht?', sub: 'Bewegte Erklärung, 1 Minute', start: 'Kannst du es zählen? Davon hängt alles ab.', film: [
       [`${lsvT(180, 90, 'apples', 'g', 0)}${lsvT(180, 140, 'one, two, three …', '', 0)}${lsvT(180, 220, 'many', 'g', 1)}${lsvT(460, 90, 'water', 'g', 2)}${lsvT(460, 140, 'nicht zählbar', '', 2)}${lsvT(460, 220, 'much', 'g', 3)}`, 'Bei *zählbaren* Dingen fragst du *how many*, bei nicht zählbaren *how much*.'],

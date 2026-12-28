@@ -1,0 +1,117 @@
+/* NextClassmate – Designsystem. Hier stehen alle Farben, Maße und Grundbausteine, und nur hier. Lädt als letztes Stylesheet.
+   Idee: Die ganze App ist eine ruhige Fläche in Navy, wie der Ladebildschirm. Was wichtiger ist, liegt eine Stufe heller darauf.
+   Neue Funktionen nehmen immer diese Variablen, nie feste Farben. Dann passen sie von selbst, auch mit anderer App-Farbe und im hellen Design.
+
+   Flächen   --tief (vertieft) · --bg (Seite) · --card (Karte) · --fill-2 · --fill (Feld in einer Karte) · --feld (hervorgehobene Fläche, Schrift weiß)
+   Linien    --line (Trennlinie) · --line-2 (Rand von Knopf und Feld) · --rand (Rand von Karten: im Navy keiner)
+   Schrift   --text · --muted (Nebensache) · --accent (Link, Auswahl)
+   Zeichnen  --licht (Hellblau) · --mittel (kräftiges Blau) · --text
+   Knöpfe    .btn.primary (--taste, eine je Bereich) · .btn · .nc-link
+   Maße      Raster --a1 bis --a6 · Rundung --r-sm, --r-md (Knopf, Feld), --r-lg (Karte), --r-xl (Fenster) · Schriftgrade --s-klein bis --s-titel */
+
+/* ---------- Maße ---------- */
+:root {
+  --a1: 4px; --a2: 8px; --a3: 12px; --a4: 16px; --a5: 24px; --a6: 32px;
+  --r-sm: 7px; --r-md: 11px; --r-lg: 16px; --r-xl: 20px; --radius: var(--r-md);
+  --s-klein: 13px; --s-neben: 14px; --s-knopf: 15px; --s-text: 16px; --s-mittel: 17px; --s-gross: 20px; --s-titel: 25px;
+  --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --lese: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --lw-gelb: var(--licht); --lw-nacht: var(--tief);
+}
+
+/* ---------- Farben: Navy (Standard) ---------- */
+:root[data-theme="dark"], .anm {
+  --text: #fff; --licht: var(--accent); --rand: transparent; --glass: var(--bg); --glass-border: transparent;
+  --kopf: var(--bg); --taste: #fff; --taste-text: var(--bg); --taste-rand: #fff; --on-accent: var(--bg);
+  --marker: #cfe0ff; --marker-ink: var(--tief);
+  --red: #ff9d8e; --orange: #f5b48a; --yellow: #ecd28c; --green: #8fdcb0; --mint: #86d8d0; --teal: #86cfe0; --cyan: #93cdf2; --blue: #a9c0ff; --indigo: #bab8ff; --purple: #d5b4f5; --pink: #f7abcb; --brown: #dcbd9f; --gray: #b9c4dd;
+  --ok: #8fdcb0; --danger: #ffa79a; --warn: #f3c590;
+  --sh-1: none; --sh-2: 0 18px 50px rgb(4 10 40 / .45); --shadow: none; --glow: transparent; color-scheme: dark;
+}
+/* Je App-Farbe dieselben Stufen, berechnet aus dem Grundton. Bei Navy gleich auch für die Anmeldung, die immer navy ist */
+:root[data-theme="dark"], :root[data-theme="dark"][data-accent="tinte"], .anm { --bg: #14286e; --card: #1d3480; --fill-2: #233b8b; --fill: #2b4597; --feld: #2b4597; --line: #2c4590; --line-2: #4a64b4; --muted: #b9c8f0; --accent: #a9c8ff; --tief: #0f1f58; --mittel: #7299f2; }
+:root[data-theme="dark"][data-accent="lila"] { --bg: #33206e; --card: #402d7a; --fill-2: #45317e; --fill: #4d3985; --feld: #503d88; --line: #4e3b87; --line-2: #66539c; --muted: #c1b5e2; --accent: #cbb4ff; --tief: #261851; --mittel: #9a85d1; }
+:root[data-theme="dark"][data-accent="blau"] { --bg: #0b3f73; --card: #174b7e; --fill-2: #1c4f82; --fill: #235789; --feld: #275a8c; --line: #25588b; --line-2: #3c6ea0; --muted: #a4c4e3; --accent: #94cbff; --tief: #082f55; --mittel: #689ed2; }
+:root[data-theme="dark"][data-accent="gruen"] { --bg: #0d3f31; --card: #194c3d; --fill-2: #1e5141; --fill: #255948; --feld: #285c4b; --line: #265b4a; --line-2: #3d7360; --muted: #a3cbba; --accent: #93dcb8; --tief: #0a2f24; --mittel: #68aa8d; }
+:root[data-theme="dark"][data-accent="gelb"] { --bg: #4a3407; --card: #574113; --fill-2: #5c4617; --fill: #654e1e; --feld: #685121; --line: #675020; --line-2: #806835; --muted: #d5c39d; --accent: #f0cf86; --tief: #372605; --mittel: #bb9d5d; }
+:root[data-theme="dark"][data-accent="pink"] { --bg: #5a1640; --card: #67234c; --fill-2: #6c2851; --fill: #743158; --feld: #78345c; --line: #76325a; --line-2: #8f4b71; --muted: #deb1c6; --accent: #ffb0d2; --tief: #43102f; --mittel: #ca7fa3; }
+:root[data-theme="dark"][data-accent="rot"] { --bg: #5c1a18; --card: #692724; --fill-2: #6e2c29; --fill: #763431; --feld: #793834; --line: #783632; --line-2: #904e4a; --muted: #deb3ad; --accent: #ffb3a6; --tief: #441312; --mittel: #cb8279; }
+
+/* ---------- Farben: Hell ---------- */
+:root, :root[data-theme="light"] {
+  --bg: #eef2fb; --card: #fff; --fill-2: #f5f8fe; --fill: #e5ebf9; --line: #e0e7f6; --line-2: #c5d0eb; --rand: transparent; --glass: var(--card); --glass-border: transparent;
+  --text: #101d4d; --muted: #55618a; --tief: #0f1f58; --licht: #a9c8ff; --mittel: #7299f2;
+  --kopf: var(--feld); --taste: var(--feld); --taste-text: #fff; --taste-rand: var(--feld); --on-accent: #fff;
+  --marker: #cfe0ff; --marker-ink: #101d4d;
+  --red: #c8321f; --orange: #b85a12; --yellow: #8f6b00; --green: #2c7a4b; --mint: #1f7d78; --teal: #22707f; --cyan: #2a7196; --blue: #14286e; --indigo: #41409b; --purple: #6d3f94; --pink: #ab3361; --brown: #7d5a3c; --gray: #5d6685;
+  --ok: #25704a; --danger: #c0291c; --warn: #94591a;
+  --sh-1: none; --sh-2: 0 14px 44px rgb(16 29 77 / .18); --shadow: none; --glow: transparent;
+}
+:root:not([data-theme="dark"]), :root[data-accent="tinte"]:not([data-theme="dark"]) { --accent: #14286e; --feld: #14286e; }
+:root[data-accent="lila"]:not([data-theme="dark"]) { --accent: #6a3fb5; --feld: #6a3fb5; } :root[data-accent="blau"]:not([data-theme="dark"]) { --accent: #0b67b2; --feld: #0b67b2; } :root[data-accent="gruen"]:not([data-theme="dark"]) { --accent: #1c6b48; --feld: #1c6b48; }
+:root[data-accent="gelb"]:not([data-theme="dark"]) { --accent: #8a5d00; --feld: #8a5d00; } :root[data-accent="pink"]:not([data-theme="dark"]) { --accent: #b0286b; --feld: #b0286b; } :root[data-accent="rot"]:not([data-theme="dark"]) { --accent: #b02a1d; --feld: #b02a1d; }
+:root, :root[data-accent], :root[data-theme="dark"][data-accent] { --grad: var(--accent) !important; --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+:root:not([data-theme="dark"]) { --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+:is(.accent-picker, .shop-grid) :is([data-accent="tinte"], [data-accent-swatch="tinte"]) { background: #14286e; }
+:is(.accent-picker, .shop-grid) :is([data-accent="lila"], [data-accent-swatch="lila"]) { background: #6a3fb5; }
+:is(.accent-picker, .shop-grid) :is([data-accent="blau"], [data-accent-swatch="blau"]) { background: #0b67b2; }
+:is(.accent-picker, .shop-grid) :is([data-accent="gruen"], [data-accent-swatch="gruen"]) { background: #1c6b48; }
+:is(.accent-picker, .shop-grid) :is([data-accent="gelb"], [data-accent-swatch="gelb"]) { background: #c28a12; }
+:is(.accent-picker, .shop-grid) :is([data-accent="pink"], [data-accent-swatch="pink"]) { background: #b0286b; }
+:is(.accent-picker, .shop-grid) :is([data-accent="rot"], [data-accent-swatch="rot"]) { background: #b02a1d; }
+
+/* ---------- Grund ---------- */
+html, body { background: var(--bg); } .nc-top { background: var(--bg); }
+::selection { background: var(--marker); color: var(--marker-ink); }
+
+/* ---------- Karten ---------- */
+/* Eine Karte ist nur eine hellere Fläche: kein Rand, kein Schatten */
+.card, #view-today .td-grid .card, .ui-group, .w-list, .ev-list, .hw-list, .geo-modes, .hw-fertig, .leer { border-color: transparent !important; }
+:is(.ui-group, .w-list, .ev-list, .hw-list, .geo-modes) { padding-inline: var(--a4); }
+
+/* ---------- Knöpfe ---------- */
+.btn, .login-btn { min-height: 46px; padding: 0 18px; border: 0; border-radius: var(--r-md); background: var(--fill); color: var(--text); font-weight: 600; } :root:not([data-theme="dark"]) .card .btn:not(.primary, .danger-text) { background: var(--fill); }
+.btn.primary, .login-btn.primary, .icon-btn.primary, .pack-btn:not(:disabled), .fc-btn, .fk-los, .th-next, .ue-dran { background: var(--taste) !important; border: 0 !important; color: var(--taste-text) !important; font-weight: 650 !important; border-radius: var(--r-md) !important; }
+.btn.small-btn, .plan-edit { min-height: 38px; padding: 0 14px; } .btn.danger { background: none; box-shadow: inset 0 0 0 1px currentColor; color: var(--danger); } .btn.danger-text, .dlg-actions .btn[value="cancel"]:not(.primary) { background: none; }
+.btn:active:not(:disabled) { background: var(--line-2); opacity: 1; } .btn:is(.primary):active:not(:disabled) { opacity: .82; }
+@media (hover: hover) { .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fill) 80%, var(--line-2)); } .btn.primary:hover:not(:disabled) { opacity: .9; } .btn:is(.danger, .danger-text):hover:not(:disabled) { background: var(--accent-soft); } }
+:is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nc-add { background: var(--fill); color: var(--text); } .nc-add:active { background: var(--line-2); } @media (hover: hover) { .nc-add:hover { background: var(--line-2); } }
+
+/* ---------- Auswahl ---------- */
+:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .hw-faecher, .chart-picker, .g-values, .calc-modes, .tc-subs) button, .chip, .chip-pick, :root[data-theme="dark"] .chip-pick, .chart-pick { border-color: transparent !important; background: var(--card) !important; } .card :is(.chip, .chip-pick, .chart-pick, .fk-vor button, .hw-faecher button, .nc-chips button), dialog :is(.chip, .chip-pick, .nc-chips button) { background: var(--fill) !important; }
+:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .g-values, .calc-modes, .tc-subs) button:is(.active, .on), .chip-pick.on, .chip-pick.plain.on, :root[data-theme="dark"] .chip-pick.on, :root .card .chart-pick.on, :root .chart-pick.on, :root .chart-picker button.active { border-color: transparent !important; box-shadow: none !important; background: var(--accent) !important; color: var(--on-accent) !important; font-weight: 650; }
+.segmented, .fq-style { padding: 3px; background: var(--card); border-radius: var(--r-md); } .segmented button, .fq-style button { border-radius: calc(var(--r-md) - 3px); } .card .segmented, dialog .segmented { background: var(--bg); }
+.segmented button.active, :root[data-theme="dark"] .segmented button.active, .fq-style button.active { background: var(--line-2); box-shadow: none; color: var(--text); font-weight: 620; } :root:not([data-theme="dark"]) :is(.segmented, .fq-style) { background: var(--fill); } :root:not([data-theme="dark"]) :is(.segmented, .fq-style) button.active { background: var(--card); }
+
+/* ---------- Felder ---------- */
+:is(dialog, .card, .login-sheet, .set-wrap, .view) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="search"]), select, textarea), .f-suche, .w-search { border: 1px solid var(--line-2); border-radius: var(--r-md); background-color: var(--card); color: var(--text); } :is(dialog, .card) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="search"]), select, textarea) { background-color: var(--bg); }
+::placeholder { color: var(--muted); opacity: 1; } :is(input, select, textarea):focus { border-color: var(--accent) !important; outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); outline-offset: 0; }
+
+input[type="checkbox"]:not(.switch, .ms-switch input) { display: grid; place-items: center; -webkit-appearance: none; appearance: none; border: 1.5px solid var(--mittel); border-radius: 6px; background: transparent; cursor: pointer; } input[type="checkbox"]:not(.switch, .ms-switch input):checked { border-color: var(--accent); background: var(--accent); }
+input[type="checkbox"]:not(.switch, .ms-switch input):checked::before { content: ''; width: 11px; height: 6px; margin-top: -4px; border: solid var(--on-accent); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+
+/* ---------- Fenster ---------- */
+dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--card); box-shadow: var(--sh-2); } dialog::backdrop { background: rgb(8 16 52 / .62); } .hilfe-top { background: var(--card); }
+#toast { background: var(--text); color: var(--bg); border-radius: var(--r-md); }
+
+/* ---------- Navigation ---------- */
+.nc-tabs { background: var(--bg); border-top: 1px solid var(--line); } .nc-tabs button { color: var(--muted); } .nc-tabs .active { color: var(--text); font-weight: 650; } .nc-tabs button > svg { box-sizing: content-box; padding: 3px 14px; border-radius: 99px; transition: background .15s; } .nc-tabs button { gap: 2px; } .nc-tabs .active > svg { background: var(--fill); }
+.ki-knopf { background: var(--fill); color: var(--text); box-shadow: 0 0 0 4px var(--bg); } .nc-tabs [data-ki]:active .ki-knopf, .nc-tabs [data-ki].active .ki-knopf { background: var(--taste); color: var(--taste-text); } .ki-knopf svg { padding: 0; background: none; }
+.nc-tabrow button.active, #klasse-main .segmented button.active { border-bottom-color: var(--accent); background: none !important; }
+
+/* ---------- Zeichnungen: überall derselbe Grund, dieselben drei Farben ---------- */
+.to-bild, .pm-bild { --bild: var(--card); --hell: var(--mittel); --linie: var(--mittel); } :root:not([data-theme="dark"]) :is(.to-bild, .pm-bild) { --bild: var(--feld); }
+:root .to-karte, :root[data-accent] .to-karte { --hell: var(--mittel); --linie: var(--mittel); } :root .to-bild, :root .to-bild:is(.bi-s, .bi-b, .bi-w), :root .to-karte .to-bild { background: var(--bild) !important; } .to-bild::after { display: none; } :is(.card, dialog, .ui-group) .to-bild { --bild: var(--fill-2); } :root:not([data-theme="dark"]) :is(.card, dialog, .ui-group) .to-bild { --bild: var(--feld); }
+.to-bild .fs { fill: var(--bild); } .to-bild .fr { fill: var(--mittel); } .to-bild .fn { fill: #fff; } .bi .ls { stroke: var(--bild); } .bi-w.to-bild .fs { fill: #fff; } .bi-w.bi .ls { stroke: #fff; } .bi-w.to-bild .fw { fill: var(--bild); } .bi-w.bi .lw { stroke: var(--bild); }
+.schrift .linien, .bi .linien { stroke: rgb(255 255 255 / .16); } .schrift .tinte { stroke: #fff; } .rechner .anzeige { fill: #fff; } .rechner .to-bild .wert { text-anchor: end; fill: var(--tief); font-size: 23px; font-weight: 700; } .rechner .taste rect { fill: var(--mittel); } .rechner .taste.op rect { fill: var(--licht); } .rechner .to-bild .taste text { fill: #fff; font-size: 19px; font-weight: 650; } .rechner .to-bild .taste.op text { fill: var(--tief); } .to-bild.zeichen, .bi-w.zeichen { color: #fff; }
+#lernweg-main :is(.lw-szene, .lw-bild, .lw-feld, .lw-blatt, .lw-spiel) { --lw-gelb: #f4d98a; } /* In den Aufgaben ist von „gelb“ die Rede, dort bleibt es ein ruhiges Gelb */
+
+/* ---------- Hervorgehobene Fläche: eine Stufe heller, Schrift weiß ---------- */
+.an-feld input:focus, .f-suche input:focus, .w-search input:focus { outline: 0; }
+.lp-blatt, .lp-leer, .lpr-erg, .lt-typ { border-radius: var(--r-xl); }
+
+/* ---------- Keine Verläufe: alte Verlaufsflächen werden zu einer ruhigen Farbe ---------- */
+:root, :root[data-theme="dark"], :root[data-accent], :root[data-accent][data-theme="dark"] { --grad: var(--feld) !important; --glow: transparent; }
+.age-gate { background: var(--bg); } .freeze-info { background: var(--fill); }
+:root:not([data-theme="dark"]) .lp-blatt .lp-los { background: #fff; color: var(--feld); }
+@media (max-width: 374px) { .lp-wahl, .lp-wahl > div { gap: 4px 12px; } .lp-wahl button { font-size: var(--s-neben); } }
