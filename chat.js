@@ -320,7 +320,7 @@ function chatView() {
       m.fail ? el('div', { class: 'im-acts' }, el('button', { onclick: () => chatSend(m) }, uiIcon('refresh-cw'), 'Nochmal senden'), el('button', { onclick: () => { chat.pending = chat.pending.filter((x) => x !== m); renderKlasse(); } }, uiIcon('x'), 'Verwerfen'))
         : el('span', { class: 'im-name' }, 'Wird gesendet'))));
   }
-  if (!all.length && !chat.pending.length) rows.push(el('div', { class: 'im-empty' }, el('img', { src: 'img/nico/hallo.webp', alt: '', width: 120 }), el('b', {}, 'Hier ist noch nichts los'), el('p', {}, k.members.length > 1 ? 'Schreib als Erstes was oder teil eine Hausaufgabe.' : 'Lade zuerst deine Klasse ein, dann könnt ihr loslegen.'),
+  if (!all.length && !chat.pending.length) rows.push(el('div', { class: 'im-empty' }, el('img', { src: 'img/nico-2/hallo.webp', alt: '', width: 120 }), el('b', {}, 'Hier ist noch nichts los'), el('p', {}, k.members.length > 1 ? 'Schreib als Erstes was oder teil eine Hausaufgabe.' : 'Lade zuerst deine Klasse ein, dann könnt ihr loslegen.'),
     k.members.length < 2 && el('button', { class: 'btn primary', onclick: shareInvite }, 'Einladen')));
   // Stand der alten Ansicht merken, damit beim Auffrischen nichts springt
   chat.keep = shown ? { top: old.scrollTop, h: old.scrollHeight, end: old.scrollHeight - old.scrollTop - old.clientHeight < 60, n: chat.n } : null;
