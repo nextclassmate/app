@@ -49,7 +49,7 @@ try {
   var s = (JSON.parse(localStorage.getItem('schulplaner.v1')) || {}).settings || {}, t = s.designV >= 6 ? s.theme : 'dark'; // Navy ist der Standard, auch bevor app.js alte Einstellungen umstellt
   const navy = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = navy ? 'dark' : 'light'; document.documentElement.dataset.grund = navy ? 'navy' : '';
-  document.documentElement.dataset.accent = (s.designV >= 4 && s.accent) || 'tinte';
+  document.documentElement.dataset.accent = s.designV >= 4 && ['schwarz', 'gruen', 'rot', 'lila'].includes(s.accent) ? s.accent : 'tinte' /* dieselben fünf wie APP_FARBEN in app.js */;
 } catch (e) {}
 
 /* Ladebildschirm: Nico guckt erst hoch, wenn sein Bild da ist, sonst wäre die Bewegung beim ersten Besuch schon vorbei */

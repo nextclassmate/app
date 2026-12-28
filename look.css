@@ -116,7 +116,7 @@ dialog { border-radius: 26px; background: var(--card); box-shadow: 0 30px 80px r
 .set > summary { list-style: none; } .set > summary::-webkit-details-marker { display: none; } .set[open] > summary .ui-chev { transform: rotate(90deg); }
 .set-body { padding: 2px 16px 18px 61px; animation: viewIn .25s var(--ease-out); } .set-body p:first-child { margin-top: 0; } .set-body ol { margin: 0 0 12px; padding-left: 20px; }
 .set-body .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .set-body .profile-grid label { font-size: var(--s-klein); font-weight: 550; color: var(--muted); }
-.set-body .redeem-row { margin-top: 0; } .set-body .redeem-row input { min-height: 44px; } .set-body .accent-picker { margin-bottom: 10px; }
+.set-body .redeem-row { margin-top: 0; } .set-body .redeem-row input { min-height: 44px; }
 #view-settings .profile-grid :is(input, select), .set-body input { background: var(--fill); border: 0; }
 .set-note { margin: 0; padding: 0 16px 14px 61px; font-size: var(--s-klein); color: var(--muted); }
 .set-seg .segmented { flex: 1; margin: 0; }
