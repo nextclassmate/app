@@ -38,6 +38,11 @@ function lwLoesung(q) {
     case 'waage': return `x = ${String((q.d - q.b) / (q.a - q.c)).replace('-', '−')}`;
     case 'blatt': return `${6 * q.zucker} CO₂ und ${6 * q.zucker} H₂O, dazu Licht`;
     case 'bild': return q.bilder.find((b) => b[0] === q.ans)[2];
+    case 'karte': return lwOrt(q.ans);
+    case 'punkte': return `Stelle ${q.punkte.findIndex((p) => p[0] === q.ans) + 1}, ${q.punkte.find((p) => p[0] === q.ans)[3]}`;
+    case 'regler': return q.loes || '';
+    case 'zeit': return [...q.karten].sort((a, b) => a[1] - b[1]).map((k) => k[0]).join(', dann ');
+    case 'memo': return '';
     case 'ordnen': case 'paare': case 'schaetzen': case 'mehrfach': return fqSolution({ ...q, type: q.art });
     default: return `${q.num ? String(q.ans).replace('.', ',').replace(/^(-?\d+)\/(\d+)$/, '{$1|$2}') : q.ans}${q.unit ? ` ${q.unit}` : ''}`;
   }
@@ -250,7 +255,8 @@ const LW_ART = {
   },
 
   bild(q, ende) {
-    const k = lwMix(q.bilder).map(([id, svg, text]) => { const b = lwBtn('', [], () => { k.forEach((x) => { x.disabled = true; if (x.dataset.id === q.ans) x.classList.add('gut'); }); if (id !== q.ans) b.classList.add('schlecht'); ende(id === q.ans); }, { 'data-id': id }); const s = el('span', { class: 'lw-bild', style: 'display:block;width:100%;border-radius:10px' }); s.innerHTML = svg; b.append(s, text); return b; });
+    const k = lwMix(q.bilder).map(([id, svg, name], i) => { const text = name.replace(/ [A-D]$/, ` ${'ABCD'[i]}`); // Buchstaben folgen der gemischten Reihenfolge
+      const b = lwBtn('', [], () => { k.forEach((x) => { x.disabled = true; if (x.dataset.id === q.ans) x.classList.add('gut'); }); if (id !== q.ans) b.classList.add('schlecht'); ende(id === q.ans); }, { 'data-id': id }); const s = el('span', { class: 'lw-bild', style: 'display:block;width:100%;border-radius:10px' }); s.innerHTML = svg; b.append(s, text); return b; });
     return el('div', { class: 'lw-bilder' }, k);
   },
 };
