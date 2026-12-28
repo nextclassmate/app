@@ -18,12 +18,13 @@ function musikAuf(teil, instrument = null) {
 function renderWerkzeuge() {
   const los = (k) => { if (toNeu) k.classList.add('los'); return k; }; // beim ersten Zeigen bewegen sich die Bilder
   $('#werkzeuge-main').replaceChildren(
-    el('div', { class: 'to-gross fuenf' },
+    el('div', { class: 'to-gross sechs' },
       toKachel('rechner', 'Rechner', 'Mit Rechenweg und Graphen', toRechner(), () => rechnerAuf()),
       toKachel('schrift', 'Meine Schrift', 'Text in deiner Handschrift', toSchrift(), () => showView('font')),
       toKachel('fokus', 'Fokus-Timer', 'Lernen ohne Ablenkung', toFokus(fokusW.min), () => showView('fokus')),
       toKachel('spiele', 'Spiele', 'Kurze Pause zwischendurch', toSpiele(), () => showView('spiele')),
-      los(biKachel('musik', 'Musik', 'Instrumente, Metronom, Gehör und Noten', () => showView('musik')))));
+      los(biKachel('musik', 'Musik', 'Instrumente, Metronom, Gehör und Noten', () => showView('musik'))),
+      los(biKachel('referat', 'Referat', 'Schritte, Karten und Stoppuhr', () => refStart()))));
   toNeu = false;
 }
 // Alles zur Musik auf einer Seite: oben die großen Werkzeuge, darunter die Instrumente

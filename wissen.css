@@ -38,3 +38,13 @@
 @media (max-width: 700px) { .nc-suche { width: 100vw; height: 100%; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); } .su-out { padding-bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .w-druck { display: none; }
 @media print { .w-druck { display: block; margin: 28px 0 0; padding-top: 8px; border-top: 1px solid #999; font-size: 10pt; color: #444; break-inside: avoid; } .nc-top, .nc-tabs, .w-toc, .w-cards, .w-rate, .w-rel, .w-metarow, #toast, .flix { display: none !important; } body main { margin: 0 !important; padding: 0 !important; } .w-art { max-width: none; } .w-box, .w-fig, .w-tasks li { break-inside: avoid; } }
+
+/* Formelsammlung (formeln.js) */
+.fo-zeile { display: flex; align-items: center; gap: 8px; margin: 18px 0; } .fo-zeile > .w-math { flex: 0 1 auto; min-width: 0; margin: 0; } .fo-merk { flex: none; }
+.fo-merk[aria-pressed="true"] { color: var(--accent); } .fo-merk[aria-pressed="true"] svg { fill: currentColor; }
+.fo-klein { display: inline-block; max-width: 100%; cursor: pointer; border-bottom: 1.5px dotted var(--muted); border-radius: 3px; -webkit-tap-highlight-color: transparent; } .fo-klein[aria-pressed="true"] { background: var(--marker); color: var(--marker-ink); border-bottom-color: transparent; }
+.fo-klein:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.w-body > .fo-tipp { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font: var(--s-neben)/1.4 var(--font); color: var(--muted); } .fo-tipp svg { flex: none; width: 18px; height: 18px; }
+.fo-blatt { gap: 24px; } .fo-blatt > .btn { flex: none; align-self: flex-start; } .fo-thema { flex: none; } .fo-thema h2 { margin: 0 0 4px; font-size: var(--s-mittel); } .fo-thema h2 .nc-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; font: inherit; font-weight: 650; text-align: left; }
+.fo-karte { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); } .fo-karte > div { flex: 1; min-width: 0; } .fo-karte small { color: var(--muted); font-size: var(--s-neben); } .fo-karte .w-math { margin: 4px 0 0; }
+@media print { .fo-merk, .w-body > .fo-tipp { display: none !important; } .fo-klein { border: 0; background: none !important; color: inherit !important; } }

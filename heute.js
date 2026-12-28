@@ -114,7 +114,8 @@ function tdAufgaben(packTag) {
   const heute = todayIso(), bis = iso(packTag), out = [];
   const zeile = (o) => out.push(o);
   // Hausaufgaben bis zum nächsten Schultag; Erledigtes bleibt bis dahin sichtbar
-  state.homework.filter((h) => (h.done ? h.due >= heute : true) && h.due <= bis).sort((a, b) => a.due.localeCompare(b.due)).forEach((h) => zeile({ fertig: h.done, fach: h.subject, t: h.text || 'Hausaufgabe', wann: h.done ? '' : h.due < heute ? 'Überfällig' : dayName(parseIso(h.due)), spaet: !h.done && h.due < heute, haken: () => toggleHomework(h.id), auf: () => openHomework(h) }));
+  state.homework.filter((h) => (h.done ? h.due >= heute : true) && h.due <= bis).sort((a, b) => a.due.localeCompare(b.due)).forEach((h) => zeile({ fertig: h.done, fach: h.subject, t: h.text || 'Hausaufgabe', wann: h.done ? '' : h.due < heute ? 'Überfällig' : dayName(parseIso(h.due)), spaet: !h.done && h.due < heute, haken: () => toggleHomework(h.id), auf: () => hwAuf(h) }));
+  refHeute().forEach(zeile);
   // Lernen für den nächsten Test
   const test = typeof drTests === 'function' && drTests().find((e) => daysBetween(heute, e.date) <= 14);
   const plan14 = typeof lpHeute === 'function' && lpHeute(); // der Lernplan für alle Tests
@@ -122,7 +123,7 @@ function tdAufgaben(packTag) {
   else if (test) {
     const plan = studyPlan(test), dran = plan?.days[plan.todayIdx]?.topics || [], themen = topicsOf(test), wann = `${EVENT_TYPES[test.type] || 'Test'} ${drWann(test.date)}`, gelernt = (test.learned || []).includes(heute);
     const auf = () => { drW.test = test.id; drW.wahl = !themen.length; showView('ueben'); };
-    if (!themen.length) zeile({ icon: 'calendar-check', fach: test.subject, t: 'Themen für den Test auswählen', s: wann, auf });
+    if (!themen.length && test.type !== 'referat') zeile({ icon: 'calendar-check', fach: test.subject, t: 'Themen für den Test auswählen', s: wann, auf });
     else if (dran.length) zeile({ fertig: gelernt, fach: test.subject, t: `Lernen: ${dran.join(', ')}`, s: wann, auf, haken: () => { test.learned = Array.isArray(test.learned) ? test.learned : []; if (gelernt) test.learned = test.learned.filter((d) => d !== heute); else { test.learned.push(heute); if (test.lohn !== heute) { test.lohn = heute; track('plan'); earn(5, 'Für den Test gelernt', 'plan'); } } save(); render(); } });
   }
   // Themen, die heute zum Wiederholen dran sind: gleich üben
@@ -207,7 +208,7 @@ function packItems(date, subjects) {
     const own = state.subjects[s]?.bring;
     splitBring(own != null && own !== '' ? own : bringDefault(s)).forEach((t) => items.push({ key: `b:${s}:${t.toLowerCase()}`, subject: s, text: t, icon: bringSymbol(t) }));
   });
-  state.homework.filter((h) => h.due === date).forEach((h) => items.push({ key: `h:${h.id}`, subject: h.subject, text: h.kind === 'vortrag' ? `Vortrag ${h.subject}` : `Aufgabe ${h.subject}`, icon: h.kind === 'vortrag' ? 'megaphone' : 'file-text' }));
+  state.homework.filter((h) => h.due === date).forEach((h) => items.push({ key: `h:${h.id}`, subject: h.subject, text: h.kind === 'vortrag' ? `Referat ${h.subject}` : `Aufgabe ${h.subject}`, icon: h.kind === 'vortrag' ? 'megaphone' : 'file-text' }));
   state.events.filter((e) => e.date === date).forEach((e) => items.push({ key: `e:${e.id}`, subject: e.subject, text: `Stifte für ${e.subject || 'den Test'}`, icon: 'pencil-ruler' }));
   (state.pack?.[date]?.extra || []).forEach((t, i) => items.push({ key: `x:${i}:${t}`, text: t, extra: i, icon: bringSymbol(t) }));
   return items;

@@ -163,7 +163,7 @@ async function wArtikel(box, key) {
   if (!a) { box.replaceChildren(el('div', { class: 'nc-leer' }, el('p', {}, 'Dieses Thema gibt es nicht mehr.'), el('button', { class: 'btn', onclick: () => wissenOpen(wk.fach) }, `Alles zu ${wName(wk.fach)}`))); return; }
   const id = `${a.fach}/${a.id}`, w = wData(), I = wFind(id) || { v: a.von, z: a.bis, w: 3 };
   w.zuletzt = [id, ...w.zuletzt.filter((x) => x !== id)].slice(0, 12); save(); if (typeof ncZaehl === 'function') ncZaehl('zettel', id);
-  const body = el('div', { class: 'w-body' }); body.append(...wHtml(a.body));
+  const body = el('div', { class: 'w-body' }); body.append(...wHtml(a.body)); if (typeof foAn === 'function') foAn(body, a); // Formeln zum Merken
   const heads = $$('h2', body), list = wk.index.filter((x) => x.f === a.fach && x.b === a.bereich), pos = list.findIndex((x) => x.i === a.id), next = list[pos + 1];
   const rel = [...a.verwandt.map(wFind), next].filter((x, i, l) => x && l.indexOf(x) === i);
   const mark = el('button', { class: 'nc-icon', 'aria-pressed': String(w.merk.includes(id)), 'aria-label': 'Merken', title: 'Merken', onclick: () => { const on = w.merk.includes(id); w.merk = on ? w.merk.filter((x) => x !== id) : [id, ...w.merk]; save(); mark.setAttribute('aria-pressed', String(!on)); toast(on ? 'Nicht mehr gemerkt' : 'Gemerkt. Du findest es unter Lernen.'); } }, uiIcon('bookmark'));
@@ -286,7 +286,7 @@ function wPasst(a) { const g = parseInt(state.profile?.grade, 10); return !g || 
 
 /* ---------- Suche ---------- */
 const sNorm = (t) => String(t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
-const S_ORTE = [['Stundenplan', 'calendar-days', 'timetable', 'plan stunden vertretung'], ['Hausaufgaben', 'notebook-pen', 'homework', 'aufgaben heft'], ['Kalender', 'calendar-check', 'homework', 'tests termine klassenarbeit klausur prufung referat lernplan'], ['Noten', 'chart-column', 'grades', 'schnitt durchschnitt zeugnis'], ['Rechner', 'calculator', 'calc', 'taschenrechner gleichung graph ableitung integral matrix'], ['Prozent und Zinsen', 'percent', 'calc', 'dreisatz rabatt zinsrechnung', 'proz'], ['Einheiten umrechnen', 'ruler', 'calc', 'umrechnen langen flachen zeit temperatur', 'umr'], ['Geometrie-Rechner', 'triangle-right', 'calc', 'flache volumen umfang dreieck kreis', 'form'], ['Zahlen untersuchen', 'hash', 'calc', 'teiler ggt kgv primzahl primfaktoren', 'zahl'], ['Steckbrief-Aufgaben', 'target', 'calc', 'funktion bestimmen steckbriefaufgabe', 'stk'], ['Meine Schrift', 'signature', 'font', 'handschrift goodnotes'], ['Ordner', 'folder', 'dateien', 'meine dateien notiz notizen papierkorb scanner scannen arbeitsblatt blatt pdf foto datei ablage bilder dokument'], ['Karteikarten', 'layers', 'cards', 'stapel lernen vokabeln'], ['Fokus-Timer', 'timer', 'fokus', 'pomodoro konzentration pause'], ['Musikinstrumente', 'music', 'music', 'klavier gitarre geige flote schlagzeug harfe trompete metronom instrument'], ['Üben', 'layers', 'ueben', 'aufgaben losungen quiz'], ['Ausprobieren', 'shapes', 'probieren', 'entdecken quiz ubungen werkzeuge interaktiv'], ['Spiele', 'gamepad-2', 'spiele', 'pause'], ['Profil', 'circle-user', 'settings', 'name klasse schule hilfe konto'], ['Tools', 'layout-grid', 'werkzeuge', 'werkzeuge rechner timer schrift'], ['Einstellungen', 'settings', 'settings', 'konto passwort dunkel farbe sicherung impressum datenschutz']];
+const S_ORTE = [['Stundenplan', 'calendar-days', 'timetable', 'plan stunden vertretung'], ['Hausaufgaben', 'notebook-pen', 'homework', 'aufgaben heft'], ['Kalender', 'calendar-check', 'homework', 'tests termine klassenarbeit klausur prufung lernplan'], ['Noten', 'chart-column', 'grades', 'schnitt durchschnitt zeugnis'], ['Rechner', 'calculator', 'calc', 'taschenrechner gleichung graph ableitung integral matrix'], ['Prozent und Zinsen', 'percent', 'calc', 'dreisatz rabatt zinsrechnung', 'proz'], ['Einheiten umrechnen', 'ruler', 'calc', 'umrechnen langen flachen zeit temperatur', 'umr'], ['Geometrie-Rechner', 'triangle-right', 'calc', 'flache volumen umfang dreieck kreis', 'form'], ['Zahlen untersuchen', 'hash', 'calc', 'teiler ggt kgv primzahl primfaktoren', 'zahl'], ['Steckbrief-Aufgaben', 'target', 'calc', 'funktion bestimmen steckbriefaufgabe', 'stk'], ['Meine Schrift', 'signature', 'font', 'handschrift goodnotes'], ['Ordner', 'folder', 'dateien', 'meine dateien notiz notizen papierkorb scanner scannen arbeitsblatt blatt pdf foto datei ablage bilder dokument'], ['Karteikarten', 'layers', 'cards', 'stapel lernen vokabeln'], ['Fokus-Timer', 'timer', 'fokus', 'pomodoro konzentration pause'], ['Musikinstrumente', 'music', 'music', 'klavier gitarre geige flote schlagzeug harfe trompete metronom instrument'], ['Üben', 'layers', 'ueben', 'aufgaben losungen quiz'], ['Ausprobieren', 'shapes', 'probieren', 'entdecken quiz ubungen werkzeuge interaktiv'], ['Spiele', 'gamepad-2', 'spiele', 'pause'], ['Profil', 'circle-user', 'settings', 'name klasse schule hilfe konto'], ['Tools', 'layout-grid', 'werkzeuge', 'werkzeuge rechner timer schrift'], ['Einstellungen', 'settings', 'settings', 'konto passwort dunkel farbe sicherung impressum datenschutz']];
 function sucheIn(q, { fach = null, oder = false } = {}) {
   const words = sNorm(q).split(/[^a-z0-9]+/).filter((w) => w.length > (oder ? 3 : 0)); if (!words.length || !wk.index) return [];
   const near = (w, t) => w.length > 4 && t.split(/[^a-z0-9]+/).some((x) => Math.abs(x.length - w.length) < 2 && x[0] === w[0] && editDistance(x, w) === 1);
@@ -308,6 +308,7 @@ function sucheAuf(q = '') {
   if (dlgSuche.open || document.querySelector('dialog[open]')) return;
   suQ.value = q; dlgSuche.showModal(); suQ.focus(); sucheZeichnen();
   wIndex().then(sucheZeichnen).catch(sucheZeichnen);
+  daSucheLaden().then(() => { if (dlgSuche.open && suQ.value.trim()) sucheZeichnen(); });
   // Volltext im Hintergrund nachladen
   const lade = async () => { for (const f of Object.keys(W_FAECHER)) { if (!dlgSuche.open) return; if (wk.index?.some((a) => a.f === f)) await wFile(f).catch(() => {}); } if (dlgSuche.open && suQ.value.trim()) sucheZeichnen(); };
   wIndex().then(lade).catch(() => {});
@@ -315,20 +316,22 @@ function sucheAuf(q = '') {
 function sucheZeichnen() {
   const q = suQ.value.trim(), zu = () => dlgSuche.close();
   const link = (a) => { const r = wRow(a, { fach: true }); r.addEventListener('click', zu); return r; };
-  const ort = ([t, ic, v, , teil]) => el('button', { class: 'ui-row', onclick: () => { zu(); if (teil) { calc.mode = teil; saveCalc(); } if (v === 'music') musikAuf('instrumente'); else showView(v); } }, uiIcon(ic), el('span', { class: 'ui-row-t' }, el('b', {}, t)));
+  const ort = ([t, ic, v, , teil]) => el('button', { class: 'ui-row', onclick: () => { zu(); if (teil) { calc.mode = teil; saveCalc(); } if (typeof v === 'function') v(); else if (v === 'music') musikAuf('instrumente'); else showView(v); } }, uiIcon(ic), el('span', { class: 'ui-row-t' }, el('b', {}, t)));
   if (!q) {
     const last = wData().zuletzt.map(wFind).filter(Boolean).slice(0, 4);
     suOut.replaceChildren(...(last.length ? [wHead('Zuletzt gelesen'), el('div', { class: 'w-list' }, last.map(link))] : []), wHead('Fächer'), el('div', { class: 'nc-chips' }, Object.entries(W_FAECHER).map(([f, n]) => el('button', { onclick: () => { zu(); wissenOpen(f); } }, n))));
     return;
   }
-  const n = sNorm(q), fa = Object.entries(W_FAECHER).filter(([, t]) => sNorm(t).startsWith(n)), orte = S_ORTE.filter(([t, , , s]) => sNorm(t).startsWith(n) || (n.length > 2 && s.split(' ').some((w) => w.startsWith(n)))), hits = sucheWeit(q).slice(0, 14), proben = n.length > 2 ? enSuche(q).slice(0, 5) : [];
+  const n = sNorm(q), fa = Object.entries(W_FAECHER).filter(([, t]) => sNorm(t).startsWith(n)), orte = S_ORTE.filter(([t, , , s]) => sNorm(t).startsWith(n) || (n.length > 2 && s.split(' ').some((w) => w.startsWith(n)))), hits = sucheWeit(q).slice(0, 14), proben = n.length > 2 ? enSuche(q).slice(0, 5) : [], meine = daSuche(q), eigen = meine.ordner.length + meine.dateien.length > 0;
   suOut.replaceChildren(...[
     fa.length > 0 && el('div', { class: 'nc-chips' }, fa.map(([f, t]) => el('button', { onclick: () => { zu(); wissenOpen(f); } }, t))),
+    eigen && wHead('In deinen Ordnern'), eigen && el('div', { class: 'ui-group' }, meine.ordner.map((o) => el('button', { type: 'button', class: 'ui-row', onclick: () => { zu(); daAuf(o.key); } }, uiIcon('folder'), el('span', { class: 'ui-row-t' }, el('b', { class: 'keep-emo' }, daVollName(o))))), meine.dateien.map((d) => daZeile(d, () => { zu(); daZeigen(d); }))),
+    hits.length > 0 && eigen && wHead('Themen'),
     hits.length > 0 && themaKarte(hits[0], { fach: true, zu }),
     hits.length > 1 && el('div', { class: 'w-list' }, hits.slice(1).map(link)),
     proben.length > 0 && wHead('Quiz und Übungen'), proben.length > 0 && el('div', { class: 'ui-group' }, proben.map((x) => { const z = enZeile(x); z.addEventListener('click', zu); return z; })),
     orte.length > 0 && wHead('In der App'), orte.length > 0 && el('div', { class: 'ui-group' }, orte.map(ort)),
-    !fa.length && !hits.length && !orte.length && !proben.length && el('div', { class: 'nc-leer' }, el('p', {}, wk.index ? `Zu „${q}“ gibt es noch nichts. Versuch einen allgemeineren Begriff.` : 'Die Themen konnten nicht geladen werden.')),
+    !fa.length && !hits.length && !orte.length && !proben.length && !eigen && el('div', { class: 'nc-leer' }, el('p', {}, wk.index ? `Zu „${q}“ gibt es noch nichts. Versuch einen allgemeineren Begriff.` : 'Die Themen konnten nicht geladen werden.')),
   ].filter(Boolean));
   suOut.scrollTop = 0;
 }
