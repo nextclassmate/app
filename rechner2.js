@@ -465,7 +465,8 @@ function eqPane(tab) {
   }[tab];
   const input = el('input', { class: 'calc-field', value: conf.val(), placeholder: conf.ph, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': conf.title });
   const res = el('div', { class: 'eq-out', 'aria-live': 'polite' });
-  const go = () => { conf.set(input.value); res.replaceChildren(...conf.run(input.value)); };
+  const ab = afKnopf(() => afGleichung({ one: 'Gleichung', ineq: 'Ungleichung', term: 'Term' }[tab], [conf.val()], res));
+  const go = () => { conf.set(input.value); res.replaceChildren(...conf.run(input.value)); ab.hidden = !$('.eq-res, .r2-rows', res); };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { go(); input.blur(); } });
   setTimeout(go, 0);
   return el('div', { class: 'card' }, el('h2', {}, conf.title), r2Note(conf.hint),
@@ -473,7 +474,7 @@ function eqPane(tab) {
     calcInsertBar(conf.keys, () => input),
     el('div', { class: 'eq-examples' }, conf.ex.map((x) => el('button', { class: 'cx-chip', onclick: () => { input.value = x; go(); } }, cxPretty(x)))),
     tab === 'one' && el('div', { class: 'r2-pick' }, el('span', {}, 'Quadratische mit'), [['pq', 'pq-Formel'], ['abc', 'abc-Formel']].map(([id, n]) => el('button', { class: xs('eqWeg', 'pq') === id ? 'on' : '', onclick: () => { setX('eqWeg', id); renderCalc(); } }, n))),
-    res);
+    res, ab);
 }
 
 /* ---------- 9. Gemeinsames für die neuen Werkzeuge ---------- */

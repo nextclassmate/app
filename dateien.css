@@ -29,3 +29,29 @@ dialog.da-voll { width: 100vw; height: 100dvh; max-width: none; max-height: none
 .bl-seite { flex: 1; min-height: 200px; display: grid; place-items: center; container-type: size; } .bl-seite canvas { display: block; width: min(100cqw, calc(100cqh * var(--ar))); height: auto; border-radius: 4px; }
 .sc-tips .nein .ui-i { color: var(--red); }
 .bl-sichern { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 420px; margin: 0 auto; } .bl-sichern img { max-height: 30dvh; border-radius: 4px; } .bl-sichern p { margin: 0; } .bl-sichern .da-felder { width: 100%; }
+
+/* ---------- „In den Ordner“ aus Meine Schrift und dem Rechner (ablage.js) ---------- */
+.af-in > img { max-width: 100%; max-height: 26dvh; justify-self: center; align-self: center; margin: 0 auto; border: 1px solid var(--line); border-radius: 6px; } .af-in > p { margin: 0; text-align: center; }
+#cx-af { flex: 1 1 100%; } #cx-af[hidden] { display: none; }
+/* Das Blatt wird nur zum Zeichnen gebraucht, immer dunkel auf weiß */
+.af-blatt { --text: #0e1430; --muted: #55618a; --accent: #14286e; --card: #fff; --line: #dde4f5; --line-2: #c3cdea; --fill: #e9eefb; --fill-2: #f5f8fe; --accent-soft: #eef2fc;
+  position: fixed; left: -9999px; top: 0; box-sizing: border-box; padding: 24px; background: #fff; color: var(--text); font: 17px/1.5 var(--font); text-align: left; }
+.af-blatt * { font-variant-numeric: normal !important; opacity: 1 !important; animation: none !important; transition: none !important; }
+.af-blatt .cx-math { flex-wrap: wrap; row-gap: 6px; } .af-blatt .af-auf { font-size: 26px; font-weight: 500; margin-bottom: 8px; }
+.af-erg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-bottom: 18px; font-size: 24px; color: var(--accent); } .af-erg span { font-size: 19px; } .af-erg > span { color: var(--muted); }
+.af-blatt small { font-size: 14px; color: var(--muted); } .af-blatt ol { list-style: none; margin: 6px 0 0; padding: 0 14px; border-radius: 12px; background: var(--fill-2); }
+.af-blatt .eq-steps li { padding-left: 0; } .af-fx { display: grid; gap: 6px; margin-top: 16px; font-size: 20px; font-weight: 600; }
+.eq-out + .btn { margin-top: 12px; }
+@media (max-width: 480px) { .font-actions { flex-wrap: wrap; } .font-actions #font-pages { flex: 1 0 100%; } .font-actions .spacer { display: none; } .font-actions .btn { flex: 1 1 auto; padding-inline: 8px; } }
+@media (max-width: 420px) { .cx-row .cx-more { gap: 4px; padding: 0 2px; font-size: 13px; } .cx-row .way .ui-i { display: none; } } @media (max-width: 350px) { .cx-row .ui-i { display: none; } }
+.da-neu .da-mappe::before { display: none; } .da-neu .da-mappe { padding-top: 0; } .da-neu .da-mappe::after { inset: 0; border: 2px dashed var(--mittel); border-radius: 12px; background: none; } :root .da-neu .da-mappe svg { color: var(--accent); }
+
+/* Bild über dem Hinweis vor dem ersten Scan */
+.bl-szene { flex: none; display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; max-width: 420px; height: clamp(120px, 25dvh, 210px); margin: 0 auto; padding: 12px 12px 0; box-sizing: border-box; border-radius: var(--r-xl); background: var(--mittel); overflow: hidden; }
+.bl-szene .nico { flex: none; height: 100%; aspect-ratio: 428 / 520; } .bl-szene .nico img { height: 100%; width: 100%; object-fit: contain; }
+.bl-szene-blatt { position: relative; align-self: center; height: 88%; aspect-ratio: 150 / 196; margin-top: -12px; } .bl-szene-blatt svg { display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.bl-szene-blatt .p { fill: #fff; } .bl-szene-blatt .t { stroke: #14286e; stroke-width: 6; } .bl-szene-blatt .z { stroke: #b9c4e4; stroke-width: 4; } .bl-szene-blatt .d { stroke: #14286e; stroke-width: 4; } .bl-szene-blatt .e { stroke: #fff; stroke-width: 5; }
+.bl-szene-blatt i { position: absolute; left: 6%; right: 6%; top: 50%; height: 4px; border-radius: 2px; background: #14286e; box-shadow: 0 0 0 5px rgb(20 40 110 / .16); animation: bl-licht 2.8s ease-in-out infinite alternate; }
+@keyframes bl-licht { from { top: 9%; } to { top: 89%; } } @media (prefers-reduced-motion: reduce) { .bl-szene-blatt i { animation: none; } }
+@media (max-height: 640px), (max-width: 340px) and (max-height: 700px) { .bl-szene { display: none; } } /* Der Hinweis muss immer ganz zu lesen sein */
+.da-geraet { max-width: 640px; } .da-geraet h3 { margin: 0 0 6px; font-size: var(--s-text); } .da-geraet p { margin: 0; color: var(--muted); font-size: var(--s-neben); line-height: 1.5; } .da-geraet p + p { margin-top: 8px; }
