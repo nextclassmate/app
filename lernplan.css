@@ -93,3 +93,6 @@ body.lpn-offen { overflow: hidden; } .lpn [hidden] { display: none !important; }
 .lpr-spiel .to-bild { display: block; overflow: hidden; width: min(100%, 440px); aspect-ratio: 4 / 3; margin: 0 0 28px; border-radius: 16px; background: var(--feld); } .lpr-spiel .to-bild svg { display: block; width: 100%; height: 100%; } .lpr-spiel h1 { font-size: 38px; } .lpr-spiel h1 + p { max-width: 34em; margin: 12px 0 0; font-size: 18px; line-height: 1.5; } @media (max-width: 560px) { .lpr .lpr-spiel h1 { font-size: 30px; } }
 .lpr .w-body { overflow-wrap: break-word; } .lpr .w-body :is(ul, ol) { padding-left: 1.3em; }
 .lpr-erg p { margin: 6px 0 0; font-size: 17px; }
+
+/* Hinweis auf den Lerntyp (lerntyp.js) */
+.lp-blatt .lp-typ { justify-self: start; align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 500 14px/1.3 var(--font); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
