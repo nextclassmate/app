@@ -131,9 +131,17 @@ function daMini(c) {
   const k = 220 / Math.max(c.width, c.height), m = document.createElement('canvas'); m.width = Math.max(1, Math.round(c.width * k)); m.height = Math.max(1, Math.round(c.height * k));
   const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, m.width, m.height); return m.toDataURL('image/jpeg', 0.75);
 }
+// Name für einen neuen Scan: „Mathe, 28. Dezember“, beim zweiten am selben Tag „Mathe, 28. Dezember (2)“
+function daScanName(S, ort) {
+  const o = S.orte.get(ort), da = new Set(S.in(ort).map((d) => d.name)), name = `${(o?.name || 'Scan').slice(0, 50)}, ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`;
+  let n = 1; while (da.has(n > 1 ? `${name} (${n})` : name)) n++; return n > 1 ? `${name} (${n})` : name;
+}
+// name ist ein Text oder eine Funktion, die zum Ordner einen Namen macht. Wer selbst einen tippt, behält ihn
 function daFelder(S, { name, ort, hinweis }) {
-  const n = el('input', { type: 'text', value: name, maxlength: 80, autocomplete: 'off' });
+  const vonSelbst = typeof name === 'function' && name; let eigen = false; if (vonSelbst) name = vonSelbst(S.orte.has(ort) ? ort : '');
+  const n = el('input', { type: 'text', value: name, maxlength: 80, autocomplete: 'off', oninput: () => { eigen = !!n.value.trim(); } });
   const s = el('select', {}, el('option', { value: '' }, 'Ohne Ordner'), S.oben.flatMap((o) => [o, ...o.unter]).map((o) => el('option', { value: o.key, selected: o.key === ort }, daVollName(o))));
+  if (vonSelbst) s.addEventListener('change', () => { name = vonSelbst(s.value); if (!eigen) n.value = name; });
   return { knoten: el('div', { class: 'da-felder' }, el('label', { class: 'np-feld' }, el('span', {}, 'Name'), n), el('label', { class: 'np-feld' }, el('span', {}, 'Ordner'), s, hinweis && el('small', { class: 'muted' }, hinweis))), werte: () => ({ name: n.value.trim() || name, ort: s.value }) };
 }
 let daPdfjs = null;
@@ -268,6 +276,7 @@ function daTools() {
 }
 
 async function renderDateien() {
+  if (currentView !== 'dateien') return; // eine Datei lässt sich auch aus der Suche öffnen
   const ich = ++daLauf, box = $('#dateien-main'), kopf = () => { $('#view-title').textContent = daWo === 'papierkorb' ? 'Papierkorb' : daWo ? daName : 'Ordner'; $('#top-back').hidden = !daWo; $('#ordner-edit').hidden = !daWo || daWo === 'papierkorb'; $('#view-dateien .ordner-tabs').hidden = !!daWo; };
   if (daWo.startsWith('f:')) daName = daWo.slice(2); kopf();
   let S; try { S = await daStand(); } catch (e) { S = null; }
@@ -319,15 +328,19 @@ async function daZeigen(d) {
   const adresse = (b) => { const u = URL.createObjectURL(b); adressen.push(u); return u; };
   // Auf iPhone und iPad führt der einzige Weg zu „In Dateien sichern“ und Goodnotes über das Menü des Geräts, ein Download würde dort die App verlassen
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const laden = () => { const a = el('a', { href: URL.createObjectURL(datei), download: datei.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  const laden = (f) => { const a = el('a', { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   // Die Datei liegt schon bereit, bevor jemand tippt: Safari öffnet das Menü nur direkt nach dem Tippen
-  const menue = async () => {
-    if (!ios || !navigator.canShare?.({ files: [datei] })) { laden(); return; }
-    try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') laden(); }
+  const menue = async (f) => {
+    if (!ios || !navigator.canShare?.({ files: [f] })) { laden(f); return; }
+    try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') laden(f); }
   };
-  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: menue }, uiIcon('download'), ' Auf dem Gerät speichern');
+  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => menue(datei) }, uiIcon('download'), ' Speichern');
   // Eine Website kann keine Datei direkt an Goodnotes geben, das geht nur über das Menü des Geräts. Auf dem Mac bleibt der Download
-  const goodnotes = (ios || /Mac/.test(navigator.userAgent)) && ['scan', 'pdf', 'bild'].includes(d.art) && el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: menue }, uiIcon('notebook-pen'), ios ? ' In Goodnotes öffnen' : ' Für Goodnotes laden');
+  const goodnotes = (ios || /Mac/.test(navigator.userAgent)) && ['scan', 'pdf', 'bild'].includes(d.art) && el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => menue(datei) }, uiIcon('notebook-pen'), ios ? ' In Goodnotes öffnen' : ' Für Goodnotes laden');
+  // Aufs Blatt schreiben (aufsblatt.js). Das Original bleibt und lässt sich weiter einzeln speichern
+  let schrift = [], original = null;
+  const schreiben = auDrauf(d) && el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => { dlg.close(); aufsBlatt(d, (neu) => { renderDateien(); daZeigen(neu); }); } }, uiIcon('pen-line'), ' Aufs Blatt schreiben');
+  const nurOriginal = el('button', { type: 'button', class: 'nc-link', hidden: true, onclick: () => menue(original) }, 'Original ohne deine Schrift speichern');
   const aendern = async () => {
     let S; try { S = await daStand(); } catch (e) { return; }
     const f = daFelder(S, { name: d.name, ort: daOrtVon(d) }), fenster = npDialog('Datei ändern', 'da-aendern', el('form', { class: 'np-in', onsubmit: async (e) => {
@@ -338,19 +351,22 @@ async function daZeigen(d) {
   const loeschen = async () => {
     try { await notizFertig?.(); d = { ...d, weg: Date.now() }; await daAendern(d); dlg.close(); toast('Im Papierkorb'); renderDateien(); } catch (e) { toast('Löschen hat nicht geklappt'); }
   };
-  let teile = null, notizFertig = null;
+  let teile = null, notizFertig = null, lauf = null;
   const bereit = () => {
     if (!teile) return; const name = d.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'Datei';
-    datei = d.art === 'scan' ? new File([blPdf(teile.map((jpeg, i) => ({ jpeg, w: d.masse[i][0], h: d.masse[i][1] })), d.name)], `${name}.pdf`, { type: 'application/pdf' }) : new File(teile, name + (d.endung || ''), { type: d.mime });
-    sichern.disabled = false; if (goodnotes) goodnotes.disabled = false;
+    original = d.art === 'scan' ? new File([blPdf(teile.map((jpeg, i) => ({ jpeg, w: d.masse[i][0], h: d.masse[i][1] })), d.name)], `${name}.pdf`, { type: 'application/pdf' }) : new File(teile, name + (d.endung || ''), { type: d.mime });
+    const frei = (f) => { datei = f; sichern.disabled = false; if (goodnotes) goodnotes.disabled = false; };
+    nurOriginal.hidden = !auHat(schrift); if (nurOriginal.hidden) { frei(original); return; }
+    sichern.disabled = true; if (goodnotes) goodnotes.disabled = true;
+    const mein = (lauf = {}); auDatei(d, teile, schrift, name, () => !zu && lauf === mein).then((f) => { if (f && lauf === mein) frei(f); }).catch(() => { if (!zu) toast('Deine Schrift lässt sich gerade nicht mitspeichern. Versuch es nochmal.'); });
   };
   dlg.append(el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => dlg.close() }, uiIcon('x')), titel,
     el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Name und Ordner ändern', onclick: aendern }, uiIcon('pencil')), el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Löschen', onclick: loeschen }, uiIcon('trash-2'))),
-    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), sichern, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
+    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), schreiben ? el('div', { class: 'da-zwei' }, schreiben, sichern) : sichern, nurOriginal, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
   dlg.addEventListener('close', () => { zu = true; adressen.forEach((u) => URL.revokeObjectURL(u)); lader?.destroy(); dlg.remove(); });
   document.body.append(dlg); dlg.showModal(); dlg.focus();
   const nichts = (t) => blatt.replaceChildren(leerStand('file-text', 'Keine Vorschau', t));
-  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); bereit(); } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
+  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); if (d.schrift) schrift = await auLaden(d.id); bereit(); if (schreiben) schreiben.disabled = false; } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
   if (zu) return;
   if (d.art === 'notiz') {
     const feld = el('textarea', { class: 'da-notiz', maxlength: 50000, placeholder: 'Schreib los …', 'aria-label': 'Notiz' }); feld.value = new TextDecoder().decode(teile[0]);
