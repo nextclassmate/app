@@ -47,7 +47,7 @@ const LT_VORLIEBE = {
 };
 // So ändert sich die Lernrunde im Lernplan (ltRunde)
 const LT_PLAN = {
-  verteilen: 'Jede Runde fragt kurz ältere Themen ab, damit sie bleiben.',
+  verteilen: 'Zuerst kommen ein paar Fragen zu älteren Themen, damit sie bleiben.',
   abfragen: 'Nach dem Lesen holst du alles aus dem Kopf. Viele Fragen kommen ohne Auswahl.',
   verstehen: 'Nach dem Lesen erklärst du es selbst. Aufgaben kommen vor dem Quiz.',
   fokus: 'Zuerst kommt das Handy weg, und in der Mitte machst du kurz Pause.',
@@ -129,7 +129,7 @@ function ltErgebnis(x) {
 }
 function renderLerntyp() {
   const x = ltLaden();
-  $('#lerntyp-main').replaceChildren(...(lt.i >= 0 ? ltFrage() : x ? ltErgebnis(x) : ltIntro()));
+  $('#lerntyp-main').replaceChildren(...(lt.i >= 0 ? ltFrage() : x ? ltErgebnis(x).filter(Boolean) : ltIntro()));
 }
 
 function ltAendern(neu) { const x = ltLaden(); if (x) localStorage.setItem(LT_KEY, JSON.stringify({ ...x, ...neu })); }
