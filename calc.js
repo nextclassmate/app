@@ -959,4 +959,3 @@ document.addEventListener('paste', (e) => {
 });
 window.addEventListener('resize', () => { if (currentView === 'calc' && calc.mode === 'graph') drawGraph(); });
 $('#calc-btn')?.addEventListener('click', () => showView('calc'));
-if (location.hash === '#calc') showView('calc');
