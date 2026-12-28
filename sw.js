@@ -336,7 +336,7 @@ const SHELL = [
   ['./vendor/patrick-hand/patrick-hand-latin-400-normal.woff2', 'ac5bc9033b'],
   ['./vendor/mathjs/math.min.js?v=15.3.0', '877f0a6a20'],
   ['./vendor/flags/TwemojiCountryFlags.woff2', '9f04f14429'],
-  ['./rechtliches.html', '4b52837826'],
+  ['./rechtliches.html', 'a0205c3615'],
   ['./umzug.html', 'fa9c83017d'],
   ['./umzug.js?v=1', '599e6b42ba'],
   ['./manifest.webmanifest', 'c6991ebf84'],
