@@ -10,7 +10,7 @@ const LWR_GROSS = [['etwas ___ (neu)', 'Neues', 'Nach „etwas, nichts, viel, we
 const LWR_KLEIN = [['heute ___ (Abend oder abend)', 'Abend', 'Tageszeiten nach „heute, gestern, morgen“ schreibt man groß.'], ['wir treffen uns ___ (Abends oder abends)', 'abends', 'Mit s am Ende ist es ein Adverb: klein.']];
 lwWeg({
   id: 'deutsch-rechtschreibung', fach: 'deutsch', titel: 'Rechtschreibung', kurz: 'das oder dass, ss oder ß, groß oder klein? Mit ein paar Proben schreibst du fast alles richtig.', zettel: ['deutsch/rechtschreibung'], grund: 'b',
-  bild: '<g style="stroke:none"><rect class="fw" x="28" y="44" width="86" height="92" rx="14"/><rect class="fg" x="126" y="44" width="86" height="92" rx="14"/></g><g style="font-size:58px;font-weight:780;text-anchor:middle"><text x="71" y="110" style="fill:var(--tief)">ss</text><text x="169" y="110" style="fill:var(--tief)">ß</text></g>',
+  bild: '<g style="stroke:none"><rect class="fw" x="28" y="44" width="86" height="92" rx="14"/><rect class="fg" x="126" y="44" width="86" height="92" rx="14"/></g><g style="font-size:58px;font-weight:780;text-anchor:middle"><text x="71" y="110" style="fill:var(--bild)">ss</text><text x="169" y="110" style="fill:var(--tief)">ß</text></g>',
   stationen: [
     { id: 'film', name: 'Drei Proben, die immer helfen', sub: 'Bewegte Erklärung, 1 Minute', start: 'Nicht raten, sondern testen.', film: [
       [`${lsvT(180, 100, 'Straße', 'g', 0)}${lsvT(180, 150, 'langes a: ß', '', 1)}${lsvT(460, 100, 'Gasse', 'g', 0)}${lsvT(460, 150, 'kurzes a: ss', '', 1)}${lsvT(320, 260, 'Hör auf den Vokal davor', '', 2)}`, 'Vor *ss* steht ein kurzer Vokal, vor *ß* ein langer oder ein Doppellaut wie in heiß.'],
@@ -29,7 +29,7 @@ lwWeg({
 const LWR_ZEIT = [['ich lerne', 0, 'Jetzt oder immer.'], ['ich lernte', 1, 'Einfache Vergangenheit.'], ['ich habe gelernt', 2, 'haben + Partizip.'], ['ich hatte gelernt', 3, 'hatte + Partizip: vor der Vergangenheit.'], ['ich werde lernen', 4, 'werden + Grundform.'], ['wir fahren', 0, 'Präsens.'], ['wir fuhren', 1, 'Starkes Verb: fahren, fuhr.'], ['wir sind gefahren', 2, 'Bei Bewegung steht oft „sein“.'], ['wir waren gefahren', 3, 'waren + Partizip.'], ['wir werden fahren', 4, 'werden + Grundform.'], ['sie rief', 1, 'rufen, rief, gerufen.'], ['ihr seid geblieben', 2, 'seid + Partizip.'], ['er hatte vergessen', 3, 'hatte + Partizip.']];
 lwWeg({
   id: 'deutsch-zeitformen', fach: 'deutsch', titel: 'Zeitformen', kurz: 'Vom Präsens bis zum Plusquamperfekt. Du reist durch die Zeit und bildest jede Form.', zettel: ['deutsch/zeitformen'],
-  bild: '<circle class="fw" cx="120" cy="90" r="62" style="stroke:none"/><path style="fill:none;stroke:var(--tief);stroke-width:10;stroke-linecap:round;stroke-linejoin:round" d="M120 52V92L146 108"/><path style="fill:none;stroke:var(--lw-gelb);stroke-width:10;stroke-linecap:round" d="M42 126A84 84 0 0 1 60 32M60 32L38 38M60 32L62 54"/>',
+  bild: '<circle class="fw" cx="120" cy="90" r="62" style="stroke:none"/><path style="fill:none;stroke:var(--bild);stroke-width:10;stroke-linecap:round;stroke-linejoin:round" d="M120 52V92L146 108"/><path style="fill:none;stroke:var(--lw-gelb);stroke-width:10;stroke-linecap:round" d="M42 126A84 84 0 0 1 60 32M60 32L38 38M60 32L62 54"/>',
   stationen: [
     { id: 'film', name: 'Die Zeitreise', sub: 'Bewegte Erklärung, 1 Minute', start: 'Sechs Zeitformen. Fünf davon brauchst du ständig.', film: [
       [`<path class="l zug" pathLength="1" d="M50 180H590M568 162L590 180L568 198"/>${[[110, 'hatte gelernt'], [235, 'lernte'], [360, 'lerne'], [500, 'werde lernen']].map(([x, t], i) => `<circle class="fg rein" style="--n:${i}" cx="${x}" cy="180" r="12"/>${lsvT(x, i % 2 ? 236 : 146, t, '', i)}`).join('')}`, 'Links liegt die Vergangenheit, rechts die Zukunft. Jede *Zeitform* hat ihren Platz.'],
@@ -47,7 +47,7 @@ lwWeg({
 /* ---------- Wortarten und Satzglieder ---------- */
 lwWeg({
   id: 'deutsch-wortarten', fach: 'deutsch', titel: 'Wortarten und Satzglieder', kurz: 'Ein Satz ist ein Team. Du findest heraus, wer welche Rolle spielt.', zettel: ['deutsch/wortarten-und-satzglieder'], grund: 'b',
-  bild: '<g style="stroke:none"><rect class="fg" x="24" y="38" width="86" height="46" rx="11"/><rect class="fw" x="120" y="38" width="96" height="46" rx="11"/><rect class="fs" x="24" y="96" width="120" height="46" rx="11"/><rect class="fr" x="154" y="96" width="62" height="46" rx="11"/></g><g style="font-size:20px;font-weight:760;text-anchor:middle"><text x="67" y="68" style="fill:var(--tief)">Nomen</text><text x="168" y="68" style="fill:var(--tief)">Verb</text><text x="84" y="126" style="fill:#fff">Adjektiv</text><text x="185" y="126" style="fill:var(--tief)">wer?</text></g>',
+  bild: '<g style="stroke:none"><rect class="fg" x="24" y="38" width="86" height="46" rx="11"/><rect class="fw" x="120" y="38" width="96" height="46" rx="11"/><rect class="fs" x="24" y="96" width="120" height="46" rx="11"/><rect class="fr" x="154" y="96" width="62" height="46" rx="11"/></g><g style="font-size:20px;font-weight:760;text-anchor:middle"><text x="67" y="68" style="fill:var(--tief)">Nomen</text><text x="168" y="68" style="fill:var(--bild)">Verb</text><text x="84" y="126" style="fill:var(--tw)">Adjektiv</text><text x="185" y="126" style="fill:var(--tief)">wer?</text></g>',
   stationen: [
     { id: 'film', name: 'Wort oder Satzglied?', sub: 'Bewegte Erklärung, 1 Minute', start: 'Zwei Fragen, die gern verwechselt werden.', film: [
       [`${lsgK(60, 110, 100, 70, 'fw', 'Der', 0, true)}${lsgK(170, 110, 120, 70, 'fr', 'kleine', 1, true)}${lsgK(300, 110, 110, 70, 'fg', 'Hund', 2, true)}${lsgK(420, 110, 150, 70, 'fb', 'schläft', 3)}${lsvT(110, 220, 'Artikel', 'k', 0)}${lsvT(230, 220, 'Adjektiv', 'k', 1)}${lsvT(355, 220, 'Nomen', 'k', 2)}${lsvT(495, 220, 'Verb', 'k', 3)}`, 'Die *Wortart* sagt, was ein einzelnes Wort ist. Sie steht auch im Wörterbuch.'],
@@ -65,7 +65,7 @@ lwWeg({
 /* ---------- Aktiv und Passiv ---------- */
 lwWeg({
   id: 'deutsch-passiv', fach: 'deutsch', titel: 'Aktiv und Passiv', kurz: 'Wer tut etwas und mit wem geschieht etwas? Du drehst Sätze um wie eine Sanduhr.', zettel: ['deutsch/aktiv-passiv'],
-  bild: '<path style="fill:none;stroke:var(--lw-gelb);stroke-width:12;stroke-linecap:round;stroke-linejoin:round" d="M44 66H184M160 42L186 66L160 90"/><path style="fill:none;stroke:#fff;stroke-width:12;stroke-linecap:round;stroke-linejoin:round" d="M196 122H56M80 98L54 122L80 146"/>',
+  bild: '<path style="fill:none;stroke:var(--lw-gelb);stroke-width:12;stroke-linecap:round;stroke-linejoin:round" d="M44 66H184M160 42L186 66L160 90"/><path style="fill:none;stroke:var(--tw);stroke-width:12;stroke-linecap:round;stroke-linejoin:round" d="M196 122H56M80 98L54 122L80 146"/>',
   stationen: [
     { id: 'film', name: 'Den Blick drehen', sub: 'Bewegte Erklärung, 1 Minute', start: 'Gleiche Handlung, anderer Blickwinkel.', film: [
       [`${lsgK(60, 90, 160, 70, 'fg', 'Der Koch', 0, true)}${lsgK(235, 90, 150, 70, 'fb', 'schneidet', 1)}${lsgK(400, 90, 190, 70, 'fw', 'das Brot', 2, true)}${lsvT(320, 240, 'Aktiv: Wer tut es?', 'g', 3)}`, 'Im *Aktiv* steht die Person im Mittelpunkt, die etwas *tut*.'],

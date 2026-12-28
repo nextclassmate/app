@@ -33,7 +33,7 @@ const LWD_PRAEP = [
 ];
 lwWeg({
   id: 'faelle', fach: 'deutsch', titel: 'Die vier Fälle', kurz: 'Wer, wessen, wem oder wen? Mit der richtigen Frage findest du jeden Fall und schreibst dem und den nie wieder falsch.', zettel: ['deutsch/vier-faelle', 'deutsch/wortarten-und-satzglieder'],
-  bild: '<g style="stroke:none"><rect class="fb" x="26" y="26" width="90" height="60" rx="12"/><rect class="fw" x="124" y="26" width="90" height="60" rx="12"/><rect class="fg" x="26" y="94" width="90" height="60" rx="12"/><rect class="fx" x="124" y="94" width="90" height="60" rx="12"/></g><g style="font-size:26px;font-weight:750;text-anchor:middle"><text x="71" y="65" style="fill:#fff">der</text><text x="169" y="65" style="fill:var(--tief)">des</text><text x="71" y="133" style="fill:var(--tief)">dem</text><text x="169" y="133" style="fill:#fff">den</text></g>',
+  bild: '<g style="stroke:none"><rect class="fb" x="26" y="26" width="90" height="60" rx="12"/><rect class="fw" x="124" y="26" width="90" height="60" rx="12"/><rect class="fg" x="26" y="94" width="90" height="60" rx="12"/><rect class="fx" x="124" y="94" width="90" height="60" rx="12"/></g><g style="font-size:26px;font-weight:750;text-anchor:middle"><text x="71" y="65" style="fill:var(--tw)">der</text><text x="169" y="65" style="fill:var(--bild)">des</text><text x="71" y="133" style="fill:var(--tief)">dem</text><text x="169" y="133" style="fill:var(--tw)">den</text></g>',
   stationen: [
     { id: 'film', name: 'Vier Fragen, vier Fälle', sub: 'Bewegte Erklärung, 1 Minute', start: 'Du brauchst nur vier Fragen. Die zeige ich dir an einem einzigen Satz.', film: [
       [`${lsvT(320, 90, 'Der Junge gibt dem Hund', 'g', 0)}${lsvT(320, 145, 'den Ball seines Bruders.', 'g', 0)}${lsvT(320, 260, '4 Nomen, 4 Fälle', '', 2)}`, 'In diesem Satz stecken *alle vier Fälle*. Du findest sie mit vier Fragen.'],
@@ -75,7 +75,7 @@ const LWD_SINN = [
 ];
 lwWeg({
   id: 'komma', fach: 'deutsch', titel: 'Kommas setzen', kurz: 'Du lernst, wo ein Komma hingehört, und zwar mit dem Verb-Trick statt mit zwanzig Regeln.', zettel: ['deutsch/kommasetzung', 'deutsch/satzgefuege'], grund: 'b',
-  bild: '<path class="fg" style="stroke:none" d="M120 34C146 34 162 52 162 78C162 116 134 146 98 160L90 146C112 134 124 120 126 104C122 106 118 106 114 106C94 106 80 92 80 71C80 50 97 34 120 34Z"/><g style="stroke:#fff;stroke-width:8;stroke-linecap:round;opacity:.5"><path d="M24 90H58M184 90H216"/></g>',
+  bild: '<path class="fg" style="stroke:none" d="M120 34C146 34 162 52 162 78C162 116 134 146 98 160L90 146C112 134 124 120 126 104C122 106 118 106 114 106C94 106 80 92 80 71C80 50 97 34 120 34Z"/><g style="stroke:var(--tw);stroke-width:8;stroke-linecap:round;opacity:.5"><path d="M24 90H58M184 90H216"/></g>',
   stationen: [
     { id: 'film', name: 'Der Verb-Trick', sub: 'Bewegte Erklärung, 1 Minute', start: 'Vergiss, dass man ein Komma setzt, wo man Luft holt. Es gibt etwas Besseres.', film: [
       [`${lsvT(320, 120, 'Ich bleibe zu Hause weil ich krank bin', '', 0)}<path class="l lg zug" style="--n:2" pathLength="1" d="M130 136H214"/><path class="l lg zug" style="--n:3" pathLength="1" d="M508 136H552"/>${lsvT(320, 230, '2 Verben', 'g', 4)}${lsvT(320, 280, '2 Sätze', '', 5)}`, 'Such zuerst die *Verben*, die gebeugt sind. Zwei solche Verben heißen: Hier stecken *zwei Sätze* drin.'],

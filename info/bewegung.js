@@ -31,7 +31,7 @@
   const kopf = $('.kopf'), titel = $('.titel'), oben = $('.oben'), knopf = $('.titel .btn');
   const film = $('.film'), blatt = $$('.stapel .geraet'), szene = $$('.szene'), N = szene.length;
   // Dieselben Handys stehen am Anfang unter dem Titel, dazu kommt die Seite „Tools“
-  const wandEl = $('.wand'), wand = [...blatt, blatt[0]].map((b, i) => { const k = b.cloneNode(true); k.removeAttribute('role'); k.removeAttribute('aria-label'); if (i === N) $('img', k).src = 'bild/tools.webp'; wandEl.append(k); return k; });
+  const wandEl = $('.wand'), wand = [...blatt, blatt[0]].map((b, i) => { const k = b.cloneNode(true); k.removeAttribute('role'); k.removeAttribute('aria-label'); if (i === N) $('img', k).src = 'bild/tools.webp?v=navy5'; wandEl.append(k); return k; });
   // Platz in der Reihe (0 ist die Mitte) und auf dem Handy [Spalte, Zeile]; das Quiz passt dort nicht mehr hin
   const PLATZ = [0, -1, 2, -2, 3, -3, 1], RASTER = [[0, 0], [-1, 0], [-1, 1], null, [0, 1], [1, 1], [1, 0]];
   const reihe = $$('.reihe'), faecher = $('.faecher'), worte = $('.worte'), wIn = $('.worte .in');

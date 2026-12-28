@@ -98,6 +98,6 @@ function renderHero(now, aufgaben) {
 }
 // Die Browserleiste nimmt auf „Heute“ die Farbe des Kopfs an, sonst die der Seite darunter
 function tagLeiste() {
-  const w = document.documentElement, f = (n) => getComputedStyle(w).getPropertyValue(n).trim(), satz = currentView === 'today' && !document.body.classList.contains('logged-out') && !w.classList.contains('nacht') && matchMedia('(max-width: 899px)').matches, kopf = satz && $('#today-hero .tb');
+  const w = document.documentElement, f = (n) => getComputedStyle(document.body).getPropertyValue(n).trim(), satz = currentView === 'today' && !document.body.classList.contains('logged-out') && !w.classList.contains('nacht') && matchMedia('(max-width: 899px)').matches, kopf = satz && $('#today-hero .tb');
   $('meta[name="theme-color"]').setAttribute('content', (kopf && getComputedStyle(kopf).backgroundColor) || (satz && f('--kopf')) || f('--bg') || '#14286e');
 }

@@ -19,7 +19,7 @@ dialog.pm { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24p
 .pm-bild.noten { background: var(--tief); } .noten .gitter { stroke: var(--line-2); stroke-width: 1.5; } .noten .zug { stroke-width: 6; } .noten .a { stroke: var(--mittel); } .noten .b { stroke: var(--licht); } .noten .c { stroke: #fff; } .noten circle { stroke: none !important; } .noten circle.a { fill: var(--mittel); } .noten circle.b { fill: var(--licht); } .noten circle.c { fill: #fff; }
 
 /* Ausgegrautes Beispiel bei den Noten */
-.chart-pick .pm-z { position: absolute; right: -5px; top: -7px; padding: 3px; } .pm-beispiel { position: relative; } .pm-beispiel > :not(.pm-davor) { opacity: .5; } .pm-davor { position: absolute; inset: 0; display: grid; place-content: center; width: 100%; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.chart-pick .pm-z { position: absolute; right: -5px; top: -7px; padding: 3px; } .pm-beispiel { position: relative; } .pm-beispiel > :not(.pm-davor) { opacity: .72; } .pm-davor { position: absolute; inset: 0; display: grid; place-content: center; width: 100%; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: no-preference) {
   .pm-bild .zug { animation: kiZug .14s linear calc(.2s + var(--ab, 0s)) backwards; } .heft .karte { animation: pmKarte .45s cubic-bezier(.2, .9, .3, 1.1) calc(1s + var(--n) * .7s) backwards; }
