@@ -349,7 +349,7 @@ self.addEventListener('fetch', (e) => {
   // Seite selbst: erst Netz (damit neue Versionen sofort kommen), sonst gespeicherte Version
   if (req.mode === 'navigate') {
     const base = new URL('./', self.location).pathname;
-    // Andere Seiten (leopold-beuer/, info/ …) lädt der Browser selbst. Hier darf nie die App dafür einspringen,
+    // Andere Seiten (info/ …) lädt der Browser selbst. Hier darf nie die App dafür einspringen,
     // und Weiterleitungen (Adresse ohne Schrägstrich am Ende) klappen nur so.
     if (url.pathname !== base && url.pathname !== `${base}index.html`) {
       if (url.pathname.endsWith('.html')) e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error())));
