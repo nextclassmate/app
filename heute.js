@@ -197,7 +197,6 @@ function renderToday() {
   const noten = tdNoten(); $('#today-noten').replaceChildren(...(noten ? [noten] : []));
   const bald = tdBald(); $('#today-bald').replaceChildren(...(bald ? [bald] : []));
   if (typeof ltHeute === 'function') $('#today-typ').replaceChildren(...[ltHeute()].filter(Boolean)); // Vorschläge zum Lerntyp (lerntyp.js)
-  $('#today-week').classList.remove('ruhig'); $('#today-week').replaceChildren(...(hasPlan || Object.keys(state.stats || {}).length ? [weekCard()] : []));
 }
 
 /* ---------- Schulranzen: antippen, und es wandert in die Tasche ---------- */

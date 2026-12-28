@@ -162,7 +162,13 @@ const npZeile = ([k, icon, titel, text, auf], frei) => el('button', { type: 'but
 function npZeigen() {
   const box = $('#grades-plus'), da = MIT_PREMIUM && npStand().alle != null, frei = da && hatPremium();
   box.hidden = !da;
-  box.replaceChildren(...(da ? NP_ZEILEN.map((z) => npZeile(z, frei)) : []));
+  box.replaceChildren(...(da ? [el('button', { type: 'button', class: 'ui-row', onclick: npMehrAuf }, uiIcon('chart-line'),
+    el('span', { class: 'ui-row-t' }, el('b', {}, 'Mehr aus deinen Noten'), el('small', {}, `Was wäre wenn, Ziel-Schnitt, Bericht${frei ? '' : ' und mehr Diagramme'}`)), frei ? uiIcon('chevron-right', 'ui-chev') : pmZeichen())] : []));
+}
+// Alle Extras zu den Noten auf einer Liste. Mit Premium stehen die Diagramme direkt bei den anderen
+function npMehrAuf() {
+  const frei = hatPremium(), diagramme = ['noten', 'chart-pie', 'Blasen und Verlauf', () => 'Zwei weitere Diagramme für deine Noten'];
+  npDialog('Mehr aus deinen Noten', 'np-mehr', el('div', { class: 'np-in' }, el('div', {}, [...NP_ZEILEN, ...(frei ? [] : [diagramme])].map((z) => npZeile(z, frei)))));
 }
 // Im Fach selbst nur mit Premium, dort soll nichts von den eigenen Noten ablenken
 function npImFach(fach) {

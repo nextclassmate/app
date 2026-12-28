@@ -45,12 +45,7 @@ function renderFokus() {
     el('div', { class: 'fk-b' },
       el('h2', {}, 'Woran arbeitest du?'),
       el('div', { class: 'fk-liste' }, offen.map((h) => wahl(h.text || 'Hausaufgabe', fokusW.hw === h.id, () => { fokusW.hw = fokusW.hw === h.id ? null : h.id; fokusW.text = ''; renderFokus(); }, h.subject)), eigen),
-      fokusWoche())));
-}
-function fokusWoche() {
-  const mo = addDays(new Date(), -weekdayIndex(new Date())), tage = Array.from({ length: 7 }, (_, i) => iso(addDays(mo, i))), w = tage.map((d) => state.stats[d]?.focusMin || 0), max = Math.max(30, ...w), sum = w.reduce((a, b) => a + b, 0);
-  return el('div', { class: 'fk-woche' }, el('div', { class: 'ui-head' }, el('h2', {}, 'Diese Woche'), el('b', {}, sum ? fmtDuration(sum) : 'Noch nichts')),
-    el('div', { class: 'fk-balken', role: 'img', 'aria-label': `Diese Woche ${sum} Minuten konzentriert` }, w.map((n, i) => el('div', { class: tage[i] === todayIso() ? 'heute' : '' }, el('span', {}, n || ''), el('i', { style: `height:${n ? Math.max(6, 72 * n / max) : 3}px` }), el('small', {}, DAY_SHORT[i] || ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i])))));
+      weekCard())));
 }
 
 /* ---------- Läuft ---------- */

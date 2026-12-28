@@ -4,10 +4,10 @@
 function renderProfil() {
   const a = getAuth(), konto = a && a.mode === 'account', p = state.profile || {}, name = p.name || (konto ? a.username : 'Gast');
   const klasse = p.grade ? (/^\d/.test(p.grade) ? `Klasse ${p.grade}` : p.grade) : '';
-  const ueberDich = () => { const d = $('#p-name').closest('details'); d.open = true; d.scrollIntoView({ block: 'center' }); };
+  const mehr = $('#ueber-dich'), zeig = (e) => { mehr.hidden = !mehr.hidden; e.currentTarget.textContent = mehr.hidden ? 'Bearbeiten' : 'Fertig'; e.currentTarget.setAttribute('aria-expanded', String(!mehr.hidden)); };
   $('#profil-main').replaceChildren(el('span', { class: 'nn-avatar' }, name.slice(0, 1).toUpperCase()),
     el('div', {}, el('h2', {}, name), el('p', {}, [klasse, p.school].filter(Boolean).join(', ') || 'Klasse und Schule sind noch nicht eingetragen.')),
-    el('button', { type: 'button', class: 'btn small-btn', onclick: ueberDich }, 'Bearbeiten'));
+    el('button', { type: 'button', class: 'btn small-btn', 'aria-expanded': String(!mehr.hidden), 'aria-controls': 'ueber-dich', onclick: zeig }, mehr.hidden ? 'Bearbeiten' : 'Fertig'));
 }
 
 // Musikinstrumente gehören zu den Tools und zum Fach Musik. Von hier aus führt der Pfeil zurück zu den Tools
