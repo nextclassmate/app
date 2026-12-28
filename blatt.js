@@ -3,6 +3,8 @@
 'use strict';
 
 const BL_LANG = 2200; // längste Seite in Pixeln: auf A4 gut 180 Punkte pro Zoll, das reicht zum Lesen und Drucken
+const BL_MAX = 20; // Seiten pro Scan: für Arbeitsblätter, nicht für ganze Bücher (Nutzungsbedingungen, Punkt 4a)
+const BL_HINWEIS_KEY = 'schulplaner.scanHinweis'; // wer den Hinweis vor dem ersten Scan bestätigt hat
 const BL_ARTEN = [['sauber', 'Sauber'], ['sw', 'Schwarzweiß'], ['foto', 'Original']];
 
 /* ---------- Bild ---------- */
@@ -97,11 +99,22 @@ function blPdf(seiten, titel) {
 function blattScannen() {
   const job = {
     title: 'Blatt scannen', action: 'Weiter', icon: 'arrow-right', seiten: [], art: 'sauber',
-    tips: ['Leg das Blatt flach auf einen dunklen Tisch', 'Fotografier von oben, mit gutem Licht', 'Du kannst mehrere Seiten hintereinander scannen'],
+    tips: ['Leg das Blatt flach auf einen dunklen Tisch', 'Fotografier von oben, mit gutem Licht', `Du kannst bis zu ${BL_MAX} Seiten hintereinander scannen`],
     weiter: blSeite,
     zu: () => { if (!scanJob.seiten.length && !scanJob.canvas || confirm('Scan verwerfen? Die Seiten sind noch nicht gespeichert.')) dlgScan.close(); },
   };
   openScan(job);
+  if (localStorage.getItem(BL_HINWEIS_KEY) !== daIch()) blHinweis();
+}
+// Vor dem ersten Scan, für jedes Konto auf dem Gerät einmal
+function blHinweis() {
+  scanFrame([
+    el('h2', { class: 'bl-frage' }, 'Nur für dich'),
+    el('ul', { class: 'sc-tips' }, [['check', 'Scanne einzelne Seiten, keine ganzen Bücher und keine Musiknoten.'], ['x', 'Scans von fremden Blättern und Büchern darfst du nicht weitergeben, auch nicht an deine Klasse.'], ['check', 'Deine eigenen Notizen darfst du weitergeben.']].map(([i, t]) => el('li', { class: i === 'x' ? 'nein' : null }, uiIcon(i), t))),
+  ], [
+    el('button', { type: 'button', class: 'btn primary', onclick: () => { try { localStorage.setItem(BL_HINWEIS_KEY, daIch()); } catch (e) { /* voll: dann kommt der Hinweis wieder */ } scanPick(); } }, 'Verstanden'),
+    el('p', { class: 'muted small' }, 'Das steht auch in den ', el('a', { href: 'rechtliches.html#scanner-regeln', target: '_blank', rel: 'noopener' }, 'Nutzungsbedingungen'), '.'),
+  ]);
 }
 // Kurz warten, damit der Hinweis zu sehen ist, bevor das Rechnen beginnt
 const blPause = () => new Promise((ok) => { setTimeout(ok, 60); });
@@ -110,7 +123,7 @@ async function blSeite() {
   scanFrame([el('p', { class: 'sc-status', role: 'status' }, 'Dein Blatt wird sauber gemacht …')]); await blPause();
   if (scanJob !== job) return;
   let gerade; try { gerade = blGerade(job.canvas, job.quad); } catch (e) { console.error('Blatt', e); scanCrop('Da ist etwas schiefgegangen. Versuch es nochmal.'); return; }
-  const fertig = {}, platz = el('div', { class: 'bl-seite' }), nr = job.seiten.length + 1;
+  const fertig = {}, platz = el('div', { class: 'bl-seite' }), nr = job.seiten.length + 1, voll = nr >= BL_MAX;
   const zeig = () => { const c = fertig[job.art] || (fertig[job.art] = blArt(gerade, job.art)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Seite ${nr}, ${BL_ARTEN.find(([k]) => k === job.art)[1]}`); platz.style.setProperty('--ar', c.width / c.height); platz.replaceChildren(c); };
   const merken = async () => {
     const c = fertig[job.art], jpeg = await (await blJpeg(c)).arrayBuffer();
@@ -119,11 +132,11 @@ async function blSeite() {
   // Doppelt tippen darf die Seite nicht zweimal ablegen
   let laeuft = false;
   const dann = (tun) => async () => { if (laeuft) return; laeuft = true; try { await merken(); if (scanJob === job) tun(); } catch (e) { laeuft = false; console.error('Blatt', e); toast('Die Seite konnte nicht gemerkt werden. Versuch es nochmal.'); } };
-  scanFrame([nr > 1 && el('p', { class: 'sc-hint' }, `Seite ${nr}`), platz], [
+  scanFrame([nr > 1 && el('p', { class: 'sc-hint' }, voll ? `Seite ${nr}, mehr passen nicht in einen Scan` : `Seite ${nr}`), platz], [
     npWahl('Aussehen', BL_ARTEN, () => job.art, (k) => { job.art = k; zeig(); }),
     el('div', { class: 'sc-tools' },
       el('button', { type: 'button', class: 'btn', onclick: () => scanCrop() }, 'Ecken ändern'),
-      el('button', { type: 'button', class: 'btn', onclick: dann(() => { job.title = `Seite ${job.seiten.length + 1} scannen`; scanPick(); }) }, uiIcon('plus'), ' Noch eine Seite')),
+      !voll && el('button', { type: 'button', class: 'btn', onclick: dann(() => { job.title = `Seite ${job.seiten.length + 1} scannen`; scanPick(); }) }, uiIcon('plus'), ' Noch eine Seite')),
     el('button', { type: 'button', class: 'btn primary', onclick: dann(blSichern) }, 'Fertig'),
   ]);
   zeig();
@@ -144,5 +157,5 @@ async function blSichern() {
     } catch (e) { knopf.disabled = false; toast(daFehler(e)); }
   } }, 'Speichern');
   scanFrame([el('div', { class: 'bl-sichern' }, el('img', { src: job.seiten[0].mini, alt: '' }), el('p', { class: 'muted' }, n === 1 ? 'Eine Seite' : `${n} Seiten`), f.knoten)],
-    [knopf, el('p', { class: 'muted small' }, 'Bleibt auf diesem Gerät. Scanne nur für dich selbst, keine ganzen Bücher und keine Musiknoten.')]);
+    [knopf, el('p', { class: 'muted small' }, 'Bleibt auf diesem Gerät. Fremde Blätter darfst du nicht weitergeben.')]);
 }
