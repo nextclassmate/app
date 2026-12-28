@@ -43,7 +43,7 @@
        Nur das Logo, und Nico guckt von unten hoch, sobald sein Bild geladen ist (Klasse „da“, siehe boot.js). */
     html { background: #14286e; } html[data-grund=""] { background: #f1f4fc; }
     .nc-boot { --feld: #14286e; --nico: min(76vw, 58vh, 480px); position: fixed; inset: 0; z-index: 100000; overflow: hidden; background: var(--feld); transition: opacity .22s; }
-    html[data-accent="lila"] .nc-boot { --feld: #33206e; } html[data-accent="blau"] .nc-boot { --feld: #0b3f73; } html[data-accent="gruen"] .nc-boot { --feld: #0d3f31; } html[data-accent="gelb"] .nc-boot { --feld: #4a3407; } html[data-accent="pink"] .nc-boot { --feld: #5a1640; } html[data-accent="rot"] .nc-boot { --feld: #5c1a18; }
+    html[data-accent="lila"] .nc-boot { --feld: #33206e; } html[data-accent="gruen"] .nc-boot { --feld: #0d3f31; } html[data-accent="rot"] .nc-boot { --feld: #5b182c; } html[data-accent="schwarz"] .nc-boot { --feld: #000; }
     .nc-boot svg { position: absolute; left: 50%; top: 38%; width: clamp(120px, 21vmin, 176px); transform: translate(-50%, -50%); fill: #fff; stroke: #fff; }
     .nc-boot img { position: absolute; left: 50%; bottom: 0; width: var(--nico); height: auto; margin-left: calc(var(--nico) / -2); transform: translateY(102%); transition: transform .45s cubic-bezier(.2, .8, .3, 1); }
     .nc-boot.da img { transform: none; }
@@ -79,7 +79,6 @@
   <link rel="stylesheet" href="extras.css?v=12.55">
   <link rel="stylesheet" href="noten-plus.css?v=12.55">
   <link rel="stylesheet" href="landschaft.css?v=12.55">
-  <link rel="stylesheet" href="farben.css?v=12.55">
   <link rel="stylesheet" href="lerntyp.css?v=12.55">
   <link rel="stylesheet" href="schnell.css?v=12.55">
   <link rel="stylesheet" href="abend.css?v=12.55">
@@ -451,10 +450,6 @@
       <div class="card">
         <h2>Shop</h2>
         <div id="shop-freeze"></div>
-        <h3 class="mini">Hintergründe</h3>
-        <div class="shop-grid" id="shop-patterns"></div>
-        <h3 class="mini">App-Farben</h3>
-        <div class="shop-grid" id="shop-colors"></div>
       </div>
       <details class="card be-regeln">
         <summary><h2>So verdienst du Münzen</h2><i data-ic="chevron-down"></i></summary>
@@ -632,21 +627,8 @@
       </div><div class="set-teil">
       <p class="ui-label">Aussehen</p>
       <div class="ui-group">
-        <div class="set-zeile"><b>Hell oder dunkel</b><div class="segmented" id="theme-switch" role="group" aria-label="Hell oder dunkel"><button data-theme="dark">Navy</button><button data-theme="light">Hell</button><button data-theme="auto">Auto</button></div></div>
-        <div class="set-zeile"><b>App-Farbe</b><div class="accent-picker" id="accent-picker">
-          <button data-accent="tinte" aria-label="Navy"></button>
-          <button data-accent="gruen" aria-label="Grün"></button>
-          <button data-accent="lila" aria-label="Lila"></button>
-          <button data-accent="rot" aria-label="Rot"></button>
-          <button data-accent="blau" aria-label="Blau"></button>
-          <button data-accent="gelb" aria-label="Gelb"></button>
-          <button data-accent="pink" aria-label="Pink"></button>
-          <button type="button" id="farbe-eigen" aria-label="Eigene Farbe"></button>
-        </div></div>
-        <details class="set">
-          <summary class="ui-row"><i data-ic="image" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Hintergrund</b></span><span class="ui-val" id="set-v-muster"></span><span class="ui-chev"><i data-ic="chevron-right"></i></span></summary>
-          <div class="set-body"><div class="pattern-picker" id="pattern-picker"></div></div>
-        </details>
+        <div class="set-zeile"><b>Hell oder dunkel</b><div class="segmented" id="theme-switch" role="group" aria-label="Hell oder dunkel"><button data-theme="dark">Dunkel</button><button data-theme="light">Hell</button><button data-theme="auto">Auto</button></div></div>
+        <div class="set-zeile"><b>App-Farbe</b><div class="accent-picker" id="accent-picker" role="group" aria-label="App-Farbe"></div></div>
         <label class="ui-row"><i data-ic="map" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Berge auf „Heute“</b><small>Jeder Test ist ein Berg</small></span><input type="checkbox" id="berge-toggle" class="switch"></label>
         <label class="ui-row"><i data-ic="a-large-small" data-tile="var(--blue)"></i><span class="ui-row-t"><b>Große Schrift</b><small>Alles etwas größer und leichter zu lesen</small></span><input type="checkbox" id="gross-toggle" class="switch"></label>
         <label class="ui-row"><i data-ic="handshake" data-tile="var(--green)"></i><span class="ui-row-t"><b>Hilfe nach einer schlechten Note</b><small>Ein Hinweis auf „Heute“ mit dem passenden Thema</small></span><input type="checkbox" id="hilfe-toggle" class="switch" checked></label>
@@ -1146,7 +1128,6 @@
   <script src="fokus-optik.js?v=12.55"></script>
   <script src="fokus.js?v=12.55"></script>
   <script src="chat.js?v=12.55"></script>
-  <script src="farben.js?v=12.55"></script>
   <script src="app.js?v=12.55"></script>
   <script src="wissen-lesen.js?v=12.55"></script>
   <script src="wissen.js?v=12.55"></script>
