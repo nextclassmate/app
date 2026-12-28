@@ -255,7 +255,8 @@ const LW_ART = {
   },
 
   bild(q, ende) {
-    const k = lwMix(q.bilder).map(([id, svg, text]) => { const b = lwBtn('', [], () => { k.forEach((x) => { x.disabled = true; if (x.dataset.id === q.ans) x.classList.add('gut'); }); if (id !== q.ans) b.classList.add('schlecht'); ende(id === q.ans); }, { 'data-id': id }); const s = el('span', { class: 'lw-bild', style: 'display:block;width:100%;border-radius:10px' }); s.innerHTML = svg; b.append(s, text); return b; });
+    const k = lwMix(q.bilder).map(([id, svg, name], i) => { const text = name.replace(/ [A-D]$/, ` ${'ABCD'[i]}`); // Buchstaben folgen der gemischten Reihenfolge
+      const b = lwBtn('', [], () => { k.forEach((x) => { x.disabled = true; if (x.dataset.id === q.ans) x.classList.add('gut'); }); if (id !== q.ans) b.classList.add('schlecht'); ende(id === q.ans); }, { 'data-id': id }); const s = el('span', { class: 'lw-bild', style: 'display:block;width:100%;border-radius:10px' }); s.innerHTML = svg; b.append(s, text); return b; });
     return el('div', { class: 'lw-bilder' }, k);
   },
 };
