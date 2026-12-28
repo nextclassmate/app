@@ -287,4 +287,3 @@ function abZettel() {
 }
 const abZeigen = () => (sn.teil === 'plan' ? abPlanSeite() : sn.teil === 'pause' ? abPause() : sn.teil === 'zettel' ? abZettel() : abUebersicht());
 
-if (['today', 'wissen'].includes(currentView)) render();

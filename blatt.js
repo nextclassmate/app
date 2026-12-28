@@ -5,7 +5,7 @@
 const BL_LANG = 2200; // längste Seite in Pixeln: auf A4 gut 180 Punkte pro Zoll, das reicht zum Lesen und Drucken
 const BL_MAX = 20; // Seiten pro Scan: für Arbeitsblätter, nicht für ganze Bücher (Nutzungsbedingungen, Punkt 4a)
 const BL_HINWEIS_KEY = 'schulplaner.scanHinweis'; // wer den Hinweis vor dem ersten Scan bestätigt hat
-const BL_ARTEN = [['sauber', 'Sauber'], ['sw', 'Schwarzweiß'], ['foto', 'Original']];
+const BL_ARTEN = [['foto', 'Original'], ['sauber', 'Sauber'], ['sw', 'Schwarzweiß']];
 
 /* ---------- Bild ---------- */
 // Das Viereck aus dem Foto gerade ziehen, in Farbe. Ist es fast so geformt wie A4, bekommt es genau dieses Verhältnis
@@ -98,7 +98,7 @@ function blPdf(seiten, titel) {
 /* ---------- Ablauf ---------- */
 function blattScannen() {
   const job = {
-    title: 'Blatt scannen', action: 'Weiter', icon: 'arrow-right', seiten: [], art: 'sauber',
+    title: 'Blatt scannen', action: 'Weiter', icon: 'arrow-right', seiten: [], art: 'foto',
     tips: ['Leg das Blatt flach auf einen dunklen Tisch', 'Fotografier von oben, mit gutem Licht', `Du kannst bis zu ${BL_MAX} Seiten hintereinander scannen`],
     weiter: blSeite,
     zu: () => { if (!scanJob.seiten.length && !scanJob.canvas || confirm('Scan verwerfen? Die Seiten sind noch nicht gespeichert.')) dlgScan.close(); },
@@ -106,10 +106,16 @@ function blattScannen() {
   openScan(job);
   if (localStorage.getItem(BL_HINWEIS_KEY) !== daIch()) blHinweis();
 }
+// Nico zeigt auf ein einzelnes Blatt, über das ein Lichtstreifen läuft. Auf dem Blatt stehen nur Striche, kein echter Inhalt
+function blNicoBild() {
+  const blatt = el('span', { class: 'bl-szene-blatt' });
+  blatt.innerHTML = '<svg viewBox="0 0 150 196"><rect class="p" x="15" y="15" width="120" height="166" rx="5"/><path class="t" d="M30 38H88"/><path class="z" d="M30 58H120M30 72H112M30 86H120M30 146H120M30 160H92"/><path class="d" d="M34 130V100L78 130Z"/><circle class="d" cx="104" cy="115" r="14"/><path class="e" d="M4 28V10A6 6 0 0 1 10 4H28M122 4H140A6 6 0 0 1 146 10V28M146 168V186A6 6 0 0 1 140 192H122M28 192H10A6 6 0 0 1 4 186V168"/></svg><i></i>';
+  return el('div', { class: 'bl-szene', 'aria-hidden': 'true' }, nicoBild('zeigt'), blatt);
+}
 // Vor dem ersten Scan, für jedes Konto auf dem Gerät einmal
 function blHinweis() {
   scanFrame([
-    el('h2', { class: 'bl-frage' }, 'Nur für dich'),
+    blNicoBild(), el('h2', { class: 'bl-frage' }, 'Nur für dich'),
     el('ul', { class: 'sc-tips' }, [['check', 'Scanne einzelne Seiten, keine ganzen Bücher und keine Musiknoten.'], ['x', 'Scans von fremden Blättern und Büchern darfst du nicht weitergeben, auch nicht an deine Klasse.'], ['check', 'Deine eigenen Notizen darfst du weitergeben.']].map(([i, t]) => el('li', { class: i === 'x' ? 'nein' : null }, uiIcon(i), t))),
   ], [
     el('button', { type: 'button', class: 'btn primary', onclick: () => { try { localStorage.setItem(BL_HINWEIS_KEY, daIch()); } catch (e) { /* voll: dann kommt der Hinweis wieder */ } scanPick(); } }, 'Verstanden'),
@@ -120,7 +126,7 @@ function blHinweis() {
 const blPause = () => new Promise((ok) => { setTimeout(ok, 60); });
 async function blSeite() {
   const job = scanJob;
-  scanFrame([el('p', { class: 'sc-status', role: 'status' }, 'Dein Blatt wird sauber gemacht …')]); await blPause();
+  scanFrame([el('p', { class: 'sc-status', role: 'status' }, 'Dein Blatt wird gerade gemacht …')]); await blPause();
   if (scanJob !== job) return;
   let gerade; try { gerade = blGerade(job.canvas, job.quad); } catch (e) { console.error('Blatt', e); scanCrop('Da ist etwas schiefgegangen. Versuch es nochmal.'); return; }
   const fertig = {}, platz = el('div', { class: 'bl-seite' }), nr = job.seiten.length + 1, voll = nr >= BL_MAX;

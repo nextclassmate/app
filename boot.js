@@ -2,7 +2,17 @@
    Dieser Code stand früher direkt als <script> in der index.html. Er ist hierher
    ausgelagert, damit die Content-Security-Policy ohne 'unsafe-inline' für Skripte
    auskommt – so kann eingeschleuster Code im Ernstfall nicht ausgeführt werden. */
-window.ncBootT0 = Date.now();
+
+/* Schneller Start: Ein Teil der Dateien lädt erst nach dem ersten Bild (laden.js).
+   ncDanach(f) führt f aus, sobald alle da sind, oder sofort, wenn sie es schon sind. */
+window.ncDa = false;
+var ncWarten = [];
+function ncDanach(f) { if (window.ncDa) f(); else ncWarten.push(f); }
+function ncAllesDa() {
+  if (window.ncDa) return;
+  window.ncDa = true;
+  ncWarten.splice(0).forEach(function (f) { try { f(); } catch (e) { setTimeout(function () { throw e; }); } });
+}
 
 /* Schutz vor Einbettung in fremde Seiten (Clickjacking): In einem Rahmen startet die App nicht und bleibt leer.
    Der passende Header (frame-ancestors) lässt sich bei GitHub Pages nicht setzen, im <meta> ignorieren ihn die Browser. */

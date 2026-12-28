@@ -235,6 +235,8 @@ function ensureSubject(name) {
 function toast(msg) {
   const t = $('#toast');
   t.textContent = String(msg).replace(/ ?🪙/g, ' Münzen').replace(/ ?🏆/g, ' Trophäen').replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u2600-\u2612\u26A1\u2B50\u2705\u2728]\uFE0F?)+/gu, '').trim();
+  // Über einem offenen Fenster wäre die Meldung sonst nicht zu sehen
+  if (t.showPopover) { t.removeAttribute('popover'); if (document.querySelector('dialog[open]')) { t.setAttribute('popover', 'manual'); t.showPopover(); } }
   t.classList.add('show');
   clearTimeout(toast._t);
   // Längere Meldungen bleiben länger stehen; mit der Maus darüber oder Finger drauf pausiert die Meldung
@@ -544,6 +546,7 @@ function openHash(hash) {
   try { path = decodeURIComponent(path); } catch (e) { return false; }
   const [name, ...rest] = path.split('/');
   if (!/^[a-z]+$/.test(name) || !document.getElementById(`view-${navZiel(name)}`)) return false;
+  if (!ncDa && !NC_SOFORT.includes(navZiel(name))) { ncDanach(() => openHash(hash)); return true; }
   if (name === 'wissen' && typeof wissenOpen === 'function') wissenOpen(rest[0], rest[1]); else if (name === 'dateien' && typeof daAuf === 'function') daAuf(rest.join('/')); else if (name === 'schnell' && typeof schnellAuf === 'function') { const o = snOffen(), id = rest.join('/'); if (rest[0] === 'plan') abOeffnen(rest[1], rest[2]); else if (sn.id === id && sn.teil !== 'wahl') showView(name); else if (id) schnellAuf(id, o?.id === id ? o : {}); else schnellWahl(); } else if (name === 'probieren' && typeof probierenAuf === 'function') probierenAuf(rest[0]); else if (name === 'lernweg' && typeof lwAuf === 'function') lwAuf(rest[0], rest[1]); else showView(name);
   return true;
 }
@@ -624,7 +627,9 @@ $('#add-btn').addEventListener('click', () => {
 
 /* ---------- Darstellung ---------- */
 
+let ncErstesBild = false; // beim Start wird genau einmal gezeichnet, wenn alle sofort nötigen Dateien da sind
 function render() {
+  if (!ncErstesBild) return;
   renderSubjectOptions();
   renderHolidays();
   if (currentView === 'today') renderToday();
@@ -2839,7 +2844,8 @@ function coinBurst(n) {
 const NOTIFY_KEY = 'schulplaner.notified';
 let swReg = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
+  // Erst wenn die App ganz da ist, sonst bremst der Offline-Speicher den allerersten Start
+  ncDanach(() => navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; r.update().catch(() => {}); }).catch(() => {}));
 }
 window.addEventListener('offline', () => toast('Offline – keine Sorge, alles funktioniert weiter'));
 window.addEventListener('online', () => toast('Wieder online ✓'));
@@ -4386,7 +4392,12 @@ setTimeout(() => { if (getAuth() && document.body.classList.contains('logged-out
 const startHash = location.hash;
 showView('today');
 // Nach dem Neuladen oder über einen Link direkt zur richtigen Seite, aber erst wenn alle Dateien geladen sind (sonst bleibt sie leer)
-document.addEventListener('DOMContentLoaded', () => { if (startHash.length > 1 && startHash !== '#today') openHash(startHash); navReady = true; });
+document.addEventListener('DOMContentLoaded', () => {
+  ncErstesBild = true;
+  if (!(startHash.length > 1 && startHash !== '#today' && openHash(startHash)) || currentView === 'today') render();
+  const los = () => { navReady = true; ncBootDone(); };
+  if (startHash.length > 1 && !NC_SOFORT.includes(navZiel(startHash.slice(1).split('/')[0])) && !document.body.classList.contains('logged-out')) ncDanach(los); else los();
+});
 setTimeout(maybeBetaNotice, 1200);
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
@@ -4430,7 +4441,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !d
     if (typeof buzz === 'function') buzz(10);
     try {
       if (typeof isAccount === 'function' && isAccount() && typeof syncNow === 'function') await Promise.race([syncNow({ quiet: true }), new Promise((r) => setTimeout(r, 4000))]);
-      if (swReg) await Promise.race([swReg.update(), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+      // Gibt es eine neue Version, erst fertig laden lassen (höchstens 15 Sekunden), sonst käme noch einmal die alte
+      if (swReg) await Promise.race([swReg.update().then((r) => {
+        const neu = r.installing || r.waiting; if (!neu) return null;
+        $('.ptr-text', ptr).textContent = 'Neue Version wird geladen …';
+        return new Promise((ok) => { neu.addEventListener('statechange', () => { if (['activated', 'redundant'].includes(neu.state)) ok(); }); });
+      }), new Promise((r) => setTimeout(r, 15000))]).catch(() => {});
     } catch (e) { /* trotzdem neu laden */ }
     // neu laden holt auch eine neue Version der App
     setTimeout(() => location.reload(), 250);
