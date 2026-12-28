@@ -74,7 +74,7 @@
   --text: #fff; --muted: #adb1be; --tief: #000; --taste-text: #0b0c0f; --on-accent: #0b0c0f; --an-text: #0b0c0f; --wahl-text: #0b0c0f;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); --k-bild: var(--fill);
 }
-:root { --grundton: #14286e; } :root[data-accent="lila"] { --grundton: #6a3fb5; } :root[data-accent="gruen"] { --grundton: #17573b; } :root[data-accent="rot"] { --grundton: #8f1d38; } :root[data-accent="schwarz"] { --grundton: #23262e; }
+:root { --grundton: #14286e; } :root[data-accent="lila"] { --grundton: #4a2b92; } :root[data-accent="gruen"] { --grundton: #17573b; } :root[data-accent="rot"] { --grundton: #7a1a33; } :root[data-accent="schwarz"] { --grundton: #23262e; }
 :root, :root[data-accent], :root[data-theme="dark"][data-accent] { --grad: var(--accent) !important; --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 :root:not([data-theme="dark"]) { --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 
