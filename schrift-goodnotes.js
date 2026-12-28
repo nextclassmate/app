@@ -1,6 +1,6 @@
 /* ---------- Meine Schrift: Weitergeben ----------
-   Kopieren als Bild ohne Papier und Export als GoodNotes-Datei mit echten, beweglichen Strichen.
-   Alles entsteht auf dem Gerät. GoodNotes hat kein offizielles Dateiformat veröffentlicht. Der Aufbau folgt
+   Kopieren als Bild ohne Papier und Export als Goodnotes-Datei mit echten, beweglichen Strichen.
+   Alles entsteht auf dem Gerät. Goodnotes hat kein offizielles Dateiformat veröffentlicht. Der Aufbau folgt
    den MIT-Projekten natural-ink und goodnotes-codec (Lizenztexte: vendor/goodnotes-LICENSE.txt). */
 (function () {
   /* --- Bausteine: Protobuf, LZ4-Block, ZIP, PDF --- */
@@ -83,7 +83,7 @@
     const none = () => {};
     return { strokes: [], missing: 0, record(pts, width, style, marker) { this.strokes.push({ pts, width, color: style, marker }); }, fillText() { this.missing++; }, save: none, restore: none, translate: none, transform: none };
   }
-  // Ein Strich als GoodNotes-Kugelschreiber: eine Breite je Strich, Bögen statt vieler kurzer Geraden
+  // Ein Strich als Goodnotes-Kugelschreiber: eine Breite je Strich, Bögen statt vieler kurzer Geraden
   function encodeStroke(s, id, n, schema) {
     let p = s.pts.map(([x, y]) => [x * PT, y * PT]);
     p = p.filter((q, i) => { if (!i || i === p.length - 1) return true; const l = p.keep || p[0]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 0.8) return false; p.keep = q; return true; });
@@ -173,7 +173,7 @@
     try {
       // Safari verlangt den Aufruf direkt beim Tippen, deshalb bekommt es das Bild als Versprechen
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasBlob(inkImage(i), 'image/png') })]);
-      buzz?.(10); toast(n > 1 ? `Seite ${i + 1} von ${n} kopiert. In GoodNotes lange tippen, dann „Einsetzen“` : 'Kopiert. In GoodNotes lange tippen, dann „Einsetzen“');
+      buzz?.(10); toast(n > 1 ? `Seite ${i + 1} von ${n} kopiert. In Goodnotes lange tippen, dann „Einsetzen“` : 'Kopiert. In Goodnotes lange tippen, dann „Einsetzen“');
     } catch (e) { toast('Kopieren hat nicht geklappt. Nimm „Teilen“ und dann „Nur die Schrift“'); }
   }
 
@@ -187,6 +187,12 @@
   });
   const docTitle = () => (cleanText($('#font-text').value).split('\n').map((l) => l.replace(/^#+\s*|^[-•*]\s+|\*\*|==/g, '').trim()).find(Boolean) || 'Meine Schrift').slice(0, 60);
   $('#font-copy').addEventListener('click', copyInk);
+  // Der fertige Text als PDF in „Meine Dateien“
+  $('#font-ordner').addEventListener('click', () => {
+    if (!hasText()) return;
+    const { g, pages, o } = fontPagesLayout(), bild = paintFontPage(document.createElement('canvas'), g, pages[0], o, 0.6, 0);
+    afAblegen({ name: docTitle(), bild, machen: async () => ({ art: 'pdf', mime: 'application/pdf', endung: '.pdf', seiten: pages.length, daten: await (await buildPdf()).arrayBuffer() }) });
+  });
   $('#font-share-open').addEventListener('click', () => { if (hasText()) dlg.showModal(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   async function shareGoodnotes(step) {
@@ -194,7 +200,7 @@
     await shareOrDownload(file, `${title.replace(/[–—]/g, '-').replace(/[^\p{L}\d ()&+,-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Meine Schrift'}.goodnotes`, title);
     if (missing) toast(`${missing === 1 ? 'Ein Zeichen fehlt' : `${missing} Zeichen fehlen`} in der Datei, zum Beispiel Emojis`);
   }
-  run('#font-goodnotes', 'GoodNotes-Datei konnte nicht erstellt werden', shareGoodnotes);
+  run('#font-goodnotes', 'Goodnotes-Datei konnte nicht erstellt werden', shareGoodnotes);
 
   /* ---------- Karte über dem Blatt: rüberziehen oder öffnen ---------- */
   // Der Browser gibt beim Ziehen das Bild so weiter, wie es ist, also mit durchsichtigem Hintergrund.
@@ -229,7 +235,7 @@
   openBtn.addEventListener('click', async () => {
     const label = openBtn.textContent;
     openBtn.disabled = true;
-    try { await shareGoodnotes((i, n) => { if (n > 3) openBtn.textContent = `Seite ${i + 1} von ${n}`; }); buzz?.(10); } catch (e) { toast('GoodNotes-Datei konnte nicht erstellt werden'); }
+    try { await shareGoodnotes((i, n) => { if (n > 3) openBtn.textContent = `Seite ${i + 1} von ${n}`; }); buzz?.(10); } catch (e) { toast('Goodnotes-Datei konnte nicht erstellt werden'); }
     openBtn.disabled = false; openBtn.textContent = label;
   });
 

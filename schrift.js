@@ -571,7 +571,7 @@ function inkStroke(ctx, pts, pr, width, pen, style) {
       if (ctx.record) { ctx.record([[(x0 + x1) / 2, (y0 + y1) / 2]], width * 1.5, style, false); return; }
       ctx.beginPath(); ctx.arc((x0 + x1) / 2, (y0 + y1) / 2, width * 0.75, 0, 7); ctx.fill(); return; }
   }
-  if (ctx.record) { ctx.record(pts, width, style, pen === 'marker'); return; } // Striche statt Pixel, für GoodNotes
+  if (ctx.record) { ctx.record(pts, width, style, pen === 'marker'); return; } // Striche statt Pixel, für Goodnotes
   if (!pr && (pen === 'fein' || pen === 'filz')) { // immer gleich breit: ein einziger Pfad
     ctx.lineWidth = width; ctx.lineCap = ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);

@@ -45,7 +45,7 @@ dialog.ms-share { width: min(440px, calc(100vw - 24px)); padding: 16px 20px 8px;
 .ms-share .ui-group > :last-child { border-bottom: 0; }
 .ms-share .ui-row:disabled { opacity: .45; }
 
-/* Nach GoodNotes: rüberziehen oder als Datei öffnen */
+/* Nach Goodnotes: rüberziehen oder als Datei öffnen */
 .ms-gn { display: grid; gap: 16px; margin: 0 0 16px; }
 .ms-gn[hidden], .ms-drag[hidden], .ms-drag-n[hidden] { display: none; }
 .ms-gn small { display: block; margin-top: 2px; font-size: var(--s-neben); line-height: 1.4; color: var(--muted); }
