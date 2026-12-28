@@ -158,7 +158,6 @@
 .hw-check, .hb-check { position: relative; width: 28px; height: 28px; margin: 1px; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) 60%, var(--line)); background: none; color: transparent; cursor: pointer; padding: 0; display: grid; place-items: center; transition: background .18s, border-color .18s; }
 .hw-check::before { content: ''; position: absolute; inset: -9px; } .hw-check .ui-i { width: 15px; height: 15px; stroke-width: 3.5; }
 .hw-check.on { background: var(--green); border-color: var(--green); color: #fff; animation: checkPop .38s var(--ease-spring); }
-.hw-row .vt-steps-inline { width: 100%; padding-left: 42px; margin: 2px 0 0; } .vt-step { border: 0; background: var(--fill-2); min-height: 32px; } .vt-step.late { background: color-mix(in srgb, var(--orange) 16%, transparent); }
 .ui-label.overdue { color: var(--danger); }
 
 /* Aufgeschlagenes Heft */
