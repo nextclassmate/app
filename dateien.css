@@ -1,6 +1,14 @@
-/* Meine Dateien (dateien.js) und der Scanner für Arbeitsblätter (blatt.js) */
-.da-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 520px; margin-bottom: var(--a5); } .da-knoepfe .btn { min-height: 50px; padding: 0 10px; white-space: nowrap; }
-#dateien-main .nc-chips { margin-bottom: var(--a4); }
+/* Ordner (dateien.js) und der Scanner für Arbeitsblätter (blatt.js) */
+.da-knoepfe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin-bottom: var(--a5); } .da-knoepfe .btn { min-height: 50px; padding: 0 10px; white-space: nowrap; }
+.nc-tabrow.ordner-tabs { justify-content: flex-start; gap: 24px; }
+/* Ordner: alle in derselben Farbe, das Symbol sagt, welches Fach es ist */
+.da-ordner { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 18px 12px; margin-bottom: var(--a5); } @media (min-width: 360px) and (max-width: 759px) { .da-ordner { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (min-width: 760px) { .da-ordner { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 18px; } }
+.da-kachel { display: grid; justify-items: start; align-content: start; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .da-kachel b { width: 100%; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--s-knopf); font-weight: 600; } .da-kachel small { color: var(--muted); font-size: var(--s-klein); }
+.da-mappe { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 4; padding-top: 11%; } .da-mappe::before, .da-mappe::after { content: ''; position: absolute; background: var(--mittel); } .da-mappe::before { left: 0; top: 0; width: 44%; height: 30%; border-radius: 9px 9px 0 0; opacity: .72; } .da-mappe::after { inset: 13% 0 0; border-radius: 4px 12px 12px 12px; } .da-mappe svg { position: relative; z-index: 1; width: 34px; height: 34px; color: #fff; stroke-width: 1.8; }
+:root .da-mappe svg { color: #0b0c0f; } .da-kachel:active .da-mappe { opacity: .8; }
+.da-wahl { padding: 0 20px 12px; } .da-fuss { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: var(--a4); } .da-fuss .nc-link { min-height: 44px; }
+.da-klein { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-notiz { flex: 1; width: 100%; min-height: 200px; padding: 14px 16px !important; resize: none; font: inherit; font-size: var(--s-mittel); line-height: 1.55; }
 .da-zeile { min-height: 76px; } .da-mini { flex: none; display: grid; place-items: center; width: 44px; height: 56px; overflow: hidden; border-radius: 5px; background: var(--fill); color: var(--muted); } .da-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .da-zeile .ui-row-t { min-width: 0; } .da-zeile b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .da-hinweis { max-width: 62ch; line-height: 1.45; } .da-ohne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--a4); } .da-ohne p { flex: 1 1 220px; margin: 0; }

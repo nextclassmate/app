@@ -128,18 +128,21 @@ async function blSeite() {
   ]);
   zeig();
 }
-function blSichern() {
-  const job = scanJob, n = job.seiten.length, f = daFelder({ name: `Arbeitsblatt ${todayIso().slice(8)}.${todayIso().slice(5, 7)}.`, fach: '' });
+async function blSichern() {
+  const job = scanJob, n = job.seiten.length, S = await daStand().catch(() => null), hier = currentView === 'dateien' && S?.orte.has(daWo) ? daWo : '', jetzt = daJetzt();
+  if (scanJob !== job) return;
+  if (!S) { toast(daFehler()); return; }
+  const f = daFelder(S, { name: `Arbeitsblatt ${daTag()}`, ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
   job.title = 'Speichern';
   const knopf = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
     knopf.disabled = true;
     try {
-      const { name, fach } = f.werte();
-      await daNeu({ name, fach, art: 'scan', mime: 'application/pdf', seiten: n, masse: job.seiten.map((s) => [s.w, s.h]), mini: job.seiten[0].mini }, job.seiten.map((s) => s.jpeg));
+      const { name, ort } = f.werte();
+      await daNeu({ name, ort, art: 'scan', mime: 'application/pdf', seiten: n, masse: job.seiten.map((s) => [s.w, s.h]), mini: job.seiten[0].mini }, job.seiten.map((s) => s.jpeg));
       if (scanJob === job) dlgScan.close();
-      toast('Gespeichert'); if (currentView === 'dateien') renderDateien(); else showView('dateien');
+      toast('Gespeichert'); daAuf(ort);
     } catch (e) { knopf.disabled = false; toast(daFehler(e)); }
-  } }, 'In „Meine Dateien“ speichern');
+  } }, 'Speichern');
   scanFrame([el('div', { class: 'bl-sichern' }, el('img', { src: job.seiten[0].mini, alt: '' }), el('p', { class: 'muted' }, n === 1 ? 'Eine Seite' : `${n} Seiten`), f.knoten)],
     [knopf, el('p', { class: 'muted small' }, 'Bleibt auf diesem Gerät. Scanne nur für dich selbst, keine ganzen Bücher und keine Musiknoten.')]);
 }

@@ -944,6 +944,6 @@ const MA = {
     ],
   };
   D.intro = 'Grammatik, Rechtschreibung und Literatur nach Klassenstufe. Dazu Werkstätten: Wortarten, Satzglieder, indirekte Rede, Fehlerjagd, Kommas, Gedichte (Reimschema, Metrum) und Erörterung.';
-  E.intro = 'Von den Basics bis zum Abi: Grammatik, Wörter und Stil nach Klassenstufe. Deine Vokabeln findest du unter Tools → Vokabeltraining.';
+  E.intro = 'Von den Basics bis zum Abi: Grammatik, Wörter und Stil nach Klassenstufe. Deine Vokabeln findest du unter Lernen → Karteikarten.';
   D.grades = [5, 6, 7, 8, 9, 10, 11, 12]; E.grades = ['basics', 5, 6, 7, 8, 9, 10, 11, 12]; FQ_SUBJECTS.mathe.grades = [5, 6, 7, 8, 9, 10, 11, 12];
 })();
