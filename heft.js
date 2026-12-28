@@ -98,26 +98,33 @@ function heftDayData(monday, d, week) {
   const hw = state.homework.filter((h) => h.due === ds).sort((a, b) => Number(a.done) - Number(b.done) || order(a) - order(b));
   return { d, date, ds, hw, tests: state.events.filter((e) => e.date === ds), isToday: ds === todayIso() };
 }
+// Unten auf der rechten Seite: die nächsten Arbeiten und Termine nach dieser Woche
+function hbBald(ab) {
+  const von = [iso(ab), todayIso()].sort()[1], kommt = state.events.filter((e) => e.date >= von).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  return el('section', { class: 'hb-bald' }, el('h3', {}, 'Demnächst'), kommt.length ? kommt.map((e) => el('button', { type: 'button', onclick: () => (PLAN_TYPES.includes(e.type) ? viewTest(e) : openEvent(e)) },
+    el('span', {}, parseIso(e.date).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })), el('span', {}, [e.subject, EVENT_TYPES[e.type] || e.title || 'Termin'].filter(Boolean).join(': ')))) : el('p', {}, 'Keine Arbeiten eingetragen'));
+}
 const heftBreit = () => matchMedia('(min-width: 860px)').matches;
 // Links der Tag, dann Fach und Aufgabe auf Linien, mit Handschrift. Ergibt die linke und die rechte Seite
 function heftSeiten(montag) {
-  const LINES = 4, last = addDays(montag, state.settings.days - 1), month = (d) => d.toLocaleDateString('de-DE', { month: 'long' });
+  const LINES = heftBreit() ? 4 : 3, last = addDays(montag, state.settings.days - 1), month = (d) => d.toLocaleDateString('de-DE', { month: 'long' });
   const label = `${montag.getDate()}.${montag.getMonth() === last.getMonth() ? '' : ` ${month(montag)}`} bis ${last.getDate()}. ${month(last)}`;
   const days = Array.from({ length: state.settings.days }, (_, d) => heftDayData(montag, d, weekOf(montag)));
   const day = (x) => {
     const rows = [
       ...x.tests.map((e) => el('div', { class: 'hb-row test', role: 'button', tabindex: 0, onclick: () => viewTest(e) },
-        el('span', { class: 'hb-subj' }, subjectShort(e.subject || '')), el('span', { class: 'hb-text' }, `${EVENT_TYPES[e.type] || 'Test'}!${topicsOf(e).length ? ` ${topicsOf(e).join(', ')}` : ''}`), el('span'))),
+        el('span', { class: 'hb-subj', style: `--c:${subjectColor(e.subject)}` }, el('i', {}, subjectShort(e.subject || ''))), el('span', { class: 'hb-text' }, `${EVENT_TYPES[e.type] || 'Test'}!${topicsOf(e).length ? ` ${topicsOf(e).join(', ')}` : ''}`), el('span'))),
       ...x.hw.map((h) => el('div', { class: `hb-row ${h.done ? 'done' : ''}`, onclick: () => openHomework(h) },
-        el('span', { class: 'hb-subj' }, subjectShort(h.subject || '')), el('span', { class: 'hb-text' }, el('span', {}, h.text || '')), checkBtn(h, 'hb-check'))),
+        el('span', { class: 'hb-subj', style: `--c:${subjectColor(h.subject)}` }, el('i', {}, subjectShort(h.subject || ''))), el('span', { class: 'hb-text' }, el('span', {}, h.text || '')), checkBtn(h, 'hb-check'))),
     ];
-    return el('section', { class: `hb-day ${x.isToday ? 'today' : ''}` },
-      el('div', { class: 'hb-side' }, el('b', {}, x.date.getDate()), el('span', {}, DAY_NAMES[x.d])),
+    const frei = holidayOn(x.ds);
+    return el('section', { class: `hb-day ${x.isToday ? 'today' : ''} ${frei ? 'ferien' : ''}` },
+      el('div', { class: 'hb-side', title: frei?.name }, el('b', {}, x.date.getDate()), el('span', {}, DAY_NAMES[x.d])),
       el('div', { class: 'hb-lines' }, rows,
         Array.from({ length: Math.max(1, LINES - rows.length) }, (_, i) => el('button', { type: 'button', class: 'hb-row free', tabindex: i ? -1 : 0, 'aria-label': i ? null : `Aufgabe für ${DAY_NAMES[x.d]} eintragen`, 'aria-hidden': i ? 'true' : null, onclick: () => openHomework(null, { due: x.ds }) }, el('span'), el('span', { class: 'hb-plus' }, i ? '' : uiIcon('plus')), el('span')))));
   };
   const page = (list, side) => el('div', { class: `hb-page ${side}` },
-    el('div', { class: 'hb-head' }, el('span', {}, side === 'l' ? `Woche vom ${label}` : ''), el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, uiIcon('check'))), list.map(day));
+    el('div', { class: 'hb-head' }, el('span', {}, side === 'l' ? label : ''), el('span', {}, 'Fach'), el('span', {}, 'Aufgabe'), el('span', {}, uiIcon('check'))), list.map(day), side === 'r' && hbBald(addDays(last, 1)));
   return [page(days.slice(0, 3), 'l'), page(days.slice(3), 'r')];
 }
 const heftBlatt = (montag) => el('div', { class: 'hb-woche' }, heftSeiten(montag));
@@ -130,7 +137,7 @@ function heftAnsicht() {
   heftWischen(buch);
   return el('div', { class: 'heft' },
     el('div', { class: 'heft-nav' }, pfeil(-1), el('div', { class: 'heft-label' }, el('b', {}, off === 0 ? 'Diese Woche' : off === 1 ? 'Nächste Woche' : off === -1 ? 'Letzte Woche' : `Kalenderwoche ${isoWeekNo(heftMonday)}`), week && el('small', {}, `${week}-Woche`)), pfeil(1)),
-    buch, el('div', { class: 'heft-fuss' }, off !== 0 ? el('button', { type: 'button', class: 'nc-link', onclick: () => { heftMonday = null; renderHomework(); } }, 'Zu dieser Woche') : el('span', {}, 'Zum Umblättern wischen oder den Pfeil antippen')));
+    el('div', { class: 'heft-deckel' }, buch, off === 0 && el('i', { class: 'heft-band', 'aria-hidden': 'true' })), el('div', { class: 'heft-fuss' }, off !== 0 ? el('button', { type: 'button', class: 'nc-link', onclick: () => { heftMonday = null; renderHomework(); } }, 'Zu dieser Woche') : el('span', {}, 'Zum Umblättern wischen oder den Pfeil antippen')));
 }
 
 /* ---------- Umblättern ----------
