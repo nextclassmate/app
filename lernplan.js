@@ -1,6 +1,6 @@
 /* NextClassmate – Lernplan: verteilt den Stoff aller Tests auf die Tage davor. Gratis für alle.
    Jedes Thema wird erst gelernt und an späteren Tagen geübt, am letzten Lerntag vor dem Test wird alles wiederholt.
-   Verpasstes rückt von selbst nach, alles andere bleibt, wo es ist. Einen Test anlegen: lernplan-neu.js, die Übersicht: lernplan-seite.js, Erinnerungen und Kalender: lernplan-push.js.
+   Verpasstes rückt von selbst nach, alles andere bleibt, wo es ist. Einen Test anlegen: lernplan-neu.js, die Übersicht: lernplan-seite.js, Erinnerungen und Kalender: lernplan-push.js, Start-Check, Generalprobe und Rückblick: lernplan-check.js.
    Am Test selbst (state.events) stehen plan (Tag, an dem der Plan entstand), lerntage (gewählte Tage), min (Minuten am Lerntag), stand (Thema → 0 schwer, 1 geht so, 2 kann ich)
    und runden (wie oft jedes Thema geübt wird)
    und dicht (am Anfang mehr Themen an einem Tag, wenn die Zeit sonst nicht reicht). Tests, die woanders eingetragen wurden, haben das nicht: Für sie gilt die Zeit je Wochentag.
@@ -41,7 +41,7 @@ function lpAufgaben(e) {
     for (let k = 1; k <= mal; k++) out.push({ id: `${e.id}|${t}|u${k > 1 ? k : ''}`, vor: `${e.id}|${t}|${k > 2 ? `u${k - 1}` : k > 1 ? 'u' : 'l'}`, runde: k, von: mal, e, z, t, art: 'ueben', min: [20, 15, 10][stand] });
   });
   // Bei nur einem Thema ist das Üben am letzten Tag schon die Wiederholung
-  if (liste.length > 1) out.push({ id: `${e.id}||w`, e, t: 'Alle Themen', art: 'wdh', min: Math.min(30, 10 + liste.length * 5) });
+  if (liste.length > 1) out.push({ id: `${e.id}||w`, e, t: 'Alle Themen', art: 'wdh', probe: out.some((a) => a.z), min: Math.min(30, 10 + liste.length * 5) });
   return out;
 }
 
