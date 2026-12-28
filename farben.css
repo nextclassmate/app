@@ -1,7 +1,7 @@
 /* NextClassmate – Eigene Farben (farben.js): Fenster mit Muster, Farbknöpfen und Regler */
 .accent-picker #farbe-eigen { display: grid; place-items: center; background: var(--f, conic-gradient(from 210deg, #e5484d, #f0a020, #35a853, #1aa6b8, #4d68ff, #9b4dff, #e0458f, #e5484d)); color: #fff; } .accent-picker #farbe-eigen svg { width: 18px; height: 18px; filter: drop-shadow(0 0 2px rgb(0 0 0 / .55)); } .accent-picker #farbe-eigen[hidden] { display: none; }
 
-:root[data-accent="eigen"] { background: var(--bg); } :root[data-accent="eigen"] .to-karte { --hell: var(--f-hell); } .pm-bild.farben { background: #eceef2; }
+:root[data-accent="eigen"] { background: var(--bg); } :root[data-accent="eigen"] .to-karte { --hell: var(--f-hell); } 
 
 .fb-muster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 22px 24px 0; height: 236px; overflow: hidden; background: color-mix(in srgb, var(--f) 26%, var(--card)); }
 .fb-seite { position: relative; display: grid; align-content: start; gap: 9px; height: 260px; padding: 14px 12px; border-radius: 20px 20px 0 0; background: var(--bg); color: var(--text); font-size: var(--s-klein); line-height: 1.25; box-shadow: 0 10px 30px rgb(0 0 0 / .28); } .fb-seite > b { font-size: var(--s-mittel); font-weight: 800; letter-spacing: -.03em; }

@@ -194,7 +194,7 @@ async function wArtikel(box, key) {
       el('h1', {}, a.titel), el('p', { class: 'w-kurz' }, a.kurz),
       el('div', { class: 'w-metarow' }, el('span', { class: 'w-meta' }, `${wLevel(I)}, etwa ${I.w} Minuten`), mark,
         el('button', { class: 'nc-icon', 'aria-label': 'Drucken oder als PDF sichern', title: 'Drucken oder als PDF sichern', onclick: () => print() }, uiIcon('printer')),
-        MIT_PREMIUM && el('button', { class: 'nc-icon sz-knopf', 'aria-label': `Spickzettel${hatPremium() ? '' : ', kommt mit Premium'}`, title: 'Spickzettel auf einer Seite', onclick: () => spickAuf(id) }, uiIcon('scissors'), !hatPremium() && pmZeichen(true)))),
+        el('button', { class: 'nc-icon', 'aria-label': 'Spickzettel', title: 'Spickzettel auf einer Seite', onclick: () => spickAuf(id) }, uiIcon('scissors')))),
     typeof lwEinstieg === 'function' && lwEinstieg(id), S.length > 1 && leiste, S.map(([k]) => F[k]),
     rel.length > 0 && el('section', { class: 'w-rel' }, el('h2', {}, 'Verwandte Themen'), el('div', { class: 'w-list' }, rel.slice(0, 4).map((x) => wRow(x, { fach: x.f !== a.fach })))),
     el('p', { class: 'w-druck' }, `© ${new Date().getFullYear()} NextClassmate, nur zum eigenen Lernen · nextclassmate.de`)));
@@ -261,7 +261,7 @@ function renderUeben() {
   if (wMix.list) { box.replaceChildren(...mixCard()); return; }
   if (!wMix.stufe) wMix.stufe = wMeineStufe();
   if (!wk.index) wIndex().then(() => currentView === 'ueben' && !wMix.list && renderUeben()).catch(() => {});
-  const rep = wDue(), done = typeof tcDoneToday === 'function' && tcDoneToday();
+  const rep = wDue();
   if (!wMix.stufe) wMix.stufe = wMeineStufe();
   const sel = el('select', { 'aria-label': 'Fach', onchange: (e) => { wMix.fach = e.target.value || null; } }, el('option', { value: '' }, Object.keys(state.subjects).some((s) => fachOf(s)) ? 'Meine Fächer' : 'Alle Fächer'), Object.entries(W_FAECHER).map(([k, n]) => el('option', { value: k, selected: wMix.fach === k }, n)));
   const st = el('select', { 'aria-label': 'Klassenstufe', onchange: (e) => { wMix.stufe = e.target.value; } }, Object.entries(W_STUFEN).map(([k, [n]]) => el('option', { value: k, selected: wMix.stufe === k }, k === 'alle' ? 'Alle Klassen' : n)));
@@ -270,12 +270,11 @@ function renderUeben() {
     drTestKarte(renderUeben),
     ...(typeof lwAufUeben === 'function' ? lwAufUeben() : []),
     wHead('Womit willst du üben?'),
-    el('div', { class: 'to-gross' },
+    el('div', { class: 'to-gross fuenf' },
       kachel('quiz', 'Quiz', 'Fragen zu jedem Fach', () => probierenAuf(null, 'quiz')),
       kachel('probieren', 'Ausprobieren', 'Interaktive Übungen', () => probierenAuf(null, 'werkzeug')),
       kachel('vokabeln', 'Vokabeln', '4 Sprachen', () => openVocab()),
-      kachel('zehn', '10 Fragen', done ? 'Heute geschafft' : 'Jeden Tag neu', () => tcOpen())),
-    MIT_PREMIUM && typeof pmLernen === 'function' && pmLernen(),
+      ...(typeof rkUeben === 'function' ? rkUeben() : [])),
     el('div', { class: 'ue-mix' }, el('div', {}, el('h2', {}, 'Aufgaben mit Lösungsweg'), el('p', {}, 'Acht gemischte Aufgaben. Erst selbst lösen, dann vergleichen.')), el('div', { class: 'ue-sel' }, sel, st), el('button', { class: 'btn primary', onclick: mixStart }, 'Los geht’s')),
     ...(rep.length ? [wHead('Themen wiederholen'), el('div', { class: 'w-list' }, rep.slice(0, 5).map((a) => wRow(a, { fach: true })))] : []),
   ].filter(Boolean));

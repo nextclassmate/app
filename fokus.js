@@ -40,7 +40,7 @@ function renderFokus() {
       el('div', { class: 'fk-vor', role: 'group', 'aria-label': 'Runden' }, [1, 2, 3, 4].map((n) => el('button', { type: 'button', class: fokusW.runden === n ? 'active' : '', onclick: () => set({ runden: n }) }, n))),
       fokusW.runden > 1 && el('p', { class: 'muted small' }, `Dazwischen sind je ${FOCUS_PAUSE} Minuten Pause.`),
       el('h2', {}, 'Bild'),
-      el('div', { class: 'fk-optiken', role: 'group', 'aria-label': 'Bild' }, FO_ARTEN.map(([k, n]) => el('button', { type: 'button', class: fokusW.optik === k ? 'active' : '', 'aria-pressed': String(fokusW.optik === k), onclick: () => set({ optik: k }) }, k === 'ruhe' ? el('i', { class: 'fk-ruhe' }, '25:00') : el('img', { src: `img/fokus/${k}-klein.webp`, alt: '', width: 240, height: 300 }), el('span', {}, n))), MIT_PREMIUM && pmSzenenKnopf()),
+      el('div', { class: 'fk-optiken', role: 'group', 'aria-label': 'Bild' }, FO_ARTEN.map(([k, n]) => el('button', { type: 'button', class: fokusW.optik === k ? 'active' : '', 'aria-pressed': String(fokusW.optik === k), onclick: () => set({ optik: k }) }, k === 'ruhe' ? el('i', { class: 'fk-ruhe' }, '25:00') : el('img', { src: `img/fokus/${k}-klein.webp`, alt: '', width: 240, height: 300 }), el('span', {}, n)))),
       el('button', { type: 'button', class: 'btn primary fk-los', onclick: () => startFocus(fokusW.min, true) }, uiIcon('play'), 'Starten'), info),
     el('div', { class: 'fk-b' },
       el('h2', {}, 'Woran arbeitest du?'),

@@ -109,7 +109,6 @@ begin
     'heute', count(*) filter (where tag = heute),
     'neu_woche', count(*) filter (where seit > heute - 7),
     'wieder', jsonb_build_object('alt', count(*) filter (where seit <= heute - 7), 'da', count(*) filter (where seit <= heute - 7 and tag >= seit + 7)),
-    'premium', (select count(*) from public.planner where data->'settings'->>'premiumBescheid' = 'true'),
     'feedback', (select count(*) from public.app_events where kind = 'feedback' and at > now() - interval '7 days'),
     'fehler', (select count(*) from public.app_events where kind = 'crash' and at > now() - interval '7 days'),
     'tage', (select jsonb_agg(jsonb_build_object('tag', (array['So','Mo','Di','Mi','Do','Fr','Sa'])[1 + extract(dow from t.d)::int], 'aktiv', a.konten) order by t.d)
@@ -310,9 +309,6 @@ begin
     'zettel', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'geraete', g) order by g desc, name) from (
         select name, count(distinct device) g from ev where kind = 'zettel' and statistik and tag >= von and name is not null
          group by name order by 2 desc, 1 limit 20) x), '[]'::jsonb),
-    'premium_was', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'geraete', g) order by g desc, name) from (
-        select name, count(distinct device) g from ev where kind = 'premium' and statistik and tag >= von and name is not null
-         group by name order by 2 desc, 1 limit 20) x), '[]'::jsonb),
     'spiele', coalesce((select jsonb_agg(jsonb_build_object('name', game, 'konten', c) order by c desc, game) from (
         select game, count(*) c from public.game_scores group by game order by 2 desc, 1 limit 40) x), '[]'::jsonb),
     'feedback', coalesce((select jsonb_agg(jsonb_build_object('tag', tag, 'text', name, 'version', version, 'bereich', view) order by at desc) from (
@@ -326,8 +322,6 @@ begin
     'meldungen', coalesce((select jsonb_agg(jsonb_build_object('tag', (created_at at time zone 'Europe/Berlin')::date,
         'grund', reason, 'notiz', note, 'text', post_text, 'von', post_author) order by created_at desc) from (
         select * from public.class_reports order by created_at desc limit 50) x), '[]'::jsonb),
-    -- Nur die Anzahl: Wie viele Konten wollen Bescheid, wenn Premium kommt (Schalter in den App-Einstellungen)?
-    'premium', (select count(*) from public.planner where data->'settings'->>'premiumBescheid' = 'true'),
     'widget', (select angelegt from public.admin_widget_key),
     'push', (select jsonb_build_object('takt', takt, 'geraete', (select count(*) from public.admin_push_geraete)) from public.admin_push_stand),
     'speicher', pg_catalog.pg_database_size(pg_catalog.current_database())
@@ -336,6 +330,9 @@ begin
 end $$;
 revoke all on function public.admin_board(int) from public, anon;
 grant execute on function public.admin_board(int) to authenticated;
+
+-- Premium gibt es seit Version 12.52 nicht mehr. Die alten Zählungen dazu werden nicht mehr gebraucht und deshalb gelöscht
+delete from public.app_events where kind = 'premium';
 
 notify pgrst, 'reload schema';
 select 'Fertig! Admin ist jetzt: ' || p.username as ergebnis

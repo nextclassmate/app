@@ -10,7 +10,7 @@
 .td-now-t b { font-size: 21px; font-weight: 750; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; } .td-now-t small { font-size: var(--s-neben); color: var(--muted); margin-top: 2px; }
 .td-now-n { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; } .td-now-n span { font-size: 12px; font-weight: 600; color: var(--muted); }
 .td-now-foot { display: flex; justify-content: space-between; gap: 10px; font-size: var(--s-klein); color: var(--muted); margin-top: -4px; } .td-a, .td-b { display: contents; }
-#today-day { order: 1; } #today-pack { order: 2; } #today-hw { order: 3; } #today-testlist { order: 4; } #today-challenge { order: 5; } #today-holiday { order: 6; } #today-goal { order: 9; }
+#today-day { order: 1; } #today-pack { order: 2; } #today-hw { order: 3; } #today-testlist { order: 4; } #today-holiday { order: 6; } #today-goal { order: 9; }
 @media (min-width: 900px) { .td-a, .td-b { display: flex; flex-direction: column; min-width: 0; } .td-now { padding: 18px 28px 20px; }
 }
 

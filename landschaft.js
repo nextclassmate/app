@@ -1,6 +1,5 @@
-/* NextClassmate – Heute als Landschaft (Premium): Tests und Aufgaben sind Berge, der Weg nach vorn ist die Zeit.
-   Im Kopf von „Heute“ schaltet man zwischen Satz und Landschaft um. Ohne Premium öffnet die Landschaft eine Vorschau:
-   ein Flug über eine Beispielwoche. Mit Premium (hatPremium in config.js) stehen dort die eigenen Tests und Aufgaben.
+/* NextClassmate – Heute als Landschaft: Tests und Aufgaben sind Berge, der Weg nach vorn ist die Zeit.
+   Anschalten geht in den Einstellungen („Berge auf Heute“).
    Gezeichnet wird mit WebGL 2, ohne Bibliothek. Das Gelände wird einmal berechnet, danach bewegt sich nur die Kamera. */
 'use strict';
 
@@ -208,9 +207,9 @@ function lsBuehne(box, liste, { flug = false, tippen, weit } = {}) {
   };
 }
 
-const lsAn = () => MIT_PREMIUM && hatPremium() && state.settings.heuteBild === 'land';
+const lsAn = () => state.settings.heuteBild === 'land';
 
-/* ---------- Mit Premium: der Kopf von „Heute“ als Landschaft ---------- */
+/* ---------- Der Kopf von „Heute“ als Landschaft ---------- */
 let lsJetzt = null, lsStand = '';
 // Leiste mit den Tagen: antippen fliegt hin, Punkte zeigen, wo etwas ansteht
 function lsTage(berge, tun) {
@@ -243,8 +242,11 @@ function lsKopf(t, aufgaben) {
   return kopf;
 }
 
-/* ---------- An- und ausschalten: Zeile in den Einstellungen, nur mit Premium ---------- */
+/* ---------- An- und ausschalten: Zeile in den Einstellungen ---------- */
 $('#berge-toggle').addEventListener('change', (e) => { if (e.target.checked) state.settings.heuteBild = 'land'; else delete state.settings.heuteBild; save(); applyTheme(); });
-{ const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') { $('#berge-zeile').hidden = !(MIT_PREMIUM && hatPremium()); $('#berge-toggle').checked = lsAn(); } return r; }; }
+{ const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') $('#berge-toggle').checked = lsAn(); return r; }; }
 // Früher gab es mehr Ansichten zur Auswahl. Der alte Wert wird nicht mehr gebraucht
 if (state.settings.heuteBild !== 'land') delete state.settings.heuteBild;
+// Premium gibt es nicht mehr: Code, Wunsch nach Bescheid und Scan-Zähler löschen
+localStorage.removeItem('schulplaner.scanfrei');
+if ('premiumCode' in state.settings || 'premiumBescheid' in state.settings) { delete state.settings.premiumCode; delete state.settings.premiumBescheid; save(); }

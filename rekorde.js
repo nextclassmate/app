@@ -1,4 +1,4 @@
-/* NextClassmate – Lern-Rekorde (Premium): das ganze Schuljahr mit jedem Lerntag, dazu Rekorde und ein Rückblick je Monat.
+/* NextClassmate – Lern-Rekorde: das ganze Schuljahr mit jedem Lerntag, dazu Rekorde und ein Rückblick je Monat.
    Alles kommt aus state.stats (track in app.js). Es wird nichts zusätzlich gezählt oder verschickt. */
 'use strict';
 
@@ -53,14 +53,13 @@ function rkInhalt(stats, heute, neu) {
     jahr === dies && el('p', { class: 'muted' }, w.jetzt > 1 ? `Deine Serie läuft: ${w.jetzt} Tage in Folge.${w.jetzt >= w.best.n ? ' Das ist dein Rekord.' : ` Bis zum Rekord fehlen noch ${w.best.n - w.jetzt}.`}` : 'Lern an zwei Tagen hintereinander, dann startet eine neue Serie.'),
     summe[2] > 0 && el('p', { class: 'muted' }, `Zusammen sind das ${fmtDuration(summe[2])} Fokus und ${rkZahl(summe[1])} Karten und Fragen.`));
 }
-// Beispieljahr für alle ohne Premium, immer gleich
-function rkBeispiel(heute) {
-  const out = {}, start = `${rkJahrVon(heute)}-08-01`; let z = 7;
-  for (let i = Math.min(180, Math.max(150, daysBetween(start, heute))); i >= 0; i--) { z = (z * 1103515245 + 12345) % 2147483648; const r = z / 2147483648, t = iso(addDays(parseIso(heute), -i)); if (r > 0.36 && weekdayIndex(parseIso(t)) !== 5) out[t] = { focusMin: Math.round(r * 9) * 5, cards: Math.round(r * 24), hw: r > 0.7 ? 2 : 1 }; }
-  return out;
-}
 function renderRekorde() {
   const heute = todayIso();
-  $('#rekorde-main').replaceChildren(hatPremium() ? rkInhalt(state.stats, heute, renderRekorde) : pmDavor('rekorde', rkInhalt(rkBeispiel(heute), heute, () => {})));
+  $('#rekorde-main').replaceChildren(rkInhalt(state.stats, heute, renderRekorde));
+}
+// Auf „Üben“: Rekorde und Spickzettel
+function rkUeben() {
+  return [biKachel('rekorde', 'Lern-Rekorde', 'Dein Schuljahr mit jedem Lerntag', () => showView('rekorde')),
+    biKachel('spick', 'Spickzettel', 'Ein Thema auf einer Seite', () => { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } showView('spick'); })];
 }
 S_ORTE.push(['Lern-Rekorde', 'flame', 'rekorde', 'rekorde serie streak statistik jahr monat lerntage ruckblick']);

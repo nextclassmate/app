@@ -5,8 +5,8 @@
 
 @media (min-width: 641px) {
   /* Suchfelder, Karten und Listen reichen bis zum rechten Rand */
-  .f-suche, .w-search, #view-wissen .sn-karte, #cards-main, #schnell-main, .mix, #lerntyp-main, .lt-intro, .lt-top, #lerntyp-main > .ui-bar, .lt-antworten, .pm-oben, .set-wrap, #view-settings > *, #view-tages :is(.tc-home, .tc-pick) { max-width: none; }
-  .lt-intro p, .pm-oben p { max-width: 68ch; }
+  .f-suche, .w-search, #view-wissen .sn-karte, #cards-main, #schnell-main, .mix, #lerntyp-main, .lt-intro, .lt-top, #lerntyp-main > .ui-bar, .lt-antworten, .set-wrap, #view-settings > * { max-width: none; }
+  .lt-intro p { max-width: 68ch; }
   .segmented button, .wz-seg button { white-space: nowrap; }
 }
 

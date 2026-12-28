@@ -1,6 +1,5 @@
-/* NextClassmate – mehr aus den Noten (Premium): „Was wäre wenn“, Ziel-Schnitt und Noten-Bericht als PDF.
-   Gerechnet wird überall mit subjectAverage aus app.js, damit jede Zahl zur Notenansicht passt. Alles läuft auf dem Gerät, auch das PDF.
-   Ohne Premium (hatPremium in config.js) öffnen die drei Zeilen die Vorschau aus premium.js. Der kleine Rechner „Welche Note brauche ich?“ im Fach bleibt gratis. */
+/* NextClassmate – mehr aus den Noten: „Was wäre wenn“, Ziel-Schnitt und Noten-Bericht als PDF.
+   Gerechnet wird überall mit subjectAverage aus app.js, damit jede Zahl zur Notenansicht passt. Alles läuft auf dem Gerät, auch das PDF. */
 'use strict';
 
 /* ---------- Rechnen ---------- */
@@ -152,51 +151,28 @@ function npZielAuf(fach = '') {
 /* ---------- In der Notenansicht ---------- */
 const NP_ZEILEN = [
   ['wenn', 'flask-conical', 'Was wäre wenn?', () => 'Probier aus, was eine Note mit deinem Schnitt macht', () => npWennAuf()],
-  ['ziel', 'target', 'Ziel-Schnitt', (frei) => {
-    const z = frei ? npZiel() : null, scale = gradeScale(), avg = z == null ? null : npStand().alle; if (z == null || avg == null) return 'Sieh, welche Noten du für dein Ziel brauchst';
+  ['ziel', 'target', 'Ziel-Schnitt', () => {
+    const z = npZiel(), scale = gradeScale(), avg = z == null ? null : npStand().alle; if (z == null || avg == null) return 'Sieh, welche Noten du für dein Ziel brauchst';
     return npGenug(avg, z, scale) ? `Ziel ${fmtAvg(z, scale)} erreicht` : `Ziel ${fmtAvg(z, scale)}, es fehlen noch ${npFehlt(avg, z, scale)}`;
   }, () => npZielAuf()],
   ['bericht', 'file-text', 'Noten-Bericht', () => 'Alle Noten als PDF, zum Beispiel für deine Eltern', () => npBerichtAuf()],
 ];
-const npZeile = ([k, icon, titel, text, auf], frei) => el('button', { type: 'button', class: 'ui-row', onclick: () => (hatPremium() ? auf() : premiumAuf(k)) }, uiIcon(icon), el('span', { class: 'ui-row-t' }, el('b', {}, titel), el('small', {}, text(frei))), frei ? uiIcon('chevron-right', 'ui-chev') : pmZeichen());
+const npZeile = ([, icon, titel, text, auf]) => el('button', { type: 'button', class: 'ui-row', onclick: auf }, uiIcon(icon), el('span', { class: 'ui-row-t' }, el('b', {}, titel), el('small', {}, text())), uiIcon('chevron-right', 'ui-chev'));
 function npZeigen() {
-  const box = $('#grades-plus'), da = MIT_PREMIUM && npStand().alle != null, frei = da && hatPremium();
+  const box = $('#grades-plus'), da = npStand().alle != null;
   box.hidden = !da;
-  box.replaceChildren(...(da ? [el('button', { type: 'button', class: 'ui-row', onclick: npMehrAuf }, uiIcon('chart-line'),
-    el('span', { class: 'ui-row-t' }, el('b', {}, 'Mehr aus deinen Noten'), el('small', {}, `Was wäre wenn, Ziel-Schnitt, Bericht${frei ? '' : ' und mehr Diagramme'}`)), frei ? uiIcon('chevron-right', 'ui-chev') : pmZeichen())] : []));
+  box.replaceChildren(...(da ? [npZeile(['mehr', 'chart-line', 'Mehr aus deinen Noten', () => 'Was wäre wenn, Ziel-Schnitt, Bericht', npMehrAuf])] : []));
 }
-// Alle Extras zu den Noten auf einer Liste. Mit Premium stehen die Diagramme direkt bei den anderen
-function npMehrAuf() {
-  const frei = hatPremium(), diagramme = ['noten', 'chart-pie', 'Blasen und Verlauf', () => 'Zwei weitere Diagramme für deine Noten'];
-  npDialog('Mehr aus deinen Noten', 'np-mehr', el('div', { class: 'np-in' }, el('div', {}, [...NP_ZEILEN, ...(frei ? [] : [diagramme])].map((z) => npZeile(z, frei)))));
-}
-// Im Fach selbst nur mit Premium, dort soll nichts von den eigenen Noten ablenken
+// Alle Extras zu den Noten auf einer Liste
+function npMehrAuf() { npDialog('Mehr aus deinen Noten', 'np-mehr', el('div', { class: 'np-in' }, el('div', {}, NP_ZEILEN.map(npZeile)))); }
+// Im Fach selbst
 function npImFach(fach) {
-  const box = $('#g-plus'), da = MIT_PREMIUM && hatPremium(); box.hidden = !da; if (!da) return;
+  const box = $('#g-plus'); box.hidden = false;
   const scale = gradeScale(), z = npZiel(fach), avg = subjectAverage(fach).avg;
   const zeile = (icon, t, s, auf) => el('button', { type: 'button', class: 'ui-row', onclick: auf }, uiIcon(icon), el('span', { class: 'ui-row-t' }, el('b', {}, t), s && el('small', {}, s)), uiIcon('chevron-right', 'ui-chev'));
   box.replaceChildren(zeile('flask-conical', 'Was wäre wenn?', '', () => npWennAuf(fach)),
     zeile('target', z == null ? 'Ziel für dieses Fach' : `Ziel ${fmtAvg(z, scale)}`, z == null || avg == null ? '' : npGenug(avg, z, scale) ? 'Erreicht' : `Es fehlen noch ${npFehlt(avg, z, scale)}`, () => npZielAuf(fach)));
 }
 function npNeuZeichnen() { if (currentView === 'grades') renderGrades(); if (dlgGrades.open) npImFach(gradeSubject); }
-
-/* ---------- Beispielbilder für „Premium kommt bald“ ---------- */
-function npBildWenn() {
-  return `<g class="alt"><text x="112" y="122">2,3</text><path d="M66 108H158"/></g><path class="pfeil" d="M184 105H222M210 92L223 105L210 118"/><text class="neu" x="298" y="126">2,0</text>
-    <g class="note"><rect x="82" y="22" width="60" height="42" rx="10"/><text x="112" y="52">1</text></g>`;
-}
-function npBildZiel() {
-  return `<path class="ziel" d="M30 58H370"/><path class="zug" pathLength="1" style="--lang:1.5s" d="M34 166C80 160 100 128 146 134S214 112 250 92S310 66 342 58"/><circle class="punkt" cx="342" cy="58" r="9"/><g class="fahne"><rect x="36" y="22" width="86" height="28" rx="8"/><text x="79" y="42">Ziel 1,8</text></g>`;
-}
-function npBildBericht() {
-  const f = [['Mathe', '2,0', '#2563eb'], ['Deutsch', '2,3', '#dc2626'], ['Englisch', '1,5', '#15803d'], ['Bio', '1,8', '#ea580c']];
-  return `<g transform="rotate(-3 200 120)"><rect class="blatt" x="106" y="22" width="188" height="230" rx="6"/><text class="h" x="126" y="54">Noten-Bericht</text>
-    ${f.map(([n, z, c], i) => `<g class="zeile" style="--n:${i}"><path d="M126 ${74 + i * 30}H274"/><circle cx="131" cy="${91 + i * 30}" r="4.5" fill="${c}"/><text x="144" y="${96 + i * 30}">${n}</text><text class="z" x="274" y="${96 + i * 30}">${z}</text></g>`).join('')}</g>`;
-}
-Object.assign(PREMIUM, {
-  wenn: { name: 'Was wäre wenn?', kurz: 'Was wenn', icon: 'flask-conical', bild: npBildWenn, text: 'Tippe auf eine Note und sieh sofort, was sie mit deinem Schnitt macht, im Fach und insgesamt.' },
-  ziel: { name: 'Dein Ziel-Schnitt', kurz: 'Ziel', icon: 'target', bild: npBildZiel, text: 'Sag, welchen Schnitt du willst. Die App rechnet aus, welche Noten du in welchem Fach dafür brauchst.' },
-  bericht: { name: 'Noten-Bericht als PDF', kurz: 'Bericht', icon: 'file-text', bild: npBildBericht, text: 'Alle Fächer, dein Verlauf und jede Note auf einem sauberen Blatt, zum Beispiel für deine Eltern.' },
-});
 
 if (currentView === 'grades') renderGrades();

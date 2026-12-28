@@ -1,4 +1,4 @@
-/* NextClassmate – Noten-Bericht als PDF (Premium). Die Seiten entstehen als Liste einfacher Zeichenbefehle: Daraus wird
+/* NextClassmate – Noten-Bericht als PDF. Die Seiten entstehen als Liste einfacher Zeichenbefehle: Daraus wird
    im Fenster die Vorschau (SVG) und beim Speichern ein echtes PDF mit auswählbarem Text. Nichts davon verlässt das Gerät.
    Schrift: Inter als TTF (vendor/fonts/bericht-*.ttf), weil ein PDF keine woff2 einbetten kann. */
 'use strict';
