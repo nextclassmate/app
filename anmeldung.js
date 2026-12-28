@@ -111,8 +111,8 @@ function anmeldung(ab = '') {
       zeig(); return [[a.fach ? `Wann ist der ${a.fach}-Test?` : 'Wann ist der Test?', el('p', {}, 'Dann siehst du immer, wie viel Zeit noch ist.'), el('div', { class: 'an-tag' }, minus, raus, plus)], [knopf, link('Weiß ich noch nicht', () => { a.datum = ''; vor(); })]]; },
     fokus: () => [['Wie lange lernst du am Stück?', el('p', {}, 'So stellen wir deinen Fokus-Timer ein.'), wahl([15, 25, 45, 60].map((n) => [n, `${n} min`]), a.min, 'zwei', (x) => { a.min = x; gewaehlt(); })], [link('Überspringen', () => { a.min = 0; vor(); })]],
     fertig: () => [[a.name.trim() ? `Passt, ${a.name.trim()}.` : 'Passt.', el('p', {}, 'Das ist jetzt für dich eingestellt.'), uebersicht()], [weiter(a.alter === 'ok' && ACCOUNTS_READY ? 'Weiter' : 'Los geht’s')]],
-    konto: () => [['Auch auf anderen Geräten lernen?', el('p', {}, 'Mit Konto hast du alles auf Handy, iPad und Computer. Ohne Konto bleibt es auf diesem Gerät.')], [weiter('Konto erstellen'), el('button', { type: 'button', class: 'an-btn rand', onclick: () => zu(enterApp) }, 'Ohne Konto weiter')]],
-    user: () => [['Denk dir einen Benutzernamen aus', el('p', {}, 'Kein echter Name, keine E-Mail nötig.'), feld({ name: 'username', value: a.user, maxlength: 20, placeholder: 'Benutzername', autocomplete: 'username', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', oninput: (e) => { a.user = e.target.value.trim(); if ($('.an-fehler', box).textContent) fehler(); } }), meldung()], [weiter(), link('Doch ohne Konto weiter', () => zu(enterApp))]],
+    konto: () => [['Auch auf anderen Geräten lernen?', el('p', {}, 'Mit Konto hast du alles auf Handy, iPad und Computer. Ohne Konto bleibt es auf diesem Gerät.')], [weiter('Konto erstellen'), el('button', { type: 'button', class: 'an-btn rand', onclick: () => zu(hinein) }, 'Ohne Konto weiter')]],
+    user: () => [['Denk dir einen Benutzernamen aus', el('p', {}, 'Kein echter Name, keine E-Mail nötig.'), feld({ name: 'username', value: a.user, maxlength: 20, placeholder: 'Benutzername', autocomplete: 'username', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', oninput: (e) => { a.user = e.target.value.trim(); if ($('.an-fehler', box).textContent) fehler(); } }), meldung()], [weiter(), link('Doch ohne Konto weiter', () => zu(hinein))]],
     pw: () => { const staerke = el('div', { class: 'an-staerke', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => el('i'))), zeig = () => $$('i', staerke).forEach((x, i) => x.classList.toggle('da', i < a.pw.length));
       const f = feld({ name: 'password', type: 'password', value: a.pw, placeholder: 'Passwort', autocomplete: 'new-password', enterkeyhint: 'go', oninput: (e) => { a.pw = e.target.value; zeig(); if ($('.an-fehler', box).textContent) fehler(); } }, el('button', { type: 'button', 'aria-label': 'Passwort anzeigen', 'aria-pressed': 'false', onclick: (e) => { const i = $('input', f), an = i.type === 'password'; i.type = an ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', String(an)); } }, uiIcon('eye')));
       zeig(); return [['Und ein Passwort', el('p', {}, 'Mindestens 8 Zeichen.'), el('input', { type: 'text', name: 'username', autocomplete: 'username', value: a.user, hidden: true, readonly: true }), f, staerke, meldung()], [weiter('Konto erstellen'), el('p', { class: 'an-recht' }, 'Damit stimmst du den ', el('a', { href: 'rechtliches.html#nutzung', target: '_blank' }, 'Nutzungsbedingungen'), ' zu. Infos zu deinen Daten: ', el('a', { href: 'rechtliches.html#datenschutz', target: '_blank' }, 'Datenschutz'))]]; },
@@ -133,7 +133,7 @@ function anmeldung(ab = '') {
   async function absenden() {
     if (sperre) return;
     if (seite === 'name') { a.name = a.name.trim(); if (a.name && !nameErlaubt(a.name)) return fehler(NAME_GESPERRT); }
-    if (seite === 'fertig') { speichern(); if (a.alter !== 'ok' || !ACCOUNTS_READY) return zu(enterApp); }
+    if (seite === 'fertig') { speichern(); if (a.alter !== 'ok' || !ACCOUNTS_READY) return zu(hinein); }
     if (seite === 'user') {
       if (!USERNAME_RE.test(a.user)) return fehler('3 bis 20 Zeichen: Buchstaben ohne Umlaute, Zahlen und _ . -');
       if (!nameErlaubt(a.user)) return fehler(NAME_GESPERRT);
@@ -142,7 +142,7 @@ function anmeldung(ab = '') {
       if (frei !== true) return fehler(authErrorText(frei instanceof Error ? frei : {}, 'signup'));
     }
     if (seite === 'pw') { if (a.pw.length < 8) return fehler('Das Passwort braucht mindestens 8 Zeichen.'); return beschaeftigt(konto); }
-    if (seite === 'code') { $('#recovery-code').textContent = ''; return zu(enterApp); }
+    if (seite === 'code') { $('#recovery-code').textContent = ''; return zu(hinein); }
     vor();
   }
   async function beschaeftigt(tun) { const b = $('.an-btn', box); sperre = true; b.disabled = true; try { return await tun(); } finally { sperre = false; b.disabled = false; } }
@@ -159,7 +159,7 @@ function anmeldung(ab = '') {
     // Ab hier gibt es das Konto. Klappt etwas nicht, holt die App es später nach
     a.pw = ''; adoptUsername(); await pushNow(true); try { await claimReferral(); } catch (e) { /* egal */ }
     a.code = await neuerNotfallCode();
-    if (!a.code) return zu(enterApp);
+    if (!a.code) return zu(hinein);
     $('#recovery-code').textContent = a.code; vor(); // „Als Bild“ und „Kopieren“ benutzen die Knöpfe der alten Seite
   }
   function speichern() {
@@ -170,6 +170,9 @@ function anmeldung(ab = '') {
     if (a.min) { fokusW.min = a.min; fokusMerken(); }
     save();
   }
+  // Beim ersten Besuch geht es mit der Einführung zum Mitmachen weiter (einfuehrung.js), sie liegt schon da, wenn die Anmeldung ausblendet
+  const NEU = !ab && !ALTER && !localStorage.getItem('schulplaner.tutorial');
+  const hinein = () => { enterApp(); if (NEU && typeof showTutorial === 'function') showTutorial(); };
   const fertig = () => { speichern(); enterApp(); };
   // Zum Schluss blendet die Anmeldung aus, dahinter steht die App
   function zu(tun) {
