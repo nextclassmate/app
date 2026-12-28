@@ -236,4 +236,3 @@ function ltKarte() {
     el('span', {}, el('b', {}, x ? `Du bist ein ${LT_TYPEN[x.typ].n}` : 'Wie lernst du?'), el('small', {}, x ? (ltAlt(x) ? 'Lernst du noch so? Mach den Test noch einmal' : 'Ergebnis und Tipps ansehen') : 'Finde in zwei Minuten deinen Typ heraus')), uiIcon('chevron-right', 'ui-chev'));
 }
 S_ORTE.push(['Wie lernst du?', 'compass', 'lerntyp', 'lerntyp lerntypen test typ visuell auditiv lerner gewohnheiten']);
-if (['lerntyp', 'wissen', 'today'].includes(currentView)) render();
