@@ -316,27 +316,6 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 }
 
 /* ---------- App-Farben ---------- */
-:root[data-accent="lila"] { --accent: #7c3aed; --accent-soft: #efe7ff; --grad: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); --glow: #c026d3; }
-:root[data-accent="lila"][data-theme="dark"] { --accent: #a78bfa; --accent-soft: #2c2148; --grad: linear-gradient(135deg, #6d28d9 0%, #a21caf 55%, #e11d48 100%); }
-.accent-picker [data-accent="lila"] { background: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); }
-:root[data-accent="blau"] { --accent: #2563eb; --accent-soft: #e3ecff; --grad: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); --glow: #2563eb; }
-:root[data-accent="blau"][data-theme="dark"] { --accent: #60a5fa; --accent-soft: #172a4d; --grad: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #0891b2 100%); }
-.accent-picker [data-accent="blau"] { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); }
-:root[data-accent="gruen"] { --accent: #059669; --accent-soft: #dcf7ec; --grad: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); --glow: #059669; }
-:root[data-accent="gruen"][data-theme="dark"] { --accent: #34d399; --accent-soft: #123528; --grad: linear-gradient(135deg, #065f46 0%, #047857 50%, #4d7c0f 100%); }
-.accent-picker [data-accent="gruen"] { background: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); }
-:root[data-accent="gelb"] { --accent: #d97706; --accent-soft: #fff1d6; --grad: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); --glow: #f59e0b; }
-:root[data-accent="gelb"][data-theme="dark"] { --accent: #fbbf24; --accent-soft: #3a2a10; --grad: linear-gradient(135deg, #c2410c 0%, #d97706 55%, #ca8a04 100%); }
-.accent-picker [data-accent="gelb"] { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); }
-:root[data-accent="pink"] { --accent: #db2777; --accent-soft: #ffe4f1; --grad: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); --glow: #ec4899; }
-:root[data-accent="pink"][data-theme="dark"] { --accent: #f472b6; --accent-soft: #3d1530; --grad: linear-gradient(135deg, #9d174d 0%, #be185d 55%, #db2777 100%); }
-.accent-picker [data-accent="pink"] { background: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); }
-:root[data-accent="rot"] { --accent: #dc2626; --accent-soft: #ffe4e4; --grad: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); --glow: #dc2626; }
-:root[data-accent="rot"][data-theme="dark"] { --accent: #f87171; --accent-soft: #3d1616; --grad: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #c2410c 100%); }
-.accent-picker [data-accent="rot"] { background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); }
-.accent-picker { display: flex; gap: 12px; flex-wrap: wrap; }
-.accent-picker button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
-.accent-picker button.active { box-shadow: 0 0 0 3px var(--text); }
 
 /* ---------- Profil ---------- */
 .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
@@ -418,13 +397,11 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 }
 .shop-item b { font-size: var(--s-klein); color: var(--warn); }
 .shop-item.owned b { color: var(--ok); }
-.shop-swatch { width: 34px; height: 34px; border-radius: 50%; }
 .garden {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 14px; border-radius: var(--r-lg); min-height: 70px;
   background: linear-gradient(180deg, color-mix(in srgb, #38bdf8 14%, transparent), color-mix(in srgb, #22c55e 22%, transparent));
 }
 .tree { font-size: 34px; }
-.accent-picker button.locked { opacity: .55; font-size: var(--s-text); }
 
 /* ---------- Fokus ---------- */
 .focus-dlg .dlg { align-items: stretch; }
@@ -436,18 +413,6 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 }
 .focus-ring::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: var(--card); }
 .focus-ring span { position: relative; font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
-[data-accent-swatch="lila"] { background: inherit; }
-[data-accent-swatch="blau"] { background: inherit; }
-[data-accent-swatch="gruen"] { background: inherit; }
-[data-accent-swatch="gelb"] { background: inherit; }
-[data-accent-swatch="pink"] { background: inherit; }
-[data-accent-swatch="rot"] { background: inherit; }
-.shop-swatch[data-accent-swatch="lila"] { background: linear-gradient(135deg, #7c3aed 0%, #c026d3 55%, #f43f5e 100%); }
-.shop-swatch[data-accent-swatch="blau"] { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #06b6d4 100%); }
-.shop-swatch[data-accent-swatch="gruen"] { background: linear-gradient(135deg, #047857 0%, #059669 45%, #84cc16 100%); }
-.shop-swatch[data-accent-swatch="gelb"] { background: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #facc15 100%); }
-.shop-swatch[data-accent-swatch="pink"] { background: linear-gradient(135deg, #be185d 0%, #ec4899 55%, #f472b6 100%); }
-.shop-swatch[data-accent-swatch="rot"] { background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #f97316 100%); }
 
 /* ---------- Pausen im Stundenplan ---------- */
 
@@ -513,42 +478,6 @@ li.lesson > .main { border-left: 4px solid var(--c); padding-left: 10px; }
 .lv-bar span { display: block; height: 100%; background: #fff; border-radius: 999px; }
 .fly-coin { position: fixed; z-index: 200; font-size: 22px; pointer-events: none; transition: transform .9s cubic-bezier(.5, -0.3, .7, 1), opacity .9s; }
 
-/* ---------- Hintergrund-Muster ---------- */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--accent); opacity: .10;
-  -webkit-mask-image: var(--pat-img); mask-image: var(--pat-img);
-  -webkit-mask-size: var(--pat-size); mask-size: var(--pat-size);
-  display: none;
-}
-:root[data-theme="dark"] body::before { opacity: .16; }
-:root:not([data-pattern="orbs"]) body { background-image: none; }
-:root[data-pattern="punkte"] body::before, :root[data-pattern="linien"] body::before, :root[data-pattern="karo"] body::before,
-:root[data-pattern="wellen"] body::before, :root[data-pattern="struktur"] body::before, :root[data-pattern="blasen"] body::before,
-:root[data-pattern="waben"] body::before, :root[data-pattern="streifen"] body::before, :root[data-pattern="tropen"] body::before,
-:root[data-pattern="leo"] body::before, :root[data-pattern="terrazzo"] body::before { display: block; }
-:root[data-pattern="struktur"] body::before { opacity: .18; }
-:root[data-pattern="streifen"] body::before { opacity: .06; }
-:root[data-pattern="tropen"] body::before, :root[data-pattern="leo"] body::before { opacity: .08; }
-
-.pattern-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
-.pat-tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 8px;
-  border: 1px solid var(--rand); border-radius: var(--r-lg); background: var(--card); cursor: pointer; font-size: var(--s-klein); color: var(--text);
-}
-.pat-tile.active { outline: 3px solid var(--accent); outline-offset: -1px; }
-.pat-tile.locked .pat-preview { opacity: .5; }
-.pat-preview { width: 100%; aspect-ratio: 1.3; border-radius: var(--r-md); background: var(--accent); opacity: .55; display: block; }
-.pat-preview.pat-keins { background: var(--bg); opacity: 1; border: 1px dashed var(--line); }
-.pat-preview.pat-orbs {
-  opacity: 1;
-  background: radial-gradient(60px 50px at 85% 10%, color-mix(in srgb, var(--glow, #c026d3) 45%, transparent), transparent 70%),
-    radial-gradient(60px 50px at 10% 20%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%), var(--bg);
-}
-.pat-price { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 800; background: var(--card); border-radius: 999px; padding: 1px 6px; }
-.pat-name { font-weight: 600; }
-.pat-cost { font-size: var(--s-klein); color: var(--warn); }
-#shop-patterns .pat-tile.owned .pat-cost { color: var(--ok); }
 
 /* Heft: eine Seite, Tage untereinander */
 
@@ -644,26 +573,8 @@ dialog.wide { width: min(640px, calc(100vw - 20px)); }
   --radius: 18px;
 }
 /* Verläufe nur noch aus einer Farbfamilie: wirkt ruhiger und hochwertiger */
-:root, :root[data-accent="lila"] { --grad: linear-gradient(135deg, #5b3fd9 0%, #7a5af8 55%, #9b7bff 100%); --glow: #7a5af8; --accent: #6d4ee6; --accent-soft: #eeeaff; }
-:root[data-theme="dark"], :root[data-accent="lila"][data-theme="dark"] { --grad: linear-gradient(135deg, #4c32b8 0%, #6447e0 60%, #7d62f0 100%); --accent: #a594ff; --accent-soft: #29214a; }
-:root[data-accent="blau"] { --grad: linear-gradient(135deg, #1f5fd6 0%, #3b82f6 60%, #5aa2ff 100%); --glow: #3b82f6; }
-:root[data-accent="blau"][data-theme="dark"] { --grad: linear-gradient(135deg, #1a4aa8 0%, #2b6be0 100%); }
-:root[data-accent="gruen"] { --grad: linear-gradient(135deg, #0b8a6c 0%, #12a383 60%, #2cc39d 100%); --glow: #12a383; }
-:root[data-accent="gruen"][data-theme="dark"] { --grad: linear-gradient(135deg, #08684f 0%, #0e8a6d 100%); }
-:root[data-accent="gelb"] { --grad: linear-gradient(135deg, #d9801c 0%, #eb9a2c 60%, #f5b546 100%); --glow: #eb9a2c; }
-:root[data-accent="gelb"][data-theme="dark"] { --grad: linear-gradient(135deg, #a85f12 0%, #c97c1c 100%); }
-:root[data-accent="pink"] { --grad: linear-gradient(135deg, #c23d8e 0%, #d55db0 60%, #e57cc6 100%); --glow: #d55db0; }
-:root[data-accent="pink"][data-theme="dark"] { --grad: linear-gradient(135deg, #932c6b 0%, #b5488f 100%); }
-:root[data-accent="rot"] { --grad: linear-gradient(135deg, #cc3b52 0%, #e5566f 60%, #f0788a 100%); --glow: #e5566f; }
-:root[data-accent="rot"][data-theme="dark"] { --grad: linear-gradient(135deg, #9e2a3d 0%, #c2445a 100%); }
-.accent-picker [data-accent="lila"], .shop-swatch[data-accent-swatch="lila"] { background: linear-gradient(135deg, #5b3fd9, #9b7bff); }
-.accent-picker [data-accent="blau"], .shop-swatch[data-accent-swatch="blau"] { background: linear-gradient(135deg, #1f5fd6, #5aa2ff); }
-.accent-picker [data-accent="gruen"], .shop-swatch[data-accent-swatch="gruen"] { background: linear-gradient(135deg, #0b8a6c, #2cc39d); }
-.accent-picker [data-accent="gelb"], .shop-swatch[data-accent-swatch="gelb"] { background: linear-gradient(135deg, #d9801c, #f5b546); }
-.accent-picker [data-accent="pink"], .shop-swatch[data-accent-swatch="pink"] { background: linear-gradient(135deg, #c23d8e, #e57cc6); }
-.accent-picker [data-accent="rot"], .shop-swatch[data-accent-swatch="rot"] { background: linear-gradient(135deg, #cc3b52, #f0788a); }
-/* Hintergrund: nur noch ein Hauch Farbe */
-body { background-image: radial-gradient(900px 420px at 100% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%); }
+:root { --grad: linear-gradient(135deg, #5b3fd9 0%, #7a5af8 55%, #9b7bff 100%); --glow: #7a5af8; --accent: #6d4ee6; --accent-soft: #eeeaff; }
+:root[data-theme="dark"] { --grad: linear-gradient(135deg, #4c32b8 0%, #6447e0 60%, #7d62f0 100%); --accent: #a594ff; --accent-soft: #29214a; }
 .hero { box-shadow: 0 10px 28px color-mix(in srgb, var(--glow, #7a5af8) 22%, transparent); }
 .hero::after { background: rgba(255, 255, 255, .08); }
 .card { border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); box-shadow: 0 1px 2px rgba(20, 20, 40, .04), 0 4px 14px rgba(20, 20, 40, .04); }

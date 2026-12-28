@@ -30,11 +30,9 @@
 /* Je App-Farbe dieselben Stufen, berechnet aus dem Grundton. Bei Navy gleich auch für die Anmeldung, die immer navy ist */
 :root[data-theme="dark"], :root[data-theme="dark"][data-accent="tinte"], :root[data-grund="navy"] body, .anm { --bg: #14286e; --card: #1d3480; --fill-2: #233b8b; --fill: #2b4597; --feld: #2b4597; --line: #2c4590; --line-2: #4a64b4; --muted: #b9c8f0; --accent: #a9c8ff; --tief: #0f1f58; --mittel: #7299f2; }
 :root[data-theme="dark"][data-accent="lila"], :root[data-grund="navy"][data-accent="lila"] body { --bg: #33206e; --card: #402d7a; --fill-2: #45317e; --fill: #4d3985; --feld: #503d88; --line: #4e3b87; --line-2: #66539c; --muted: #c1b5e2; --accent: #cbb4ff; --tief: #261851; --mittel: #9a85d1; }
-:root[data-theme="dark"][data-accent="blau"], :root[data-grund="navy"][data-accent="blau"] body { --bg: #0b3f73; --card: #174b7e; --fill-2: #1c4f82; --fill: #235789; --feld: #275a8c; --line: #25588b; --line-2: #3c6ea0; --muted: #a4c4e3; --accent: #94cbff; --tief: #082f55; --mittel: #689ed2; }
 :root[data-theme="dark"][data-accent="gruen"], :root[data-grund="navy"][data-accent="gruen"] body { --bg: #0d3f31; --card: #194c3d; --fill-2: #1e5141; --fill: #255948; --feld: #285c4b; --line: #265b4a; --line-2: #3d7360; --muted: #a3cbba; --accent: #93dcb8; --tief: #0a2f24; --mittel: #68aa8d; }
-:root[data-theme="dark"][data-accent="gelb"], :root[data-grund="navy"][data-accent="gelb"] body { --bg: #4a3407; --card: #574113; --fill-2: #5c4617; --fill: #654e1e; --feld: #685121; --line: #675020; --line-2: #806835; --muted: #d5c39d; --accent: #f0cf86; --tief: #372605; --mittel: #bb9d5d; }
-:root[data-theme="dark"][data-accent="pink"], :root[data-grund="navy"][data-accent="pink"] body { --bg: #5a1640; --card: #67234c; --fill-2: #6c2851; --fill: #743158; --feld: #78345c; --line: #76325a; --line-2: #8f4b71; --muted: #deb1c6; --accent: #ffb0d2; --tief: #43102f; --mittel: #ca7fa3; }
-:root[data-theme="dark"][data-accent="rot"], :root[data-grund="navy"][data-accent="rot"] body { --bg: #5c1a18; --card: #692724; --fill-2: #6e2c29; --fill: #763431; --feld: #793834; --line: #783632; --line-2: #904e4a; --muted: #deb3ad; --accent: #ffb3a6; --tief: #441312; --mittel: #cb8279; }
+:root[data-theme="dark"][data-accent="rot"], :root[data-grund="navy"][data-accent="rot"] body { --bg: #5b182c; --card: #682538; --fill-2: #6d2a3d; --fill: #753244; --feld: #783648; --line: #773446; --line-2: #8f4c5d; --muted: #deb2b9; --accent: #ffb1bc; --tief: #431120; --mittel: #ca808e; }
+:root[data-theme="dark"][data-accent="schwarz"], :root[data-grund="navy"][data-accent="schwarz"] body { --bg: #000; --card: #16171b; --fill-2: #1c1d22; --fill: #26282f; --feld: #30333c; --line: #2a2c34; --line-2: #484b57; --muted: #adb1be; --accent: #d3d9e8; --tief: #0b0c0f; --mittel: #8d95a8; --p-bg: #202228; --p-card: #16171b; --p-fill-2: #1e2025; --p-fill: #2a2c33; --p-line: #30323a; } /* --p-: Karten etwas heller als die Seite, sonst sähe man sie auf Schwarz nicht */
 
 /* ---------- Farben: Hell ---------- */
 :root, :root[data-theme="light"] {
@@ -60,7 +58,7 @@
   .np-stell button, .tt-info, .tg-tage, .tt-wrap, .sc-error, .pt-more .switch-row, .rk-monat, .rk-wert, .cx-body,
   .cx-ins button, .sn-feld, .ms-tile.active, .pv-card, .memo-setup .memo-opt.on, .cool-slots .on, .cool-pb.ok, .cool-bub, .du-nico > b,
   .sx-say, .sx-tip, .sx-in, .sx-keys button, .sx-fb, .sx-cell, .sx-tile, .sx-word, .sx-paper,
-  .sx-pb, .sx-foot, .card:not(.sp-play), .list-card, .test-item, .pat-tile, .pat-price, .tut-card, .pd.done,
+  .sx-pb, .sx-foot, .card:not(.sp-play), .list-card, .test-item, .tut-card, .pd.done,
   .preview-note, .post, .ask-card, .ask-item, .k-share .ct, .age-card, .rescue-card, .flix-bubble, .rec-btn,
   .vt-step, .na-demo, .nq-btn, .geo-opt, .sm-account, .sp-level, .ttt-c, .memo-c.open, .ia-sheet,
   .memo-front, .memo-c.done .memo-front, .memo-opt, .song-sel, .en-line.me, .en-tile, .ch-ball small, .bd-pick, .bd-chip,
@@ -72,23 +70,16 @@
   #rewards-hero > .be-kopf, .q-item, .shop-item, .kl-neu, .to-instr, .grade-card .g-chip, dialog:not(.focus-dlg, .ms-zoom), .lp-blatt, .lp-leer,
   .lpr-erg, .lt-typ, .w-art .w-body, .heft-deckel, .papier
 ) {
-  --bg: #17181d; --card: #0b0c0f; --fill-2: #15161a; --fill: #212329; --line: #272930; --line-2: #42454f; --glass: var(--card);
+  --bg: var(--p-bg, #17181d); --card: var(--p-card, #0b0c0f); --fill-2: var(--p-fill-2, #15161a); --fill: var(--p-fill, #212329); --line: var(--p-line, #272930); --line-2: #42454f; --glass: var(--card);
   --text: #fff; --muted: #adb1be; --tief: #000; --taste-text: #0b0c0f; --on-accent: #0b0c0f; --an-text: #0b0c0f; --wahl-text: #0b0c0f;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); --k-bild: var(--fill);
 }
-:root { --grundton: #14286e; } :root[data-accent="lila"] { --grundton: #6a3fb5; } :root[data-accent="blau"] { --grundton: #0b67b2; } :root[data-accent="gruen"] { --grundton: #1c6b48; } :root[data-accent="gelb"] { --grundton: #8a5d00; } :root[data-accent="pink"] { --grundton: #b0286b; } :root[data-accent="rot"] { --grundton: #b02a1d; }
+:root { --grundton: #14286e; } :root[data-accent="lila"] { --grundton: #6a3fb5; } :root[data-accent="gruen"] { --grundton: #17573b; } :root[data-accent="rot"] { --grundton: #8f1d38; } :root[data-accent="schwarz"] { --grundton: #23262e; }
 :root, :root[data-accent], :root[data-theme="dark"][data-accent] { --grad: var(--accent) !important; --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 :root:not([data-theme="dark"]) { --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); }
-:is(.accent-picker, .shop-grid) :is([data-accent="tinte"], [data-accent-swatch="tinte"]) { background: #14286e; }
-:is(.accent-picker, .shop-grid) :is([data-accent="lila"], [data-accent-swatch="lila"]) { background: #6a3fb5; }
-:is(.accent-picker, .shop-grid) :is([data-accent="blau"], [data-accent-swatch="blau"]) { background: #0b67b2; }
-:is(.accent-picker, .shop-grid) :is([data-accent="gruen"], [data-accent-swatch="gruen"]) { background: #1c6b48; }
-:is(.accent-picker, .shop-grid) :is([data-accent="gelb"], [data-accent-swatch="gelb"]) { background: #c28a12; }
-:is(.accent-picker, .shop-grid) :is([data-accent="pink"], [data-accent-swatch="pink"]) { background: #b0286b; }
-:is(.accent-picker, .shop-grid) :is([data-accent="rot"], [data-accent-swatch="rot"]) { background: #b02a1d; }
 
 /* ---------- Grund ---------- */
-html, body { background: var(--bg); } :root[data-grund="navy"] { background: #14286e; } .nc-top { background: var(--bg); }
+html, body { background: var(--bg); } .nc-top { background: var(--bg); }
 ::selection { background: var(--marker); color: var(--marker-ink); }
 
 /* ---------- Karten ---------- */
@@ -146,8 +137,6 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 .d3-chip.active, .bd-pick.active { background: var(--accent); border-color: transparent; color: var(--on-accent) !important; } .bd-pick.active span, .segmented button.active small { color: inherit !important; } .segmented button.active small { opacity: .75; } .ms-format button { color: var(--text); }
 #view-lernplan :is(.lp-blatt, .lp-leer) h2 { color: inherit; } .lp-leer .btn { background: var(--taste); color: var(--taste-text); } .fq-style button.active small { color: inherit; opacity: .75; }
 #view-font * { --ms-fill: var(--fill); }
-:root[data-accent="eigen"] { --grundton: var(--e-ton, #14286e); } :root[data-grund="navy"][data-accent="eigen"] { background: var(--e-bg, #14286e); }
-:root[data-grund="navy"][data-accent="eigen"] body { --bg: var(--e-bg, #14286e); --card: var(--e-card, #1d3480); --fill: var(--e-fill, #2b4597); --feld: var(--e-fill, #2b4597); --fill-2: var(--e-fill-2, #233b8b); --line: var(--e-line, #2c4590); --line-2: var(--e-line-2, #4a64b4); --muted: var(--e-muted, #b9c8f0); --accent: var(--e-accent, #a9c8ff); --tief: color-mix(in srgb, var(--bg) 82%, #000); --mittel: var(--f-hell); }
 @media screen { .w-art .w-body { margin-inline: -6px; padding: 20px 14px; border-radius: var(--r-lg); background: var(--card); } } @media screen and (min-width: 700px) { .w-art .w-body { margin-inline: 0; padding: 26px 28px; } }
 /* Klaviertasten bleiben weiß und schwarz wie echt */ :root .to-bild:has(rect.fs[height="118"]) { --bild: #fff; --tw: #0b0c0f; }
 /* Auf Schwarz: Fachfarben kräftiger, der dritte Abschnitt im Lernplan weiß, der Einband vom Heft schwarz */
