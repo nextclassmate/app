@@ -681,22 +681,39 @@ let ttWeek = null; // welche Woche im Stundenplan angezeigt wird (A/B)
 const SUBJECT_SHORT = { Geschichte: 'Gesch.', Französisch: 'Franz.', Religion: 'Reli', Informatik: 'Info', Geografie: 'Geo', Geographie: 'Geo', Erdkunde: 'Erdk.', Spanisch: 'Span.', Wirtschaft: 'Wirt.', Philosophie: 'Philo', Sozialkunde: 'Sozi', Naturwissenschaften: 'Nawi', Gesellschaftslehre: 'GL', 'Politik/Wirtschaft': 'PoWi', Klassenrat: 'Kl.rat', Förderunterricht: 'Förder', Mathematik: 'Mathe', Biologie: 'Bio', Technik: 'Tech.', Italienisch: 'Ital.', Russisch: 'Russ.', Arbeitslehre: 'AL', Hauswirtschaft: 'HaWi', Schwimmen: 'Schw.' };
 const subjectShort = (n) => SUBJECT_SHORT[n] || (n.length > 8 ? `${n.slice(0, 6)}.` : n);
 let ttTag = null; // Tag in der Tagesansicht
+// Montag der Woche, die der Plan zeigt: am Wochenende schon die nächste, bei A/B die nächste passende
+function ttMontag(week) {
+  const heute = new Date(), mo = addDays(mondayOf(heute), weekdayIndex(heute) >= state.settings.days ? 7 : 0);
+  return week && weekOf(mo) !== week ? addDays(mo, 7) : mo;
+}
+// Neben dem Tag: Arbeiten, Hausaufgaben und was in die Tasche muss
+function ttDazu(datum, stunden) {
+  const ds = iso(datum), [tests, aufgaben] = evAm(ds), mit = holidayOn(ds) ? [] : bringList(effectiveSubjects(stunden, ds));
+  if (!tests.length && !aufgaben.length && !mit.length) return null;
+  return el('aside', { class: 'tg-dazu' },
+    tests.length || aufgaben.length ? [el('h2', {}, 'Für diesen Tag'), el('ul', { class: 'hw-list' }, tests.map((e) => testRow(e)), aufgaben.map((h) => homeworkItem(h, false)))] : null,
+    mit.length ? [el('h2', {}, 'Einpacken'), el('ul', { class: 'ui-group tg-mit' }, mit.map((m) => el('li', {}, fachName(m.subject), el('span', {}, m.text))))] : null);
+}
 // Ein Tag als Liste: Uhrzeit, Fach, Raum und Lehrkraft in ganzer Breite
 function ttTagesplan(week) {
   const heute = weekdayIndex(new Date()), tag = ttTag ?? (heute < state.settings.days ? heute : 0), jetzt = nowMinutes(), live = tag === heute && (!week || week === weekOf(new Date()));
-  const zeilen = [];
+  const montag = ttMontag(week), datum = addDays(montag, tag), ds = iso(datum), ferien = holidayOn(ds), stunden = lessonsOfDay(tag, week), zeilen = [];
   state.periods.forEach((p, i) => {
     const l = lessonAt(tag, i, week); if (l && l.start < i) return;
-    const c = l?.cell?.subject ? l.cell : null, t = l ? lessonTimes(l) : periodTime(tag, i), an = live && c && jetzt >= toMinutes(t.start) && jetzt < toMinutes(t.end);
-    zeilen.push(el('li', {}, el('button', { type: 'button', class: `tg ${c ? '' : 'frei'} ${an ? 'now' : ''}`, style: c ? `--c:${subjectColor(c.subject)}` : null, onclick: () => openLesson(tag, i) },
+    const c = l?.cell?.subject ? l.cell : null, t = l ? lessonTimes(l) : periodTime(tag, i), an = live && !ferien && c && jetzt >= toMinutes(t.start) && jetzt < toMinutes(t.end), ch = c && changeOf(ds, l), aus = ch?.type === 'ausfall';
+    const pause = i && c ? gapAfter(null, i - 1) : 0;
+    zeilen.push(el('li', { class: pause >= 10 ? 'nach-pause' : '', 'data-pause': pause >= 10 ? `${pause} Minuten Pause` : null }, el('button', { type: 'button', class: `tg ${c ? '' : 'frei'} ${an ? 'now' : ''} ${aus ? 'aus' : ''}`, style: c ? `--c:${subjectColor(c.subject)}` : null, onclick: () => openLesson(tag, i) },
       el('span', { class: 'tl-time' }, el('b', {}, t.start), el('span', {}, t.end)),
+      c ? fachZeichen(c.subject) : el('span', { class: 'fz' }),
       el('span', { class: 'tg-t' }, el('b', {}, c ? c.subject : 'Frei'), el('small', {}, c ? [c.room && (/^(raum|halle)/i.test(c.room) ? c.room : `Raum ${c.room}`), c.teacher, l.span === 2 && 'Doppelstunde'].filter(Boolean).join(' · ') || `${lessonLabel(l)} Stunde` : 'Fach eintragen')),
-      an ? el('span', { class: 'ui-chip' }, 'Jetzt') : uiIcon(c ? 'chevron-right' : 'plus', 'ui-chev'))));
+      ch ? el('span', { class: 'tg-info' }, aus ? 'Entfällt' : 'Vertretung') : an ? el('span', { class: 'tg-info jetzt' }, `noch ${toMinutes(t.end) - jetzt} Min.`) : uiIcon(c ? 'chevron-right' : 'plus', 'ui-chev'))));
   });
   // Freie Stunden nach der letzten Stunde braucht niemand zu sehen
-  const letzte = zeilen.reduce((n, z, i) => ($('.frei', z) ? n : i), -1);
-  return [el('div', { class: 'tg-tage', role: 'tablist', 'aria-label': 'Wochentag' }, Array.from({ length: state.settings.days }, (_, d) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(d === tag), 'aria-label': DAY_NAMES[d], class: `${d === tag ? 'active' : ''} ${d === heute ? 'heute' : ''}`, onclick: () => { ttTag = d; renderTimetable(); } }, DAY_SHORT[d]))),
-    el('ul', { class: 'ui-group tg-liste' }, zeilen.slice(0, Math.max(letzte + 2, 2)))];
+  const letzte = zeilen.reduce((n, z, i) => ($('.frei', z) ? n : i), -1), bis = stunden.length && lessonTimes(stunden[stunden.length - 1]).end;
+  const dazu = ttDazu(datum, stunden);
+  return [el('div', { class: 'tg-tage', role: 'tablist', 'aria-label': 'Wochentag' }, Array.from({ length: state.settings.days }, (_, d) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(d === tag), 'aria-label': `${DAY_NAMES[d]}, ${addDays(montag, d).getDate()}.`, class: `${d === tag ? 'active' : ''} ${iso(addDays(montag, d)) === todayIso() ? 'heute' : ''}`, onclick: () => { ttTag = d; renderTimetable(); } }, el('span', {}, DAY_SHORT[d]), el('b', {}, addDays(montag, d).getDate())))),
+    el('p', { class: 'tg-kopf' }, el('b', {}, datum.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })), el('span', {}, ferien ? ferien.name : bis ? `${lessonTimes(stunden[0]).start} bis ${bis} Uhr` : 'Kein Unterricht')),
+    el('div', { class: `tg-seite ${dazu ? '' : 'allein'}` }, el('ul', { class: 'ui-group tg-liste' }, zeilen.slice(0, Math.max(letzte + 2, 2))), dazu)];
 }
 function renderTimetable() {
   const box = $('#timetable');
@@ -722,36 +739,45 @@ function renderTimetable() {
   if (empty) { box.replaceChildren(); return; }
   // Raster: je Stunde eine Zeile, dazwischen eine Pausenzeile. Blöcke laufen über drei Zeilen
   const at = (r, c, rs = 1, cs = 1) => `grid-area:${r}/${c}/span ${rs}/span ${cs};`;
-  const parts = [], sizes = ['auto'];
-  for (let d = 0; d < days; d++) parts.push(el('div', { class: `tt-day ${d === todayWd ? 'today' : ''}`, style: at(1, d + 2) }, DAY_SHORT[d]));
+  const parts = [], sizes = ['auto'], montag = ttMontag(ttWeek), dat = Array.from({ length: days }, (_, d) => iso(addDays(montag, d)));
+  const tests = dat.map((ds) => state.events.filter((e) => e.date === ds)), markiert = new Set(); // Arbeiten stehen an der ersten passenden Stunde
+  const ferien = dat.map((ds) => holidayOn(ds)).find(Boolean), wrap = $('#tt-grid-wrap');
+  if (ferien) wrap.dataset.ferien = ferien.name; else delete wrap.dataset.ferien;
+  let ende = 0; for (let d = 0; d < days; d++) lessonsOfDay(d, ttWeek).forEach((l) => { ende = Math.max(ende, l.start + l.span); });
+  const heuteSpalte = dat.indexOf(todayIso()), frei = heuteSpalte >= 0 && holidayOn(dat[heuteSpalte]);
+  if (heuteSpalte >= 0) parts.push(el('div', { class: 'tt-heute', style: at(1, heuteSpalte + 2, state.periods.length * 2), 'aria-hidden': 'true' }));
+  dat.forEach((ds, d) => parts.push(el('div', { class: `tt-day ${d === heuteSpalte ? 'today' : ''} ${holidayOn(ds) ? 'ferien' : ''}`, style: at(1, d + 2), title: holidayOn(ds)?.name }, el('span', {}, DAY_SHORT[d]), el('b', {}, parseIso(ds).getDate()))));
   state.periods.forEach((p, i) => {
-    const row = 2 + i * 2, isNow = todayWd < days && (!ttWeek || ttWeek === current) && now >= toMinutes(p.start) && now < toMinutes(p.end);
-    sizes.push('minmax(var(--tt-h), auto)');
-    parts.push(el('button', { class: `tt-time ${isNow ? 'now' : ''}`, style: at(row, 1), 'aria-label': `${i + 1}. Stunde, ${p.start} bis ${p.end}. Zeit ändern`, onclick: () => openPeriod(i) },
+    const row = 2 + i * 2, isNow = !frei && todayWd < days && (!ttWeek || ttWeek === current) && now >= toMinutes(p.start) && now < toMinutes(p.end);
+    sizes.push(i < ende ? 'minmax(var(--tt-h), auto)' : '40px');
+    parts.push(el('button', { class: `tt-time ${isNow ? 'now' : ''} ${i < ende ? '' : 'rest'}`, style: at(row, 1), 'aria-label': `${i + 1}. Stunde, ${p.start} bis ${p.end}. Zeit ändern`, onclick: () => openPeriod(i) },
       el('b', {}, i + 1), el('span', {}, p.start), el('span', {}, p.end)));
     for (let d = 0; d < days; d++) {
       const l = lessonAt(d, i, ttWeek);
       if (l && l.start < i) continue; // gehört zum Block darüber
       const cell = l && l.cell, filled = cell && cell.subject, span = l ? l.span : 1;
       const only = l && /-[AB]$/.test(l.key) ? l.key.slice(-1) : null;
-      const ends = toMinutes(state.periods[i + span - 1].end), live = isNow || (span === 2 && d === todayWd && now >= toMinutes(p.start) && now < ends && (!ttWeek || ttWeek === current));
+      const ends = toMinutes(state.periods[i + span - 1].end), live = isNow || (!frei && span === 2 && d === todayWd && now >= toMinutes(p.start) && now < ends && (!ttWeek || ttWeek === current));
+      const ch = filled && changeOf(dat[d], l), test = filled && tests[d].find((e) => !markiert.has(e.id) && sameSubject(e.subject, cell.subject));
+      if (test) markiert.add(test.id);
       parts.push(el('button', {
-        class: `tt-cell ${filled ? 'filled' : ''} ${span === 2 ? 'block' : ''} ${filled && live && d === todayWd ? 'live' : ''}`,
+        class: `tt-cell ${ch?.type === 'ausfall' ? 'aus' : ''} ${filled ? 'filled' : ''} ${span === 2 ? 'block' : ''} ${filled && live && d === todayWd ? 'live' : ''}`,
         style: at(row, d + 2, span === 2 ? 3 : 1) + (filled ? `--c:${subjectColor(cell.subject)}` : ''),
         onclick: () => openLesson(d, i),
-        'aria-label': `${DAY_NAMES[d]}, ${i + 1}. Stunde${filled ? `: ${cell.subject}${cell.room ? `, Raum ${cell.room}` : ''}` : ', frei. Fach eintragen'}`,
+        'aria-label': `${DAY_NAMES[d]}, ${i + 1}. Stunde${filled ? `: ${cell.subject}${cell.room ? `, Raum ${cell.room}` : ''}${ch ? (ch.type === 'ausfall' ? ', entfällt' : ', Vertretung') : ''}${test ? `, ${EVENT_TYPES[test.type] || 'Termin'}` : ''}` : ', frei. Fach eintragen'}`,
       },
       filled ? [
         el('span', { class: 's' }, el('span', { class: 'full' }, cell.subject), el('span', { class: 'short' }, subjectShort(cell.subject))),
         cell.room && el('span', { class: 'r' }, cell.room),
         cell.teacher && el('span', { class: 't' }, cell.teacher),
+        (test || ch) && el('span', { class: `tt-info ${test ? 'test' : ''}` }, test ? (EVENT_TYPES[test.type] || 'Termin').replace('Klassenarbeit', 'Arbeit') : ch.type === 'ausfall' ? 'Entfällt' : 'Vertr.'),
         (only || cell.skip) && el('span', { class: 'tags' }, only && el('span', { class: 'tag' }, `nur ${only}`), cell.skip && el('span', { class: 'tag' }, 'Entfall')),
       ] : uiIcon('plus')));
     }
     if (i === state.periods.length - 1) return;
     const gap = gapAfter(null, i), big = gap >= 10;
-    sizes.push(big ? '24px' : '5px');
-    if (big) parts.push(el('button', { class: 'tt-pause', style: at(row + 1, 1, 1, days + 1), 'aria-label': `Pause nach der ${i + 1}. Stunde ändern`, onclick: () => openPause(i, 'all') }, el('span', {}, `Pause · ${gap} Min.`)));
+    sizes.push(big && i + 1 < ende ? '24px' : '5px');
+    if (big && i + 1 < ende) parts.push(el('button', { class: 'tt-pause', style: at(row + 1, 1, 1, days + 1), 'aria-label': `Pause nach der ${i + 1}. Stunde ändern`, onclick: () => openPause(i, 'all') }, el('span', {}, `${gap} Min. Pause`)));
   });
   box.style.cssText = `--days:${days};grid-template-rows:${sizes.join(' ')}`;
   box.replaceChildren(...parts);
