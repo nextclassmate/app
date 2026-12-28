@@ -51,9 +51,11 @@ const lpnKnapp = (v) => (v.voll.length ? `Das wird knapp: An ${v.voll.length ===
 function lpnAendern(e) {
   if (!e.lerntage?.length || !topicsOf(e).length) { lpNeuAuf(e); return; }
   const zeile = (icon, t, s, ab) => el('button', { type: 'button', class: 'ui-row', onclick: () => { dlg.close(); lpNeuAuf(e, ab); } }, uiIcon(icon), el('span', { class: 'lpn-z' }, el('b', {}, t), el('small', {}, s)), uiIcon('chevron-right'));
+  const tat = (icon, t, s, tun) => el('button', { type: 'button', class: 'ui-row', onclick: () => { dlg.close(); tun(); } }, uiIcon(icon), el('span', { class: 'lpn-z' }, el('b', {}, t), el('small', {}, s)), uiIcon('chevron-right'));
   const n = topicsOf(e).length, k = e.lerntage.filter((t) => t >= todayIso()).length;
   const dlg = npDialog(`${lpWas(e)} ${e.subject}`, 'np-lernplan', el('div', { class: 'np-in lpn-menue' }, zeile('list', 'Themen', wPl(n, 'Thema', 'Themen'), 'themen'), zeile('calendar-days', 'Datum', lpDatum(e.date), 'datum'),
     zeile('calendar-check', 'Lerntage', k ? `Noch ${wPl(k, 'Lerntag', 'Lerntage')}` : 'Kein Lerntag mehr übrig', 'tage'), zeile('timer', 'Zeit am Tag', `${e.min || 30} Minuten`, 'min'),
+    tat('calendar-days', 'In den Kalender', 'Deine Lerntage als Termine', () => lpErinnernAuf(true)), tat('bell', 'Erinnern', lpErinnernAn() ? 'Ist an' : 'Jeden Tag ans Lernen denken', () => lpErinnernAuf()),
     el('button', { type: 'button', class: 'btn danger-text', onclick: () => { if (!confirm(`${lpWas(e)} ${e.subject} mit dem Lernplan löschen?`)) return; state.events = state.events.filter((x) => x.id !== e.id); save(); dlg.close(); renderLernplan(); toast('Gelöscht'); } }, 'Test löschen')));
 }
 

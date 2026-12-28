@@ -1,4 +1,4 @@
-/* Vorseite von NextClassmate: Bewegung beim Scrollen, gebaut wie auf der Seite über Leopold Beuer.
+/* Vorseite von NextClassmate: Bewegung beim Scrollen.
    Alle Maße werden einmal gemessen, beim Scrollen ändern sich nur transform und opacity. */
 'use strict';
 (() => {
