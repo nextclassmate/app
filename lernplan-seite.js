@@ -247,13 +247,13 @@ function lpAendern(p) {
 function lpInhalt(p) {
   const reiter = (k, t) => el('button', { type: 'button', 'aria-pressed': String(lpAnsicht === k), onclick: () => lpZeig(k) }, t);
   return el('div', { class: 'lp' }, el('div', { class: 'lp-wahl' }, el('div', { role: 'group', 'aria-label': 'Ansicht' }, reiter('heute', 'Heute'), reiter('woche', 'Woche')), el('button', { type: 'button', onclick: () => lpAendern(p) }, 'Plan ändern'), el('button', { type: 'button', onclick: () => lpNeuAuf() }, 'Neuer Test')),
-    lpAnsicht === 'woche' ? lpWoche(p) : el('div', { class: 'lp-heute' }, el('div', {}, lpBlatt(p), lpoBlaetter(p), lpTesten(p)), lpRand(p)));
+    lpAnsicht === 'woche' ? lpWoche(p) : el('div', { class: 'lp-heute' }, el('div', {}, lpBlatt(p), lpoBlaetter(p), lpTesten(p), lpfKarte()), lpRand(p)));
 }
 function renderLernplan() {
   const box = $('#lernplan-main');
   if (!wk.index && !wk.fail) { box.replaceChildren(wSkeleton()); wIndex().catch(() => {}).then(() => currentView === 'lernplan' && renderLernplan()); return; }
   const p = lpPlan();
-  box.replaceChildren(lpRueckKarte() || '', p.tests.length ? lpInhalt(p) : el('div', { class: 'lp-leer' }, el('div', {}, el('h2', {}, 'Wann schreibst du?'), el('p', {}, 'Sag, was drankommt und an wie vielen Tagen du lernen willst. Der Plan verteilt alles und rückt nach, wenn du mal nicht dazu kommst.'), el('button', { type: 'button', class: 'btn', onclick: () => lpNeuAuf() }, lpnMerk ? 'Weiter eingeben' : 'Lernplan erstellen')), nicoBild('zeigt')), !p.tests.length ? lpProbe() : '');
+  box.replaceChildren(lpRueckKarte() || '', p.tests.length ? lpInhalt(p) : el('div', { class: 'lp-leer' }, el('div', {}, el('h2', {}, 'Wann schreibst du?'), el('p', {}, 'Sag, was drankommt und an wie vielen Tagen du lernen willst. Der Plan verteilt alles und rückt nach, wenn du mal nicht dazu kommst.'), el('button', { type: 'button', class: 'btn', onclick: () => lpNeuAuf() }, lpnMerk ? 'Weiter eingeben' : 'Lernplan erstellen')), nicoBild('zeigt')), ...(p.tests.length ? [] : [lpfKarte(), lpProbe()]));
 }
 
 /* ---------- Vorschau, solange es noch keinen Plan gibt: ein Quiz und ein Plan zum Ausprobieren ---------- */
