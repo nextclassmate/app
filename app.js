@@ -25,7 +25,7 @@ const PALETTE = ['#2563eb', '#dc2626', '#15803d', '#ea580c', '#7c3aed', '#0d9488
 function defaultState() {
   return {
     version: 1,
-    settings: { theme: 'dark', days: 5, colorsV: 3, designV: 6, accent: 'tinte', pattern: 'keins' },
+    settings: { theme: 'dark', days: 5, colorsV: 3, designV: 6, accent: 'tinte' },
     periods: [
       { start: '08:00', end: '08:45' },
       { start: '08:50', end: '09:35' },
@@ -83,14 +83,18 @@ function harmonizeSubjects(subjects) {
   }
   return subjects;
 }
-// Ab 4.0: einmal auf die neue Farbe und ruhigen Hintergrund umstellen. Wer danach etwas anderes wählt, behält es.
-// Ab 5: das frühere Blau wird einmal zu Navy. Ab 6: alle starten einmal im neuen Navy-Design (theme „dark“) ohne Muster
+// Ab 4.0: einmal auf die neue Farbe umstellen. Wer danach etwas anderes wählt, behält es.
+// Ab 5: das frühere Blau wird einmal zu Navy. Ab 6: alle starten einmal im neuen Navy-Design (theme „dark“)
 function newDesign(s) {
-  const v = s.designV || 0, neu = { ...s, designV: 6, theme: 'dark', pattern: 'keins' };
+  const v = s.designV || 0, neu = { ...s, designV: 6, theme: 'dark' };
   if (v >= 6) return s;
-  if (v >= 5) return neu;
-  if (v >= 4) return { ...neu, accent: s.accent === 'blau' ? 'tinte' : s.accent };
-  return { ...neu, accent: !s.accent || ['lila', 'blau'].includes(s.accent) ? 'tinte' : s.accent };
+  if (v >= 4) return neu;
+  return { ...neu, accent: s.accent === 'lila' ? 'tinte' : s.accent };
+}
+// Fünf feste App-Farben (Werte in design.css). Wer noch eine frühere oder eigene Farbe hat, bekommt Navy; Muster gibt es seit 12.54 nicht mehr
+const APP_FARBEN = { tinte: 'Navy', schwarz: 'Schwarz', gruen: 'Grün', rot: 'Weinrot', lila: 'Lila' };
+function festeFarbe({ pattern, eigen, ...s }) {
+  return { ...s, accent: Object.hasOwn(APP_FARBEN, s.accent) ? s.accent : 'tinte' };
 }
 // Farben landen in SVG-Text. Aus Sicherungen und vom Server deshalb nur echte Farbwerte annehmen
 function sichereFarben(subjects) {
@@ -103,7 +107,7 @@ function normalize(data) {
   const oldColors = (data.settings || {}).colorsV !== 3;
   return {
     version: 1,
-    settings: newDesign({ ...base.settings, designV: 0, accent: undefined, ...(data.settings || {}), colorsV: 3 }),
+    settings: festeFarbe(newDesign({ ...base.settings, designV: 0, accent: undefined, ...(data.settings || {}), colorsV: 3 })),
     periods: Array.isArray(data.periods) && data.periods.length ? data.periods : base.periods,
     subjects: data.subjects && typeof data.subjects === 'object' ? sichereFarben(oldColors ? harmonizeSubjects(data.subjects) : data.subjects) : {},
     timetable: data.timetable && typeof data.timetable === 'object' ? data.timetable : {},
@@ -112,7 +116,7 @@ function normalize(data) {
     profile: data.profile && typeof data.profile === 'object' ? data.profile : {},
     grades: Array.isArray(data.grades) ? data.grades : [],
     gradeSettings: { scale: null, weight: 50, perSubject: {}, ...(data.gradeSettings || {}) },
-    rewards: normalizeRewards(data.rewards, data.settings),
+    rewards: normalizeRewards(data.rewards),
     dayTimes: {}, // früher: eigene Zeiten pro Tag. Führte zu falschen Zeiten, deshalb gilt jetzt überall die Zeit links.
     font: data.font && typeof data.font === 'object' ? data.font : { glyphs: {} },
     decks: Array.isArray(data.decks) ? data.decks : [],
@@ -492,8 +496,7 @@ function applyTheme() {
   const dark = heute || t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.classList.toggle('nacht', heute);
   document.documentElement.dataset.theme = dark || heute ? 'dark' : 'light'; document.documentElement.dataset.grund = dark && !heute ? 'navy' : ''; // Navy-Seite mit schwarzen Karten (design.css)
-  document.documentElement.dataset.accent = state.settings.accent || 'tinte';
-  farbenSetzen(heute ? 'nacht' : dark ? 'dunkel' : 'hell');
+  document.documentElement.dataset.accent = state.settings.accent;
   document.documentElement.classList.toggle('gross', !!state.settings.gross);
   tagLeiste();
 }
@@ -828,7 +831,6 @@ function renderSettings() {
   renderProfil();
   renderInstallCard();
   renderNotifyInfo();
-  renderPatternPicker();
   renderBackupInfo();
   $('#p-name').value = state.profile?.name || '';
   $('#p-school').value = state.profile?.school || '';
@@ -836,14 +838,10 @@ function renderSettings() {
   $('#p-land').value = state.profile?.land || '';
   $('#p-city').value = state.profile?.weatherPlace?.name || '';
   $('#nico-toggle').checked = nicoAn();
-  farbenKnopf();
-  $$('#accent-picker [data-accent]').forEach((b) => {
-    b.classList.toggle('active', !farbeEigen() && b.dataset.accent === (state.settings.accent || 'tinte'));
-    const locked = !hatFarbe(b.dataset.accent);
-    b.hidden = !accentZeigen(b.dataset.accent);
-    b.classList.toggle('locked', locked);
-    b.replaceChildren(...(locked ? [uiIcon('lock')] : []));
-  });
+  $('#accent-picker').replaceChildren(...Object.entries(APP_FARBEN).map(([a, name]) => el('button', { type: 'button', 'data-farbe': a, 'aria-pressed': String(a === state.settings.accent), onclick: () => {
+    state.settings.accent = a;
+    save(); applyTheme(); renderSettings(); $(`#accent-picker [data-farbe="${a}"]`).focus({ preventScroll: true });
+  } }, el('i', {}), el('span', {}, name))));
   refreshAccountCard();
   $$('#theme-switch button').forEach((b) => b.classList.toggle('active', b.dataset.theme === state.settings.theme));
 }
@@ -1447,7 +1445,7 @@ $('#backup-file').addEventListener('change', async (e) => {
     const data = normalize(parsed.data || parsed);
     if (!confirm('Sicherung laden? Die aktuellen Daten auf diesem Gerät werden dabei ersetzt.')) return;
     state = data;
-    save(); applyTheme(); applyPattern(); render();
+    save(); applyTheme(); render();
     toast('Sicherung geladen ✓');
   } catch (err) {
     toast('Diese Datei ist keine gültige Sicherung.');
@@ -1879,7 +1877,7 @@ async function fetchRemote() {
   return rows && rows[0] ? rows[0] : null;
 }
 // Gekauftes darf nie verloren gehen: Was nur auf diesem Gerät gekauft ist, bleibt erhalten
-const OWNED_LISTS = ['flixOwned', 'ownedAccents', 'ownedPatterns', 'ownedCharts', 'redeemed'];
+const OWNED_LISTS = ['flixOwned', 'ownedCharts', 'redeemed'];
 function keepPurchases(local, remote) {
   const L = local?.rewards, R = remote?.rewards;
   if (!L || !R) return false;
@@ -2107,13 +2105,6 @@ $('#p-name').addEventListener('change', (e) => {
 $('#p-school').addEventListener('change', (e) => { state.profile = { ...state.profile, school: e.target.value }; save(); renderSettings(); });
 $('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); renderProfil(); });
 $('#p-land').addEventListener('change', (e) => setLand(e.target.value));
-$('#farbe-eigen').addEventListener('click', () => farbenAuf());
-$$('#accent-picker [data-accent]').forEach((b) => b.addEventListener('click', () => {
-  const a = b.dataset.accent;
-  if (!hatFarbe(a)) { buyAccent(a); return; }
-  state.settings.accent = a; delete state.settings.eigen;
-  save(); applyTheme(); renderSettings();
-}));
 
 /* ---------- Noten ---------- */
 // Notensystem: ab Klasse 11 (Oberstufe) Punkte, sonst Noten – kann man umstellen
@@ -2389,7 +2380,6 @@ function setLand(land) {
 }
 
 /* ---------- Münzen, Streaks und Shop ---------- */
-const ACCENT_PRICE = 50;
 const TREES = [
   { kind: 'baum', icon: '🌳', name: 'Laubbaum', price: 30 },
   { kind: 'tanne', icon: 'tree-pine', name: 'Tanne', price: 30 },
@@ -2397,26 +2387,16 @@ const TREES = [
   { kind: 'kirsche', icon: '🌸', name: 'Kirschblüte', price: 60 },
   { kind: 'kaktus', icon: '🌵', name: 'Kaktus', price: 20 },
 ];
-// Kleine Auswahl; früher gekaufte Farben und Hintergründe bleiben sichtbar
-const ACCENT_WAHL = ['tinte', 'gruen', 'lila', 'rot'], PATTERN_WAHL = ['keins', 'punkte', 'karo', 'wellen', 'terrazzo'];
-const hatFarbe = (a) => !MIT_LOHN || state.rewards.ownedAccents.includes(a);
-const accentZeigen = (a) => ACCENT_WAHL.includes(a) || state.rewards.ownedAccents.includes(a) || state.settings.accent === a;
-const patternZeigen = (k) => PATTERN_WAHL.includes(k) || state.settings.pattern === k || (PATTERNS[k].price > 0 && ownedPatterns().includes(k));
-const ACCENT_NAMES = { tinte: 'Navy', lila: 'Lila', blau: 'Blau', gruen: 'Grün', gelb: 'Gelb', pink: 'Pink', rot: 'Rot' };
 
-function normalizeRewards(r = {}, settings = {}) {
-  const owned = new Set(['tinte', 'lila', ...(r.ownedAccents || [])]);
-  if (settings.accent) owned.add(settings.accent); // bereits gewählte Farbe bleibt
+function normalizeRewards(r = {}) {
   return {
     coins: Number(r.coins) || 0,
     total: Number(r.total) || 0,
     days: Array.isArray(r.days) ? r.days : [],     // Tage mit Aktivität
     packed: r.packed && typeof r.packed === 'object' ? r.packed : {},
-    ownedAccents: [...owned],
     trees: Array.isArray(r.trees) ? r.trees : [],
     focusMinutes: Number(r.focusMinutes) || 0,
     quests: r.quests || null,
-    ownedPatterns: Array.isArray(r.ownedPatterns) ? r.ownedPatterns : null,
     ownedCharts: Array.isArray(r.ownedCharts) ? r.ownedCharts : ['bars', 'radar'],
     freezes: Number(r.freezes) || 0,                 // Serien-Retter im Vorrat
     frozen: Array.isArray(r.frozen) ? r.frozen : [],  // Tage, die ein Serien-Retter gerettet hat
@@ -2582,12 +2562,6 @@ function endPreview(bought) {
   p.bar.classList.add('out'); setTimeout(() => p.bar.remove(), 250);
   if (!bought) p.revert();
 }
-function buyAccent(a) {
-  previewBuy({ name: `Farbe ${ACCENT_NAMES[a]}`, price: ACCENT_PRICE,
-    apply: () => { document.documentElement.dataset.accent = a; },
-    revert: () => applyTheme(),
-    buy: () => { state.rewards.ownedAccents.push(a); state.settings.accent = a; save(); applyTheme(); render(); } });
-}
 function buyTree(t) {
   if (!spend(t.price, t.name)) return;
   state.rewards.trees.push({ kind: t.kind, date: todayIso() });
@@ -2600,7 +2574,6 @@ function renderRewards() {
   const s = streak();
   const lv = levelInfo(r.total);
   $('#rewards-quests').replaceChildren(questsCard());
-  renderPatternShop();
   $('#rewards-insta').replaceChildren(...[instaCard()].filter(Boolean));
   $('#rewards-hero').replaceChildren(
     el('div', { class: 'be-kopf' },
@@ -2616,14 +2589,6 @@ function renderRewards() {
         el('p', { class: 'muted small' }, 'Warst du mal nicht da? Dann rettet er automatisch deine Serie für einen Schultag.'),
         el('div', { class: 'freeze-slots' }, Array.from({ length: FREEZE_MAX }, (_, i) => el('span', { class: i < r.freezes ? 'on' : '' }, uiIcon('snowflake'))))),
       el('button', { class: 'btn primary', disabled: r.freezes >= FREEZE_MAX, onclick: buyFreeze }, r.freezes >= FREEZE_MAX ? 'Voll' : `${FREEZE_PRICE} Münzen`)));
-  $('#shop-colors').replaceChildren(...Object.keys(ACCENT_NAMES).filter(accentZeigen).map((a) => {
-    const owned = r.ownedAccents.includes(a);
-    return el('button', { class: `shop-item ${owned ? 'owned' : ''}`, onclick: () => {
-      if (owned) { state.settings.accent = a; save(); applyTheme(); render(); } else buyAccent(a);
-    } },
-    el('span', { class: 'shop-swatch', 'data-accent-swatch': a }), el('span', {}, ACCENT_NAMES[a]),
-    el('b', {}, owned ? (state.settings.accent === a ? 'aktiv' : 'gekauft') : `${ACCENT_PRICE} Münzen`));
-  }));
 }
 
 
@@ -2867,86 +2832,6 @@ function coinBurst(n) {
     setTimeout(() => c.remove(), 1200 + i * 60);
   }
 }
-
-
-/* ---------- Hintergrund-Muster ---------- */
-// Die Muster sind kleine SVG-Kacheln. Sie werden als Maske benutzt und nehmen so automatisch die App-Farbe an.
-const svgUrl = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}")`;
-const S = "fill='none' stroke='#000'";
-const PATTERNS = {
-  keins: { name: 'Keins', price: 0 },
-  orbs: { name: 'Orbs', price: 0 },
-  punkte: { name: 'Punkte', price: 0, w: 22, h: 22, svg: "<circle cx='11' cy='11' r='1.8'/>" },
-  linien: { name: 'Linien', price: 0, w: 24, h: 24, svg: `<path ${S} stroke-width='1.4' d='M0 24L24 0M-6 6L6 -6M18 30L30 18'/>` },
-  karo: { name: 'Karo', price: 0, w: 28, h: 28, svg: `<path ${S} stroke-width='1.2' d='M28 0H0V28'/>` },
-  wellen: { name: 'Wellen', price: 40, w: 60, h: 24, svg: `<path ${S} stroke-width='2' d='M0 12Q15 2 30 12T60 12'/>` },
-  struktur: { name: 'Struktur', price: 40, w: 220, h: 220, svg: "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -0.55'/></filter><rect width='220' height='220' filter='url(%23n)'/>".replace('%23', '#') },
-  blasen: { name: 'Blasen', price: 40, w: 160, h: 160, svg: `<g ${S} stroke-width='1.6'><circle cx='30' cy='34' r='18'/><circle cx='112' cy='26' r='9'/><circle cx='96' cy='104' r='26'/><circle cx='28' cy='128' r='7'/><circle cx='148' cy='150' r='12'/><circle cx='62' cy='82' r='5'/></g>` },
-  waben: { name: 'Waben', price: 50, w: 56, h: 98, svg: `<path ${S} stroke-width='1.4' d='M28 66L0 49.5V16.5L28 0L56 16.5V49.5L28 66V98M0 82.5L-28 66M56 82.5L84 66'/>` },
-  streifen: { name: 'Streifen', price: 50, w: 40, h: 40, svg: "<path d='M0 0H10L0 10ZM0 30L30 0H40V0L0 40V30ZM40 30V40H30Z M0 20L20 0H25L0 25Z M15 40L40 15V20L20 40Z'/>" },
-  tropen: { name: 'Tropen', price: 60, w: 180, h: 180, svg: "<path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(10 30) rotate(-30)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(70 10) rotate(20)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(120 60) rotate(-60)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(30 110) rotate(40)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(100 130) rotate(-10)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(150 10) rotate(70)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(60 70) rotate(110)'/><path d='M0 0C12 -16 40 -16 54 0C40 16 12 16 0 0Z' transform='translate(140 150) rotate(-120)'/>" },
-  leo: { name: 'Leo', price: 60, w: 160, h: 170, svg: "<ellipse cx='20.9' cy='33.5' rx='4.7' ry='2.6' transform='rotate(205 20.9 33.5)'/><ellipse cx='19.4' cy='18.2' rx='6.5' ry='2.6' transform='rotate(321 19.4 18.2)'/><ellipse cx='33.9' cy='23.4' rx='6.1' ry='3.3' transform='rotate(440 33.9 23.4)'/><ellipse cx='85.1' cy='28.5' rx='6.1' ry='3.2' transform='rotate(179 85.1 28.5)'/><ellipse cx='76.7' cy='21.3' rx='5.8' ry='3.2' transform='rotate(248 76.7 21.3)'/><ellipse cx='84.5' cy='7.4' rx='4.7' ry='3.1' transform='rotate(357 84.5 7.4)'/><ellipse cx='94.4' cy='16.7' rx='4.9' ry='3.0' transform='rotate(442 94.4 16.7)'/><ellipse cx='140.6' cy='57.9' rx='6.2' ry='2.6' transform='rotate(439 140.6 57.9)'/><ellipse cx='129.3' cy='70.1' rx='5.1' ry='3.2' transform='rotate(544 129.3 70.1)'/><ellipse cx='122.1' cy='55.2' rx='5.1' ry='3.0' transform='rotate(661 122.1 55.2)'/><ellipse cx='46.1' cy='92.1' rx='4.6' ry='3.1' transform='rotate(209 46.1 92.1)'/><ellipse cx='43.0' cy='78.4' rx='5.4' ry='2.9' transform='rotate(313 43.0 78.4)'/><ellipse cx='58.6' cy='85.6' rx='5.3' ry='2.8' transform='rotate(454 58.6 85.6)'/><ellipse cx='97.0' cy='114.7' rx='5.7' ry='3.1' transform='rotate(240 97.0 114.7)'/><ellipse cx='100.5' cy='102.2' rx='6.2' ry='3.2' transform='rotate(330 100.5 102.2)'/><ellipse cx='113.6' cy='105.5' rx='6.2' ry='2.7' transform='rotate(422 113.6 105.5)'/><ellipse cx='106.4' cy='118.8' rx='4.6' ry='2.9' transform='rotate(531 106.4 118.8)'/><ellipse cx='29.3' cy='130.8' rx='6.4' ry='2.6' transform='rotate(425 29.3 130.8)'/><ellipse cx='22.6' cy='145.6' rx='6.1' ry='2.9' transform='rotate(526 22.6 145.6)'/><ellipse cx='11.9' cy='129.3' rx='6.1' ry='2.8' transform='rotate(665 11.9 129.3)'/><ellipse cx='146.3' cy='133.9' rx='5.7' ry='2.7' transform='rotate(406 146.3 133.9)'/><ellipse cx='141.0' cy='149.0' rx='5.4' ry='2.9' transform='rotate(534 141.0 149.0)'/><ellipse cx='130.5' cy='134.4' rx='5.6' ry='3.0' transform='rotate(660 130.5 134.4)'/><ellipse cx='68.4' cy='154.8' rx='4.6' ry='2.7' transform='rotate(234 68.4 154.8)'/><ellipse cx='76.1' cy='141.6' rx='4.6' ry='3.0' transform='rotate(368 76.1 141.6)'/><ellipse cx='84.9' cy='154.7' rx='4.7' ry='3.0' transform='rotate(475 84.9 154.7)'/>" },
-  terrazzo: { name: 'Terrazzo', price: 60, w: 160, h: 160, svg: "<path d='M12 20l14-6 4 12-12 4z M70 12l10 2-2 9-9-3z M120 30l16 4-6 14-12-6z M40 70l8-10 10 8-8 8z M96 78l18-2 2 12-16 4z M20 120l12 4-4 12-12-6z M70 130l10-8 8 10-10 6z M134 120l10 6-6 10-8-8z M150 70l6 4-4 6-5-4z M60 100l4 2-2 4-4-2z M100 150l6-2 2 6-6 2z M8 90l5 1-1 5-5-1z'/>" },
-};
-const PATTERN_KEYS = Object.keys(PATTERNS);
-function ownedPatterns() {
-  if (!MIT_LOHN) return PATTERN_KEYS;
-  const r = state.rewards;
-  if (!r.ownedPatterns) r.ownedPatterns = PATTERN_KEYS.filter((k) => PATTERNS[k].price === 0);
-  return r.ownedPatterns;
-}
-function patternMask(k) {
-  const p = PATTERNS[k];
-  return p && p.svg ? svgUrl(p.w, p.h, p.svg) : null;
-}
-function applyPattern() {
-  const k = state.settings.pattern || 'keins';
-  const root = document.documentElement;
-  root.dataset.pattern = k;
-  const m = patternMask(k);
-  if (m) {
-    root.style.setProperty('--pat-img', m);
-    root.style.setProperty('--pat-size', `${PATTERNS[k].w}px ${PATTERNS[k].h}px`);
-  } else root.style.removeProperty('--pat-img');
-}
-function patternTile(k, onclick, extra) {
-  const m = patternMask(k);
-  return el('button', { class: `pat-tile ${extra || ''}`, onclick, 'aria-label': PATTERNS[k].name },
-    el('span', { class: `pat-preview pat-${k}`, style: m ? `-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:${PATTERNS[k].w / 2}px ${PATTERNS[k].h / 2}px;mask-size:${PATTERNS[k].w / 2}px ${PATTERNS[k].h / 2}px` : '' }),
-    el('span', { class: 'pat-name' }, PATTERNS[k].name));
-}
-function choosePattern(k) {
-  if (!ownedPatterns().includes(k)) { buyPattern(k); return; }
-  state.settings.pattern = k;
-  save(); applyPattern(); render();
-}
-function buyPattern(k) {
-  const p = PATTERNS[k];
-  const withPattern = (key, fn) => { const old = state.settings.pattern; state.settings.pattern = key; try { fn(); } finally { state.settings.pattern = old; } };
-  previewBuy({ name: `Hintergrund ${p.name}`, price: p.price,
-    apply: () => withPattern(k, applyPattern),
-    revert: () => applyPattern(),
-    buy: () => { ownedPatterns().push(k); state.settings.pattern = k; save(); applyPattern(); render(); } });
-}
-function renderPatternPicker() {
-  const cur = state.settings.pattern || 'keins';
-  $('#set-v-muster').textContent = PATTERNS[cur]?.name || '';
-  $('#pattern-picker').replaceChildren(...PATTERN_KEYS.filter(patternZeigen).map((k) => {
-    const owned = ownedPatterns().includes(k);
-    const t = patternTile(k, () => choosePattern(k), `${k === cur ? 'active' : ''} ${owned ? '' : 'locked'}`);
-    if (!owned) t.append(el('span', { class: 'pat-price' }, `🔒 ${PATTERNS[k].price}`));
-    return t;
-  }));
-}
-function renderPatternShop() {
-  $('#shop-patterns').replaceChildren(...PATTERN_KEYS.filter((k) => PATTERNS[k].price > 0 && patternZeigen(k)).map((k) => {
-    const owned = ownedPatterns().includes(k);
-    const t = patternTile(k, () => choosePattern(k), owned ? 'owned' : '');
-    t.append(el('b', { class: 'pat-cost' }, owned ? ((state.settings.pattern === k) ? 'aktiv' : 'gekauft') : `${PATTERNS[k].price} Münzen`));
-    return t;
-  }));
-}
-applyPattern();
 
 
 /* ---------- Benachrichtigungen und Zahl am App-Symbol ---------- */

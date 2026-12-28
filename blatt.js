@@ -126,7 +126,7 @@ function blHinweis() {
 const blPause = () => new Promise((ok) => { setTimeout(ok, 60); });
 async function blSeite() {
   const job = scanJob;
-  scanFrame([el('p', { class: 'sc-status', role: 'status' }, 'Dein Blatt wird gerade gezogen …')]); await blPause();
+  scanFrame([el('p', { class: 'sc-status', role: 'status' }, 'Dein Blatt wird gerade gemacht …')]); await blPause();
   if (scanJob !== job) return;
   let gerade; try { gerade = blGerade(job.canvas, job.quad); } catch (e) { console.error('Blatt', e); scanCrop('Da ist etwas schiefgegangen. Versuch es nochmal.'); return; }
   const fertig = {}, platz = el('div', { class: 'bl-seite' }), nr = job.seiten.length + 1, voll = nr >= BL_MAX;
