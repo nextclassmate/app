@@ -35,13 +35,13 @@ function nsStufe(stufen, wert, n) { const [, pose, texte] = stufen.find(([ab]) =
 
 function nicoKommentar(pose, text, { weg = false } = {}) {
   if (!nicoAn()) return null;
-  return el('aside', { class: 'ns', 'aria-label': 'Nico' }, nicoBild(pose), text && el('p', {}, text),
+  return el('aside', { class: 'nico-satz', 'aria-label': 'Nico' }, nicoBild(pose), text && el('p', {}, text),
     weg && el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Nico ausblenden', title: 'Nico ausblenden', onclick: nicoWeg }, uiIcon('x')));
 }
 function nicoStellen(an) {
   if (an) delete state.settings.nicoStill; else state.settings.nicoStill = true;
   save();
-  if (!an) $$('.ns').forEach((x) => x.remove());
+  if (!an) $$('.nico-satz').forEach((x) => x.remove());
   if (currentView === 'grades') renderGrades();
   if (dlgGrades.open) renderGradeDialog();
 }
@@ -58,7 +58,7 @@ function nsAntwort(gut) {
   if (!gut) return ['zeigt', nsZufall(NS_FALSCH)];
   return nsSerie >= 3 ? ['jubelt', `${nsSerie} am Stück!`] : ['daumen', nsZufall(NS_GUT)];
 }
-function nicoAntwort(box, gut) { const n = $('.ns', box); if (n) n.replaceWith(nicoKommentar(...nsAntwort(gut))); }
+function nicoAntwort(box, gut) { const n = $('.nico-satz', box); if (n) n.replaceWith(nicoKommentar(...nsAntwort(gut))); }
 const nicoFazit = (richtig, von) => (von ? nicoKommentar(...nsStufe(NS_FAZIT, richtig / von, richtig), { weg: true }) : null);
 const nicoLernzettel = (r) => (r == null ? nicoKommentar('liest', 'Fertig gelesen? Dann sag mir, wie es war.', { weg: true }) : nicoKommentar(...NS_SICHER[r], { weg: true }));
 
