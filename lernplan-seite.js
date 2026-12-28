@@ -77,14 +77,14 @@ function lpBlatt(p) {
   const geschafft = da.length > 0 && el('p', { class: 'lp-da' }, uiIcon('check'), `Schon geschafft: ${da.map((x) => { const q = lpAnteil(x.e.erg?.[x.id]); return `${lpTitel(x)}${q ? `, ${q} richtig` : ''}`; }).join('. ')}`);
   if (!a) {
     const n = lpNaechster(p), v = n && p.tage[n].find((x) => !x.fertig);
-    return el('section', { class: 'lp-blatt frei' }, el('div', {}, el('h2', {}, da.length ? 'Für heute geschafft' : 'Heute hast du frei'), el('p', {}, n ? `Weiter geht es ${lpAm(n, p)} mit ${lpTitel(v)}.` : 'Dein Plan ist abgearbeitet. Viel Erfolg!'), v && el('button', { type: 'button', class: 'lp-gelb', onclick: () => lprAuf(v) }, 'Schon vorarbeiten')), nicoBild(da.length ? 'jubelt' : 'daumen', { gross: true }));
+    return el('section', { class: 'lp-blatt frei' }, el('div', {}, el('h2', {}, da.length ? 'Für heute geschafft' : 'Heute hast du frei'), el('p', {}, n ? `Weiter geht es ${lpAm(n, p)} mit ${lpTitel(v)}.` : 'Dein Plan ist abgearbeitet. Viel Erfolg!'), v && el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(v) }, 'Schon vorarbeiten')), nicoBild(da.length ? 'jubelt' : 'daumen', { gross: true }));
   }
   const l = offen.length === 1 ? lpSchritte(a) : null, zeilen = offen.length > 1 ? offen.map((x) => ({ name: lpModus(x), was: `${x.t}${p.tests.length > 1 ? `, ${lpName(x.e)}` : ''}`, min: x.min })) : l?.length ? lpZeilen(a, l) : [{ name: lpModus(a), was: a.t, min: a.min }];
   const min = zeilen.reduce((s, x) => s + x.min, 0), wofuer = [...new Set(offen.map((x) => x.e))].map((e) => `${lpWas(e)} ${e.subject || ''}`.trim()).join(' und ');
   return el('section', { class: 'lp-blatt' }, el('h2', {}, `Heute ${min} Minuten`), el('p', { class: 'lp-fuer' }, offen.length > 1 ? wofuer : `${a.t}, ${wofuer}`), a.z && ltTyp() && (ltTyp() !== 'verteilen' || l?.some((x) => x.zurueck)) && el('button', { type: 'button', class: 'lp-typ', onclick: () => showView('lerntyp') }, `Angepasst an dich als ${LT_TYPEN[ltTyp()].n}`),
     el('div', { class: 'lp-balken', 'aria-hidden': 'true' }, zeilen.map((x) => el('i', { style: `flex-grow:${x.min}` }))),
     el('ol', {}, zeilen.map((x) => el('li', {}, el('b', {}, x.name), el('span', {}, x.was), el('small', {}, `${x.min} Min.`)))), geschafft,
-    el('button', { type: 'button', class: 'lp-gelb', onclick: () => lprAuf(a) }, a.id === lprPause?.id ? 'Weitermachen' : 'Loslegen'));
+    el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(a) }, a.id === lprPause?.id ? 'Weitermachen' : 'Loslegen'));
 }
 // Daneben: wie lange noch, wie viel sitzt, was danach kommt
 function lpRand(p) {

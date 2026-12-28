@@ -30,7 +30,7 @@
   <meta name="twitter:image" content="https://nextclassmate.de/og7.jpg">
   <link rel="canonical" href="https://nextclassmate.de/">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://nextclassmate.de/#website","url":"https://nextclassmate.de/","name":"NextClassmate","alternateName":["Next Classmate","nextclassmate.de"],"description":"NextClassmate (Next Classmate) ist die kostenlose Lern-App für die Schule: Lernzettel zu 27 Fächern, Übungen, Karteikarten, Stundenplan und Noten. Ohne Werbung.","inLanguage":"de"},{"@type":"WebApplication","@id":"https://nextclassmate.de/#app","url":"https://nextclassmate.de/","name":"NextClassmate","alternateName":"Next Classmate","applicationCategory":"EducationalApplication","operatingSystem":"iOS, iPadOS, Android, Windows, macOS","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://www.instagram.com/nextclassmate/"]}]}</script>
-  <meta name="theme-color" content="#f5f6f7">
+  <meta name="theme-color" content="#14286e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NextClassmate">
@@ -41,9 +41,9 @@
   <style>
     /* Ladebildschirm: steht komplett hier, damit er sofort da ist und nicht auf andere Dateien wartet.
        Nur das Logo, und Nico guckt von unten hoch, sobald sein Bild geladen ist (Klasse „da“, siehe boot.js). */
-    html[data-theme="dark"] { background: #111214; }
+    html { background: #14286e; } html[data-theme="light"] { background: #eef2fb; }
     .nc-boot { --feld: #14286e; --nico: min(76vw, 58vh, 480px); position: fixed; inset: 0; z-index: 100000; overflow: hidden; background: var(--feld); transition: opacity .22s; }
-    html[data-accent="lila"] .nc-boot { --feld: #6a3fb5; } html[data-accent="blau"] .nc-boot { --feld: #0b67b2; } html[data-accent="gruen"] .nc-boot { --feld: #1c6b48; } html[data-accent="gelb"] .nc-boot { --feld: #8a5d00; } html[data-accent="pink"] .nc-boot { --feld: #b0286b; } html[data-accent="rot"] .nc-boot { --feld: #b02a1d; }
+    html[data-accent="lila"] .nc-boot { --feld: #33206e; } html[data-accent="blau"] .nc-boot { --feld: #0b3f73; } html[data-accent="gruen"] .nc-boot { --feld: #0d3f31; } html[data-accent="gelb"] .nc-boot { --feld: #4a3407; } html[data-accent="pink"] .nc-boot { --feld: #5a1640; } html[data-accent="rot"] .nc-boot { --feld: #5c1a18; }
     .nc-boot svg { position: absolute; left: 50%; top: 38%; width: clamp(120px, 21vmin, 176px); transform: translate(-50%, -50%); fill: #fff; stroke: #fff; }
     .nc-boot img { position: absolute; left: 50%; bottom: 0; width: var(--nico); height: auto; margin-left: calc(var(--nico) / -2); transform: translateY(102%); transition: transform .45s cubic-bezier(.2, .8, .3, 1); }
     .nc-boot.da img { transform: none; }
@@ -91,6 +91,7 @@
   <link rel="stylesheet" href="tablet.css?v=12.39.1">
   <link rel="stylesheet" href="plan-heft.css?v=12.39.1">
   <link rel="stylesheet" href="anmeldung.css?v=12.39.1">
+  <link rel="stylesheet" href="design.css?v=12.39.1">
   <!-- Altersabfrage beim ersten Öffnen. Normalerweise übernimmt anmeldung.js, das hier ist der Ersatz, falls die Datei fehlt -->
   <div id="age-gate" class="age-gate" hidden>
     <div class="age-card">
@@ -630,7 +631,7 @@
       </div><div class="set-teil">
       <p class="ui-label">Aussehen</p>
       <div class="ui-group">
-        <div class="set-zeile"><b>Hell oder dunkel</b><div class="segmented" id="theme-switch" role="group" aria-label="Hell oder dunkel"><button data-theme="auto">Auto</button><button data-theme="light">Hell</button><button data-theme="dark">Dunkel</button></div></div>
+        <div class="set-zeile"><b>Hell oder dunkel</b><div class="segmented" id="theme-switch" role="group" aria-label="Hell oder dunkel"><button data-theme="dark">Navy</button><button data-theme="light">Hell</button><button data-theme="auto">Auto</button></div></div>
         <div class="set-zeile"><b>App-Farbe</b><div class="accent-picker" id="accent-picker">
           <button data-accent="tinte" aria-label="Navy"></button>
           <button data-accent="gruen" aria-label="Grün"></button>

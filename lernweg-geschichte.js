@@ -1,6 +1,6 @@
 /* NextClassmate – Lernwege Geschichte: Rom, Französische Revolution, Industrialisierung, deutsche Teilung. Aufbau siehe lernweg.js. Alle Texte und Zeichnungen sind selbst gemacht. */
 'use strict';
-const lsgK = (x, y, w, h, cls, t, n = null, dunkel = false) => `<g class="${n == null ? '' : 'rein'}" ${n == null ? '' : `style="--n:${n}"`}><rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><text x="${x + w / 2}" y="${y + h / 2 + 8}" ${dunkel ? 'style="fill:#07080c"' : ''}>${t}</text></g>`;
+const lsgK = (x, y, w, h, cls, t, n = null, dunkel = false) => `<g class="${n == null ? '' : 'rein'}" ${n == null ? '' : `style="--n:${n}"`}><rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/><text x="${x + w / 2}" y="${y + h / 2 + 8}" ${dunkel ? 'style="fill:var(--tief)"' : ''}>${t}</text></g>`;
 const lwgKorb = (liste, koerbe, frage, n = 8) => lwNimm(liste, n).map(([text, ans, info]) => ({ art: 'korb', frage, text, koerbe, ans, info }));
 const lwgWahl = (liste, n = 99) => lwNimm(liste, Math.min(n, liste.length)).map(([frage, ans, w, info, fall]) => ({ art: 'wahl', frage, ans, opts: lwMix([ans, ...w]), info, ...(fall ? { fall } : {}) }));
 const lwgZeit = (karten, info) => ({ art: 'zeit', gross: true, frage: 'Leg die Karten in die richtige Reihenfolge.', karten, info });

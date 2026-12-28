@@ -171,7 +171,7 @@ const LW_ART = {
     const zeichne = () => {
       const h = 30 + gross * 24, bl = Math.min(6, 1 + Math.floor(gross * 1.1)); let s = `<path style="fill:none;stroke:#2f9e5b;stroke-width:9;stroke-linecap:round" d="M320 244C${316 - gross} ${244 - h / 2} ${324 + gross} ${244 - h / 2} 320 ${244 - h}"/>`;
       for (let i = 0; i < bl; i++) { const y = 236 - (i + 1) * (h - 8) / (bl + 0.4), r = i % 2 ? 1 : -1, b = 34 + gross * 4 - i * 3; s += `<path style="fill:#2f9e5b" d="M320 ${y}q${r * b * 0.4} ${-b * 0.55} ${r * b} ${-b * 0.2}q${-r * b * 0.4} ${b * 0.5} ${-r * b} ${b * 0.2}Z"/>`; }
-      if (gross >= q.ziel) s += `<g transform="translate(320 ${244 - h})">${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse style="fill:#ffd23f" cx="0" cy="-20" rx="11" ry="17" transform="rotate(${a})"/>`).join('')}<circle r="11" style="fill:#c9691a"/></g>`;
+      if (gross >= q.ziel) s += `<g transform="translate(320 ${244 - h})">${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse style="fill:var(--lw-gelb)" cx="0" cy="-20" rx="11" ry="17" transform="rotate(${a})"/>`).join('')}<circle r="11" style="fill:#c9691a"/></g>`;
       $('.pfl', bild).innerHTML = s; $('.tg', bild).textContent = `Tag ${tag}`; $('.gr', bild).textContent = `Größe ${Math.round(h / 2)} cm`; bild.classList.toggle('licht', v.licht >= 4); regler.forEach((r) => { r.wert.textContent = ['aus', 'sehr wenig', 'wenig', 'mittel', 'viel', 'sehr viel'][v[r.k]]; });
     };
     const meld = el('p', { class: 'lw-meldung', 'aria-live': 'polite' }, 'Hier bremst immer das, wovon am wenigsten da ist.');

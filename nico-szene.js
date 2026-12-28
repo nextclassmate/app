@@ -19,4 +19,4 @@ function nicoSzene(name) {
   if (name === 'ferien') for (let i = 0; i < 3; i++) box.append(el('b', { class: 'z', style: `--v:${-1.6 * i}s` }, 'z'));
   return box;
 }
-function nicoKonfetti() { return Array.from({ length: 26 }, (_, i) => el('i', { class: 'kon', style: `position:absolute;--x:${(i * 37) % 100}%;--f:${['#ffd23f', '#fff', '#3d68d0', '#ffd23f'][i % 4]};--t:${2.6 + (i * 7 % 10) / 6}s;--v:${-(i * 13 % 30) / 8}s;--w:${(i * 29 % 60) - 30}px`, 'aria-hidden': 'true' })); }
+function nicoKonfetti() { return Array.from({ length: 26 }, (_, i) => el('i', { class: 'kon', style: `position:absolute;--x:${(i * 37) % 100}%;--f:${['var(--licht)', '#fff', 'var(--mittel)', '#cfe0ff'][i % 4]};--t:${2.6 + (i * 7 % 10) / 6}s;--v:${-(i * 13 % 30) / 8}s;--w:${(i * 29 % 60) - 30}px`, 'aria-hidden': 'true' })); }

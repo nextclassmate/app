@@ -1,5 +1,5 @@
-/* NextClassmate – Lernplan: einen Test anlegen oder ändern, Schritt für Schritt und mit gezeichneten Bildern wie bei der Anmeldung (anmeldung.js).
-   Fach, Art, Themen, Datum, Lerntage und Minuten; der gelbe Ball führt durch alle Seiten und hüpft am Ende über den fertigen Plan.
+/* NextClassmate – Lernplan: einen Test anlegen oder ändern, Schritt für Schritt und mit gezeichneten Bildern auf derselben Navy-Fläche wie die Anmeldung (anmeldung.js).
+   Fach, Art, Themen, Datum, Lerntage und Minuten; ein heller Punkt zeigt den gewählten Tag, den Stand und die Minuten.
    Grundgerüst kommt aus anmeldung.css (.anm, .an-…), Eigenes steht in lernplan.css (.lpn-…). Lädt nach lernplan.js.
    Gespeichert wird alles am Test in state.events. Wer zwischendurch schließt, macht beim nächsten Mal an derselben Stelle weiter. */
 'use strict';
@@ -63,7 +63,8 @@ function lpnAendern(e) {
 function lpNeuAuf(e = null, ab = '') {
   if ($('.lpn')) return;
   if (!wk.index && !wk.fail) { wIndex().catch(() => {}).then(() => lpNeuAuf(e, ab)); return; }
-  const B = '#4a8fd8', Y = '#ffd23f', K = '#07080c', W = '#fff', PI = Math.PI, N = getComputedStyle(document.documentElement).getPropertyValue('--feld').trim() || '#14286e';
+  // Farben aus dem Designsystem: B kräftiges Blau, Y Hellblau, K Navy (Schrift auf Weiß), F Fläche, N Seite
+  const B = '#7299f2', Y = '#a9c8ff', K = '#14286e', W = '#fff', F = '#2b4597', N = '#14286e', PI = Math.PI;
   const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches, heute = todayIso();
   if (e?.date <= heute) e = null;
   const kurz = Boolean(e?.lerntage?.length && ab); // nur eine Angabe ändern
@@ -84,13 +85,13 @@ function lpNeuAuf(e = null, ab = '') {
   let letzte = 0, verlust = 0, takt = 1;
   const weich = {}, folg = (k, ziel, schnell = 0.2) => { const x = weich[k] ?? ziel; return (weich[k] = Math.abs(ziel - x) < 0.001 || RUHIG ? ziel : x + (ziel - x) * (1 - (1 - schnell) ** takt)); };
 
-  /* Bilder: bild(t, w) und ball(t, w), t = Sekunden seit dem Öffnen, w = Sekunden seit der Auswahl oder −1 */
+  /* Bilder: bild(t, w) und ball(t, w), t = Sekunden seit dem Öffnen, w = Sekunden seit der Auswahl oder −1. punkt: 0 blendet den Punkt aus */
   const FAECHER = ['Mathe', 'Deutsch', 'Englisch', 'Physik', 'Bio', 'Geschichte'], block = (i) => [-119 + (i % 3) * 119, i < 3 ? -83 : 83];
   const FACH_BILD = {
-    Mathe: [K, `<path d="M-34 0H34M0 -34V34" stroke="#363b49" stroke-width="3"/><path d="M-30 -34Q0 62 30 -34" fill="none" stroke="${B}" stroke-width="9" stroke-linecap="round"/>`], Deutsch: [W, txt(0, 34, 96, 'ß', K)], Englisch: [B, txt(0, 20, 62, 'the')],
-    Physik: [B, `<g fill="none" stroke="${W}" stroke-width="7"><ellipse rx="48" ry="18"/><ellipse rx="48" ry="18" transform="rotate(60)"/><ellipse rx="48" ry="18" transform="rotate(120)"/></g><circle r="9" fill="${W}"/>`],
-    Bio: [K, `<path d="M-34 42C-52 -14 -14 -46 40 -44C44 12 14 52 -34 42ZM-44 54C-26 22 -6 2 18 -18" fill="#fff" stroke="${K}" stroke-width="7" stroke-linecap="round"/>`],
-    Geschichte: [W, `<path d="M-42 -40H42V-26H-42ZM-32 -20H-18V32H-32ZM-7 -20H7V32H-7ZM18 -20H32V32H18ZM-46 38H46V52H-46Z" fill="${K}"/>`],
+    Mathe: [N, txt(0, 32, 92, 'π')], Deutsch: [N, txt(0, 34, 96, 'ß')], Englisch: [N, txt(0, 20, 62, 'the')],
+    Physik: [N, `<g fill="none" stroke="${W}" stroke-width="7"><ellipse rx="48" ry="18"/><ellipse rx="48" ry="18" transform="rotate(60)"/><ellipse rx="48" ry="18" transform="rotate(120)"/></g><circle r="9" fill="${W}"/>`],
+    Bio: [N, `<path d="M-34 42C-52 -14 -14 -46 40 -44C44 12 14 52 -34 42ZM-44 54C-26 22 -6 2 18 -18" fill="#fff" stroke="${N}" stroke-width="7" stroke-linecap="round"/>`],
+    Geschichte: [N, `<path d="M-42 -40H42V-26H-42ZM-32 -20H-18V32H-32ZM-7 -20H7V32H-7ZM18 -20H32V32H18ZM-46 38H46V52H-46Z" fill="${W}"/>`],
   };
   const bildVon = (f) => FAECHER.find((x) => fachOf(x) === fachOf(f) && fachOf(f)) || '';
   let kal = null;
@@ -104,7 +105,7 @@ function lpNeuAuf(e = null, ab = '') {
   const saeulen = () => { const l = plan.tage.map((t) => plan.seine.filter((b) => b.tag === t).sort((x, y) => x.art.localeCompare(y.art))), n = l.length + 1.4, br = Math.min(58, 330 / n), hoch = Math.min(4.2, 196 / Math.max(...l.map(lpSumme))); return { l, br, b: br - Math.min(9, br * 0.22), x: (i) => (i - (n - 1) / 2) * br, h: (i) => lpSumme(l[i]) * hoch, hoch }; };
 
   const S = {
-    fach: { bg: K, zeit: 1.05,
+    fach: { bg: N, punkt: 0, zeit: 1.05,
       idle(t) { const f = [0, 1, 5, 3], q = Math.max(0, t - 0.9) / 0.5, i = Math.floor(q) % 4; return wurf([...block(f[i]), 20], [...block(f[(i + 1) % 4]), 20], einAus(q % 1), 26); },
       ball(t, w) { return w < 0 ? this.idle(t) : wurf(this.idle(t - w), [112, -108, 24], einAus(von(w, 0.05, 0.65)), 40); },
       bild(t, w) { const i = FAECHER.indexOf(bildVon(a.subject)), z = w < 0 ? 0 : einAus(von(w, 0.05, 0.65)), k = (n) => von(t, 0.25 + n * 0.07, 0.45 + n * 0.07);
@@ -112,36 +113,36 @@ function lpNeuAuf(e = null, ab = '') {
         if (w >= 0) { const [x, y] = i < 0 ? [0, 0] : block(i), g = misch(i < 0 ? 0 : 60, 1500, z ** 2), h = misch(i < 0 ? 0 : 83.5, 1500, z ** 2), kn = subjectShort(a.subject);
           o += `<rect x="${x - g}" y="${y - h}" width="${g * 2}" height="${h * 2}" fill="${i < 0 ? N : FACH_BILD[FAECHER[i]][0]}"/><g transform="translate(${misch(x, 0, z)} ${misch(y, 0, z)}) scale(${misch(i < 0 ? 0 : 1, 2, z)})">${i < 0 ? txt(0, 14, 40, kn) : FACH_BILD[FAECHER[i]][1]}</g>`; }
         return o; } },
-    art: { bg: N, zeit: 1.05,
+    art: { bg: N, punkt: 0, zeit: 1.05,
       stapel: () => ({ test: 1, klassenarbeit: 3, klausur: 6 }[a.type] || 2),
       ball(t) { const m = folg('mik', a.type === 'referat' ? 1 : 0, 0.13), y = 12 * Math.sin(Math.max(0, t - 0.7) * 2.6); return [misch(78, 0, m), misch(-92 + y, -62, m), misch(24, 46, m)]; },
       bild(t) { const m = folg('mik', a.type === 'referat' ? 1 : 0, 0.13), n = folg('blatt', this.stapel(), 0.14), h = aus(von(t, 0.3, 0.9)); let o = '';
         for (let i = 6; i >= 1; i--) { const p = klemm(n - i + 1); if (p > 0) o += `<g transform="translate(${(i - 1) * 7} ${(1 - p) * -330 - (i - 1) * 7}) rotate(${(i % 2 ? -1 : 1) * (i - 1) * 1.6})" opacity="${klemm(p * 3)}"><rect x="-82" y="-104" width="164" height="224" rx="8" fill="${i % 2 ? W : '#cfe0f5'}"/>${i === 1 ? `<path d="M-58 -70H20" stroke="${B}" stroke-width="13" stroke-linecap="round"/>${[-34, -6, 22, 50, 78].map((y, j) => `<path d="M-58 ${y}H${[56, 40, 58, 26, 50][j]}" stroke="#c3cad8" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="${aus(von(t, 0.8 + j * 0.12, 1.3 + j * 0.12))} 2"/>`).join('')}` : ''}</g>`; }
         return `<g transform="translate(${-m * 420} ${(1 - h) * 330})">${o}</g><g transform="translate(0 ${(1 - m) * 380})"><path d="M0 0V140M-58 146H58" stroke="${W}" stroke-width="15" stroke-linecap="round"/><path d="M-62 -62V-52A62 62 0 0 0 62 -52V-62" fill="none" stroke="${W}" stroke-width="11" stroke-linecap="round"/></g>`; },
       drauf() { const m = weich.mik || 0; return m > 0.6 ? `<g opacity="${von(m, 0.6, 1)}" stroke="${K}" stroke-width="4" stroke-linecap="round"><path d="M-26 -78H26M-34 -62H34M-26 -46H26"/></g>` : ''; } },
-    themen: { bg: K,
+    themen: { bg: N, punkt: 0,
       ball(t) { const n = a.themen.length, { h, y } = turm(), r = folg('tr', Math.min(24, h * 0.55)), neu = n ? von(jetzt(), gefallen[a.themen[n - 1]] || 0, (gefallen[a.themen[n - 1]] || 0) + 0.5) : 1, ziel = folg('ty', (n ? y(n - 1) + 2 : 165) - r, 0.16); return [0, ziel - (neu < 1 ? Math.sin(neu * PI) * 60 : Math.abs(Math.sin(t * 3)) * (n ? 12 : 46)), r]; },
-      bild() { const { h } = turm(), hh = folg('th', h, 0.16), F = [B, W, N, '#cfe0f5'], s = Math.min(18, hh * 0.46), lang = Math.floor(232 / (s * 0.53)), jt = jetzt();
-        return `<rect x="-1500" y="165" width="3000" height="900" fill="#1b1d24"/>${a.themen.map((x, i) => { const p = RUHIG ? 1 : prall(von(jt, gefallen[x] || 0, (gefallen[x] || 0) + 0.6)), y = 165 - (i + 1) * hh - (1 - p) * 420, f = F[i % 4], dx = [0, 7, -6, 4, -8][i % 5]; return `<g transform="translate(${dx} ${y})"><rect x="-128" y="2" width="256" height="${hh - 4}" rx="${Math.min(10, hh * 0.22)}" fill="${f}"/>${txt(0, hh / 2 + s * 0.36, s, x.length > lang ? `${x.slice(0, lang - 1).trim()}…` : x, f === N || f === B ? W : K, 'eng')}</g>`; }).join('')}`; } },
+      bild() { const { h } = turm(), hh = folg('th', h, 0.16), T = [B, W, Y, '#cfe0f5'], s = Math.min(18, hh * 0.46), lang = Math.floor(232 / (s * 0.53)), jt = jetzt();
+        return `<rect x="-1500" y="165" width="3000" height="900" fill="${F}"/>${a.themen.map((x, i) => { const p = RUHIG ? 1 : prall(von(jt, gefallen[x] || 0, (gefallen[x] || 0) + 0.6)), y = 165 - (i + 1) * hh - (1 - p) * 420, f = T[i % 4], dx = [0, 7, -6, 4, -8][i % 5]; return `<g transform="translate(${dx} ${y})"><rect x="-128" y="2" width="256" height="${hh - 4}" rx="${Math.min(10, hh * 0.22)}" fill="${f}"/>${txt(0, hh / 2 + s * 0.36, s, x.length > lang ? `${x.slice(0, lang - 1).trim()}…` : x, K, 'eng')}</g>`; }).join('')}`; } },
     stand: { bg: N, akt: 0,
       zeile: (i) => { const n = a.themen.length, h = Math.min(58, 300 / n); return { h, y: (i - (n - 1) / 2) * h, b: Math.min(30, h * 0.56) }; },
       ball(t) { const i = Math.min(this.akt, a.themen.length - 1), z = this.zeile(i), r = z.b * 0.62; return [folg('sx', -150 + 100 * ((a.stand[a.themen[i]] ?? 1) + 1), 0.18), folg('sy', z.y, 0.2) - Math.abs(Math.sin(Math.max(0, t - 0.8) * 2.8)) * 7, r + 2]; },
       bild(t) { return a.themen.map((x, i) => { const z = this.zeile(i), v = folg(`s${i}`, t < 0.35 + i * 0.05 ? 0 : (a.stand[x] ?? 1) + 1, 0.14); return `<rect x="-150" y="${z.y - z.b / 2}" width="300" height="${z.b}" rx="${z.b / 2}" fill="#fff" opacity=".18"/><rect x="-150" y="${z.y - z.b / 2}" width="${Math.max(z.b, v * 100)}" height="${z.b}" rx="${z.b / 2}" fill="${i === this.akt ? W : '#b9d2f2'}"/>`; }).join(''); } },
-    datum: { bg: B,
-      ball(t, w) { const v = this.vorher || [0, -141, 14], z = kalDaten(), i = a.date.slice(0, 7) === z.iso(1).slice(0, 7); if (w < 0 || !a.date) return [0, -141, 14]; if (!i) return wurf(v, [0, -141, 14], von(w, 0, 0.4), 0); const [x, y] = z.ort(+a.date.slice(8)), p = von(w, 0, 0.85); return [misch(v[0], x, aus(von(p, 0, 0.35))), p < 0.25 ? v[1] : misch(v[1], y, prall(von(p, 0.25, 1))), misch(v[2], z.r, von(p, 0, 0.4))]; },
+    datum: { bg: N,
+      ball(t, w) { const v = this.vorher || [0, -141, 0], z = kalDaten(), i = a.date.slice(0, 7) === z.iso(1).slice(0, 7); if (w < 0 || !a.date) return [0, -141, 0]; if (!i) return wurf(v, [0, -141, 0], von(w, 0, 0.4), 0); const [x, y] = z.ort(+a.date.slice(8)), p = von(w, 0, 0.85); return [misch(v[0], x, aus(von(p, 0, 0.35))), p < 0.25 ? v[1] : misch(v[1], y, prall(von(p, 0.25, 1))), misch(v[2], z.r, von(p, 0, 0.4))]; },
       bild(t) { const z = kalDaten(), h = heute.slice(0, 7) === z.iso(1).slice(0, 7) ? +heute.slice(8) : 0, m = kal.j * 12 + kal.m, geht = (d) => { const x = lpnTagN(d); return +x.slice(0, 4) * 12 + +x.slice(5, 7) - 1; };
         return `<text x="-159" y="-135" font-size="18" fill="#fff" class="links eng">${new Date(kal.j, kal.m, 1).toLocaleDateString('de-DE', { month: 'long' })} ${kal.j}</text><path d="M112 -149l-8 8l8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="${m <= geht(1) ? 0.3 : 1}"/><path d="M146 -149l8 8l-8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity="${m >= geht(LP_WEIT) ? 0.3 : 1}"/>
-          ${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) => txt(-141 + i * 47, -99, 14, d, K, 'eng')).join('')}${Array.from({ length: z.n }, (_, i) => { const d = i + 1, [x, y] = z.ort(d), tag = z.iso(d), zu = tag <= heute || daysBetween(heute, tag) > LP_WEIT; return auf(x, y, von(t, 0.3 + i * 0.014, 0.65 + i * 0.014), `<circle r="${z.r}" fill="${d === h ? W : K}" opacity="${zu && d !== h ? 0.45 : 1}"/>${txt(0, 5.5, 15.5, d, d === h ? K : zu ? '#c9cdd8' : W, 'eng')}`); }).join('')}`; },
+          ${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) => txt(-141 + i * 47, -99, 14, d, '#b9c8f0', 'eng')).join('')}${Array.from({ length: z.n }, (_, i) => { const d = i + 1, [x, y] = z.ort(d), tag = z.iso(d), zu = tag <= heute || daysBetween(heute, tag) > LP_WEIT; return auf(x, y, von(t, 0.3 + i * 0.014, 0.65 + i * 0.014), `<circle r="${z.r}" fill="${d === h ? W : F}" opacity="${zu && d !== h ? 0.4 : 1}"/>${txt(0, 5.5, 15.5, d, d === h ? K : zu ? '#8fa3dc' : W, 'eng')}`); }).join('')}`; },
       drauf(t, w) { const z = kalDaten(); if (w < 0.8 || a.date.slice(0, 7) !== z.iso(1).slice(0, 7)) return ''; const d = +a.date.slice(8), [x, y] = z.ort(d); return txt(x, y + 5.5, 15.5, d, K, 'eng'); } },
-    tage: { bg: K,
+    tage: { bg: N, punkt: 0,
       ball(t) { const f = feld(), rb = Math.max(7, f.r * 0.42), o = [...a.tage.map((x) => daysBetween(heute, x)), f.n - 1].map((i) => { const [x, y] = f.ort(i); return [x, y - f.r - rb * 0.55, rb]; }); o[o.length - 1][1] -= f.r * 0.5; return huepf(o, t - 1.1, 0.46, Math.min(34, f.r * 1.5)); },
       bild(t) { const f = feld(), an = new Set(a.tage), p = einAus(von(t, 0.25, 1)); let weg = ''; for (let i = 0; i < f.n; i++) weg += `${i ? 'L' : 'M'}${f.ort(i).join(' ')}`;
-        return `<path d="${weg}" pathLength="1" stroke-dasharray="${p} 2" fill="none" stroke="#23262f" stroke-width="${f.r * 0.6}" stroke-linejoin="round" stroke-linecap="round"/>${Array.from({ length: f.n }, (_, i) => { const [x, y] = f.ort(i), tag = lpnTagN(i), k = von(t, 0.3 + i * 0.6 / f.n, 0.65 + i * 0.6 / f.n); if (i === f.n - 1) return auf(x, y, k, `<circle r="${f.r}" fill="${B}"/>${fahne(-f.r * 0.32, f.r * 0.55, f.r / 38, W)}`); const g = folg(`t${tag}`, an.has(tag) ? 1 : 0, 0.22), gross = f.r > 21, n = parseIso(tag).getDate();
-          return auf(x, y, k, `<circle r="${f.r * misch(0.8, 1, g)}" fill="#2b2f3a"/><circle r="${f.r * g}" fill="${W}"/>${gross ? txt(0, -f.r * 0.22, f.r * 0.4, DAY_SHORT[weekdayIndex(parseIso(tag))], g > 0.5 ? K : '#b6bcc8', 'eng') + txt(0, f.r * 0.48, f.r * 0.66, n, g > 0.5 ? K : '#b6bcc8', 'eng') : txt(0, f.r * 0.32, f.r * 0.88, n, g > 0.5 ? K : '#b6bcc8', 'eng')}`); }).join('')}`; } },
-    min: { bg: W, zeit: 0.95,
+        return `<path d="${weg}" pathLength="1" stroke-dasharray="${p} 2" fill="none" stroke="${F}" stroke-width="${f.r * 0.6}" stroke-linejoin="round" stroke-linecap="round"/>${Array.from({ length: f.n }, (_, i) => { const [x, y] = f.ort(i), tag = lpnTagN(i), k = von(t, 0.3 + i * 0.6 / f.n, 0.65 + i * 0.6 / f.n); if (i === f.n - 1) return auf(x, y, k, `<circle r="${f.r}" fill="${B}"/>${fahne(-f.r * 0.32, f.r * 0.55, f.r / 38, W)}`); const g = folg(`t${tag}`, an.has(tag) ? 1 : 0, 0.22), gross = f.r > 21, n = parseIso(tag).getDate();
+          return auf(x, y, k, `<circle r="${f.r * misch(0.8, 1, g)}" fill="${F}"/><circle r="${f.r * g}" fill="${W}"/>${gross ? txt(0, -f.r * 0.22, f.r * 0.4, DAY_SHORT[weekdayIndex(parseIso(tag))], g > 0.5 ? K : '#b9c8f0', 'eng') + txt(0, f.r * 0.48, f.r * 0.66, n, g > 0.5 ? K : '#b9c8f0', 'eng') : txt(0, f.r * 0.32, f.r * 0.88, n, g > 0.5 ? K : '#b9c8f0', 'eng')}`); }).join('')}`; } },
+    min: { bg: N, zeit: 0.95,
       ball() { const k = (weich.min || 0) / 60 * 2 * PI; return [Math.sin(k) * 112, -Math.cos(k) * 112, 22]; },
-      bild(t) { const m = t < 0.5 ? (weich.min = 0) : folg('min', a.min || 30, 0.1); return `<circle r="112" fill="none" stroke="#dbe7f2" stroke-width="28"/><circle r="112" fill="none" stroke="${B}" stroke-width="28" pathLength="60" stroke-dasharray="${m} 100" transform="rotate(-90)"/>${txt(0, 14, 74, Math.round(m), K)}${txt(0, 44, 19, 'Minuten', K, 'eng')}`; } },
-    fertig: { bg: N, w: 372, h: 330,
+      bild(t) { const m = t < 0.5 ? (weich.min = 0) : folg('min', a.min || 30, 0.1); return `<circle r="112" fill="none" stroke="${F}" stroke-width="28"/><circle r="112" fill="none" stroke="${B}" stroke-width="28" pathLength="60" stroke-dasharray="${m} 100" transform="rotate(-90)"/>${txt(0, 14, 74, Math.round(m))}${txt(0, 44, 19, 'Minuten', '#b9c8f0', 'eng')}`; } },
+    fertig: { bg: N, punkt: 0, w: 372, h: 330,
       ball(t) { const s = saeulen(), r = Math.max(8, Math.min(16, s.br * 0.32)), o = s.l.map((_, i) => [s.x(i), 118 - s.h(i) - r, r]); o.push([s.x(s.l.length) + 1, 118 - 50 * Math.min(1.6, s.br / 30) - r, r]); return t < 1.2 ? [o[0][0], misch(-420, o[0][1], prall(von(t, 0.5, 1.2))), r] : huepf(o, t - 1.3, 0.44, 40, 5); },
       bild(t) { const s = saeulen(), n = s.l.length, f = { lernen: W, ueben: B, wdh: Y };
         return `<path d="M-1500 121H1500" stroke="#fff" stroke-opacity=".3" stroke-width="3"/>${s.l.map((l, i) => { const p = feder(von(t, 0.25 + i * 0.6 / n, 0.8 + i * 0.6 / n)), tag = parseIso(plan.tage[i]); let y = 118; const st = l.map((b) => { const h = b.min * s.hoch * Math.max(0, p); y -= h; return `<rect x="${s.x(i) - s.b / 2}" y="${y}" width="${s.b}" height="${Math.max(0, h - 2.5)}" rx="${Math.min(6, s.b * 0.2)}" fill="${f[b.art]}"/>`; }).join('');
@@ -266,8 +267,8 @@ function lpNeuAuf(e = null, ab = '') {
   /* Zeichnen: altes Bild, neues Bild und Ball als eigene Ebenen, wie bei der Anmeldung */
   const NS = 'http://www.w3.org/2000/svg', knoten = (t, at = {}, ...k) => { const n = document.createElementNS(NS, t); Object.entries(at).forEach(([x, y]) => n.setAttribute(x, y)); n.append(...k); return n; };
   const ebene = (...k) => knoten('svg', { class: 'an-ebene' }, ...k), voll = () => knoten('rect', { width: '100%', height: '100%' });
-  const fAlt = voll(), fNeu = voll(), gAlt = knoten('g'), gNeu = knoten('g'), rand = knoten('rect', { fill: 'none', stroke: '#2b2e38', 'stroke-width': 1.5, rx: 20 }), drauf = knoten('g');
-  const eAlt = ebene(fAlt, gAlt), eNeu = ebene(fNeu, gNeu), rahmen = el('div', { class: 'an-ebene' }, eAlt, eNeu), kugel = el('i', { class: 'an-kugel' }), bild = el('div', { class: 'an-bild', 'aria-hidden': 'true' }, rahmen, kugel, ebene(rand, drauf)); eAlt.style.display = 'none';
+  const fAlt = voll(), fNeu = voll(), gAlt = knoten('g'), gNeu = knoten('g'), drauf = knoten('g');
+  const eAlt = ebene(fAlt, gAlt), eNeu = ebene(fNeu, gNeu), rahmen = el('div', { class: 'an-ebene' }, eAlt, eNeu), kugel = el('i', { class: 'an-kugel' }), bild = el('div', { class: 'an-bild', 'aria-hidden': 'true' }, rahmen, kugel, ebene(drauf)); eAlt.style.display = 'none';
   const setz = (n, at) => { for (const k in at) { const v = String(at[k]); if (n.getAttribute(k) !== v) n.setAttribute(k, v); } }, stil = (n, k, v) => { if (n['_' + k] !== v) { n['_' + k] = v; n.style[k] = v; } };
   const vorlage = knoten('g');
   function gleiche(ist, soll) {
@@ -307,8 +308,7 @@ function lpNeuAuf(e = null, ab = '') {
     letzterOrt = o; letztesR = R;
     stil(rahmen, 'clipPath', `inset(${R[1].toFixed(1)}px ${(W0 - R[0] - R[2]).toFixed(1)}px ${(H0 - R[1] - R[3]).toFixed(1)}px ${R[0].toFixed(1)}px round 20px)`);
     stil(eNeu, 'clipPath', wechselt ? `circle(${(aus(von(n, wechsel + 0.1, wechsel + TR)) * Math.hypot(W0, H0)).toFixed(1)}px at ${o[0].toFixed(1)}px ${o[1].toFixed(1)}px)` : 'none');
-    stil(rand, 'display', s.bg === K && !wechselt ? '' : 'none'); if (!wechselt) setz(rand, { x: R[0] + 0.75, y: R[1] + 0.75, width: Math.max(0, R[2] - 1.5), height: Math.max(0, R[3] - 1.5) });
-    stil(kugel, 'transform', `translate3d(${(o[0] - 48).toFixed(2)}px, ${(o[1] - 48).toFixed(2)}px, 0) scale(${(Math.max(0, o[2]) / 48).toFixed(4)})`);
+    stil(kugel, 'transform', `translate3d(${(o[0] - 48).toFixed(2)}px, ${(o[1] - 48).toFixed(2)}px, 0) scale(${(s.punkt === 0 ? 0 : Math.max(0, o[2]) / 48).toFixed(4)})`);
     if (alt && (p >= 1 || RUHIG)) { alt = null; gAlt.replaceChildren(); stil(eAlt, 'display', 'none'); }
     zeichne(drauf, !alt && s.drauf ? s.drauf(t, w) : ''); setz(drauf, { transform: tr });
     raf = RUHIG ? 0 : requestAnimationFrame(male);
@@ -317,7 +317,7 @@ function lpNeuAuf(e = null, ab = '') {
   if (RUHIG) addEventListener('resize', wach);
 
   const davor = document.activeElement, draussen = [...document.body.children].filter((n) => !n.inert && n.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(n.nodeName)), farbe = $('meta[name="theme-color"]'), farbeAlt = farbe?.getAttribute('content');
-  document.body.classList.add('lpn-offen'); draussen.forEach((n) => { n.inert = true; }); farbe?.setAttribute('content', '#111214'); addEventListener('keydown', taste);
+  document.body.classList.add('lpn-offen'); draussen.forEach((n) => { n.inert = true; }); farbe?.setAttribute('content', '#14286e'); addEventListener('keydown', taste);
   geh(FOLGE.includes(merk?.seite) ? merk.seite : FOLGE[0]); document.body.append(box); $('h1', ui).focus({ preventScroll: true }); wach();
 }
 let lpnUhr = 16; // Uhrzeit im Kalender

@@ -1,5 +1,5 @@
 /* NextClassmate – „Heute“ mit Nico (heute-bilder.js, Szenen in nico-szene.css) */
-.tb { --hell: var(--feld); --auf: #fff; } :root[data-accent="tinte"] .tb, :root:not([data-accent]) .tb { --hell: #14286e; --linie: #3d68d0; }
+.tb { --hell: var(--kopf); --auf: #fff; }
 .hs.tb { display: grid; padding: 0; background: var(--hell); color: var(--auf); }
 .hs.tb > .hs-neben { position: relative; z-index: 1; padding: 0 20px; } .hs.tb :focus-visible { outline-color: var(--auf); }
 #berge-zeile[hidden] { display: none; }
@@ -8,17 +8,17 @@
 /* Text */
 .tb-text { position: relative; z-index: 1; padding: 14px 20px 0; min-width: 0; } .tb-text p { margin: 0; }
 .tb-titel { display: block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: var(--font); font-size: min(52px, calc((100vw - 96px) / var(--w) / .58)); font-weight: 760; line-height: 1.04; letter-spacing: -.045em; text-align: left; } button.tb-titel { cursor: pointer; }
-.tb-z1 { margin-top: 8px !important; font-size: 18px; font-weight: 620; line-height: 1.35; } .tb-z2 { margin-top: 4px !important; font-size: 16px; font-weight: 500; line-height: 1.4; opacity: .88; }
+.tb-z1 { margin-top: 8px !important; font-size: 18px; font-weight: 620; line-height: 1.35; } .tb-z2 { margin-top: 4px !important; font-size: var(--s-text); font-weight: 500; line-height: 1.4; opacity: .88; }
 
 /* Nico und seine Liste */
 .tb-buehne { --nh: min(330px, calc((100vw - 132px) / .823)); --oben: 8px; --zeile: 48px; position: relative; height: calc(var(--nh) * .9); overflow: hidden; } .tb-nico { position: absolute !important; left: 4px; top: var(--oben); height: var(--nh); } .tb-buehne.allein .tb-nico { left: auto; right: 24px; }
-.tb-tafel { position: absolute; left: calc(12px + var(--nh) * .823); right: 16px; top: calc(var(--oben) + var(--nh) * .505 - (var(--an) + .5) * var(--zeile)); margin: 0; padding: 0; list-style: none; } .tb-tafel li { display: flex; align-items: center; gap: 10px; height: var(--zeile); padding: 0 12px; border-radius: 8px; font-size: 16px; font-weight: 650; letter-spacing: -.015em; white-space: nowrap; } .tb-tafel span { overflow: hidden; text-overflow: ellipsis; } .tb-tafel time { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; opacity: .7; } .tb-tafel .war span { text-decoration: line-through; text-decoration-thickness: 2px; } .tb-tafel .war { opacity: .6; } .tb-tafel .an { background: #ffd23f; color: #07080c; }
+.tb-tafel { position: absolute; left: calc(12px + var(--nh) * .823); right: 16px; top: calc(var(--oben) + var(--nh) * .505 - (var(--an) + .5) * var(--zeile)); margin: 0; padding: 0; list-style: none; } .tb-tafel li { display: flex; align-items: center; gap: 10px; height: var(--zeile); padding: 0 12px; border-radius: var(--r-md); font-size: var(--s-text); font-weight: 650; letter-spacing: -.015em; white-space: nowrap; } .tb-tafel span { overflow: hidden; text-overflow: ellipsis; } .tb-tafel time { font-size: var(--s-neben); font-weight: 550; font-variant-numeric: tabular-nums; opacity: .7; } .tb-tafel .war span { text-decoration: line-through; text-decoration-thickness: 2px; } .tb-tafel .war { opacity: .6; } .tb-tafel .an { background: var(--licht); color: var(--tief); }
 .gross .tb-buehne { --nh: min(330px, calc((100vw / 1.16 - 132px) / .823)); }
 
 @media (max-width: 560px) { .tb-tafel time { display: none; } .tb-text, .hs.tb > .hs-neben { padding-left: 16px; } }
-@media (max-width: 899px) { :root:not(.nacht) body[data-view="today"]:has(.tb) .nc-top { background: var(--feld); } :root:not(.nacht)[data-accent="tinte"] body[data-view="today"]:has(.tb) .nc-top { background: #14286e; } }
-@media (min-width: 641px) { .tb-titel { font-size: min(76px, calc(700px / var(--w) / .58)); } .tb-z1 { font-size: 20px; } .tb-z2 { font-size: 17px; } .tb-text { padding: 18px 28px 0; } .hs.tb > .hs-neben { padding-left: 28px; } }
-@media (min-width: 641px) { :root .tb-buehne { --nh: 520px; --oben: 6px; --zeile: 49px; height: 440px; } .tb-nico { left: 20px; } .tb-tafel { left: calc(34px + var(--nh) * .823); right: 28px; } .tb-tafel li { font-size: 22px; gap: 16px; padding: 0 18px; border-radius: 10px; } .tb-tafel time { font-size: 17px; } }
+@media (max-width: 899px) { :root:not(.nacht) body[data-view="today"]:has(.tb) .nc-top { background: var(--kopf); } }
+@media (min-width: 641px) { .tb-titel { font-size: min(76px, calc(700px / var(--w) / .58)); } .tb-z1 { font-size: var(--s-gross); } .tb-z2 { font-size: var(--s-mittel); } .tb-text { padding: 18px 28px 0; } .hs.tb > .hs-neben { padding-left: 28px; } }
+@media (min-width: 641px) { :root .tb-buehne { --nh: 520px; --oben: 6px; --zeile: 49px; height: 440px; } .tb-nico { left: 20px; } .tb-tafel { left: calc(34px + var(--nh) * .823); right: 28px; } .tb-tafel li { font-size: 22px; gap: 16px; padding: 0 18px; border-radius: var(--r-md); } .tb-tafel time { font-size: var(--s-mittel); } }
 @media (min-width: 900px) {
   .hs.tb > .hs-neben { position: absolute; left: 0; top: 24px; padding-left: 36px; }
   .tb-text { display: block; align-self: center; padding: 44px 0 24px 36px; }

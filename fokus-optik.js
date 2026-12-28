@@ -1,9 +1,9 @@
 /* Bilder für den Fokus-Timer, alle leicht bewegt. Die Sonnenfinsternis zeichnet die Grafikkarte ganz selbst, Berge, Meer und Regen liegen als Bild in img/fokus und werden hier belebt. Lädt vor fokus.js. */
 'use strict';
 
-const FO_ARTEN = [['finster', 'Finsternis'], ['berge', 'Berge'], ['meer', 'Meer'], ['regen', 'Regen']];
+const FO_ARTEN = [['ruhe', 'Einfach'], ['finster', 'Finsternis'], ['berge', 'Berge'], ['meer', 'Meer'], ['regen', 'Regen']];
 // Auch für Auswahlen aus alten Versionen (schlicht, nacht, wald)
-const foArt = (k) => (FO_ARTEN.some(([a]) => a === k) ? k : k === 'wald' ? 'berge' : 'finster');
+const foArt = (k) => (FO_ARTEN.some(([a]) => a === k) ? k : k === 'wald' ? 'berge' : 'ruhe');
 
 /* h1 und h2 in FO_KOPF sind „Hash without Sine“ von David Hoskins (https://www.shadertoy.com/view/4djSRW), Namen gekürzt. Dafür gilt:
 
@@ -112,7 +112,8 @@ function foMalen(cv, ring, art, anteil, zeit) {
 // Läuft mit höchstens 24 Bildern pro Sekunde, das schont den Akku. Angehalten oder bei „Bewegung reduzieren“ steht das Bild.
 let foUhr = 0, foZeit = 20;
 function foStart(dlg, art, laeuft, anteil) {
-  foStopp(); const cv = $('#fk-optik'), ring = $('.fk-ring', dlg), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  foStopp(); if (art === 'ruhe') { dlg.classList.add('ohne-gl'); return; } // nur Farbe, kein Bild
+  const cv = $('#fk-optik'), ring = $('.fk-ring', dlg), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let alt = 0;
   const bild = (n) => {
     if (n - alt < 40) { foUhr = requestAnimationFrame(bild); return; }
