@@ -541,7 +541,15 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 // Adresse öffnen: #homework, #wissen/mathe oder #wissen/mathe/pythagoras
+let planLink = ''; // schon gezeigter Plan-Code: startHash gilt sonst nach jeder Anmeldung noch einmal
 function openHash(hash) {
+  // Stundenplan aus einem QR-Code (plan-teilen.js). Vor der Altersfrage nichts zeigen, enterApp ruft danach noch einmal auf
+  const plan = /^#plan\/([\w.%-]+)$/.exec(hash);
+  if (plan) {
+    if (document.body.classList.contains('logged-out')) return true;
+    if (hash === startHash) { if (planLink === hash) return false; planLink = hash; }
+    showView('timetable'); ncDanach(() => planHolen(plan[1])); return true;
+  }
   let path = String(hash).replace(/^#/, '');
   try { path = decodeURIComponent(path); } catch (e) { return false; }
   const [name, ...rest] = path.split('/');
@@ -850,6 +858,7 @@ function renderSettings() {
 }
 
 function renderTimetableSettings() {
+  if ($('#tt-alt')) $('#tt-alt').hidden = !state.planBackup;
   $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
   $$('#ab-switch button').forEach((b) => b.classList.toggle('active', (b.dataset.ab === 'on') === abEnabled()));
   $('#ab-current').hidden = !abEnabled();

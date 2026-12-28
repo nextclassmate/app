@@ -131,9 +131,17 @@ function daMini(c) {
   const k = 220 / Math.max(c.width, c.height), m = document.createElement('canvas'); m.width = Math.max(1, Math.round(c.width * k)); m.height = Math.max(1, Math.round(c.height * k));
   const x = m.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, m.width, m.height); return m.toDataURL('image/jpeg', 0.75);
 }
+// Name für einen neuen Scan: „Mathe, 28. Dezember“, beim zweiten am selben Tag „Mathe, 28. Dezember (2)“
+function daScanName(S, ort) {
+  const o = S.orte.get(ort), da = new Set(S.in(ort).map((d) => d.name)), name = `${(o?.name || 'Scan').slice(0, 50)}, ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`;
+  let n = 1; while (da.has(n > 1 ? `${name} (${n})` : name)) n++; return n > 1 ? `${name} (${n})` : name;
+}
+// name ist ein Text oder eine Funktion, die zum Ordner einen Namen macht. Wer selbst einen tippt, behält ihn
 function daFelder(S, { name, ort, hinweis }) {
-  const n = el('input', { type: 'text', value: name, maxlength: 80, autocomplete: 'off' });
+  const vonSelbst = typeof name === 'function' && name; let eigen = false; if (vonSelbst) name = vonSelbst(S.orte.has(ort) ? ort : '');
+  const n = el('input', { type: 'text', value: name, maxlength: 80, autocomplete: 'off', oninput: () => { eigen = !!n.value.trim(); } });
   const s = el('select', {}, el('option', { value: '' }, 'Ohne Ordner'), S.oben.flatMap((o) => [o, ...o.unter]).map((o) => el('option', { value: o.key, selected: o.key === ort }, daVollName(o))));
+  if (vonSelbst) s.addEventListener('change', () => { name = vonSelbst(s.value); if (!eigen) n.value = name; });
   return { knoten: el('div', { class: 'da-felder' }, el('label', { class: 'np-feld' }, el('span', {}, 'Name'), n), el('label', { class: 'np-feld' }, el('span', {}, 'Ordner'), s, hinweis && el('small', { class: 'muted' }, hinweis))), werte: () => ({ name: n.value.trim() || name, ort: s.value }) };
 }
 let daPdfjs = null;
@@ -268,6 +276,7 @@ function daTools() {
 }
 
 async function renderDateien() {
+  if (currentView !== 'dateien') return; // eine Datei lässt sich auch aus der Suche öffnen
   const ich = ++daLauf, box = $('#dateien-main'), kopf = () => { $('#view-title').textContent = daWo === 'papierkorb' ? 'Papierkorb' : daWo ? daName : 'Ordner'; $('#top-back').hidden = !daWo; $('#ordner-edit').hidden = !daWo || daWo === 'papierkorb'; $('#view-dateien .ordner-tabs').hidden = !!daWo; };
   if (daWo.startsWith('f:')) daName = daWo.slice(2); kopf();
   let S; try { S = await daStand(); } catch (e) { S = null; }
@@ -312,22 +321,49 @@ function daKorb(box, S) {
     el('div', { class: 'da-fuss' }, el('button', { type: 'button', class: 'nc-link', onclick: async () => { if (!confirm(`Alles im Papierkorb endgültig löschen?`)) return; try { const alt = S.eigene.filter((m) => m.weg).map((m) => m.id); await daTun('readwrite', (l, i, s) => { S.korb.forEach((d) => { l.delete(d.id); i.delete(d.id); }); alt.forEach((id) => s.delete(id)); S.aus.forEach((m) => s.put({ ...m, aus: 1 })); }); } catch (e) { toast('Löschen hat nicht geklappt'); } renderDateien(); } }, 'Papierkorb leeren')));
 }
 
+/* ---------- Suche über die Lupe (wissen.js): Namen, Ordner und der Text der Notizen, alles auf dem Gerät ---------- */
+let daFund = null;
+async function daSucheLaden() {
+  try {
+    const S = await daStand(), l = [];
+    for (const ort of ['', ...S.orte.keys()]) for (const d of S.in(ort)) if (d.art !== 'thema') l.push({ d, wo: ort ? daVollName(S.orte.get(ort)) : '', text: d.art === 'notiz' ? new TextDecoder().decode((await daInhalt(d.id))?.[0] || new ArrayBuffer(0)) : '' });
+    daFund = { ordner: [...S.orte.values()], l: l.map((x) => ({ d: x.d, n: sNorm(`${x.d.name} ${x.wo} ${x.text}`).replace(/\s+/g, ' ') })) };
+  } catch (e) { daFund = null; }
+}
+function daSuche(q) {
+  const w = sNorm(q).split(' ').filter(Boolean); if (!daFund || !w.length) return { ordner: [], dateien: [] };
+  return { ordner: daFund.ordner.filter((o) => sNorm(o.name).startsWith(w.join(' '))).slice(0, 4), dateien: daFund.l.filter((x) => w.every((k) => ` ${x.n}`.includes(` ${k}`))).slice(0, 8).map((x) => x.d) };
+}
+
 /* ---------- Eine Datei ansehen ---------- */
+// Was „Lernen“ bei Scans, PDFs und Bildern anbietet: [Zeichen, Name, Text, (Datei, zurueck) => …]. Das Fenster der Datei ist dann schon zu, zurueck(Datei) öffnet es wieder
+const DA_LERNEN = [
+  ['eye-off', 'Abfragen', (d) => (d.decken ? `${wPl(d.decken, 'Stelle', 'Stellen')} zugehalten` : 'Lösungen zuhalten und antippen'), (d, zurueck) => blattAbfragen(d, zurueck)],
+  ['layers', 'Karteikarte machen', 'Frage und Antwort auf dem Blatt markieren', (d, zurueck) => blattKarte(d, zurueck)],
+];
 async function daZeigen(d) {
   const dlg = el('dialog', { class: 'da-voll', tabindex: '-1', 'aria-label': d.name }), titel = el('b', { class: 'keep-emo' }, d.name), blatt = el('div', { class: 'da-blatt' }, el('p', { class: 'sc-status', role: 'status' }, 'Wird geöffnet …')), adressen = [];
   let datei = null, lader = null, zu = false;
   const adresse = (b) => { const u = URL.createObjectURL(b); adressen.push(u); return u; };
   // Auf iPhone und iPad führt der einzige Weg zu „In Dateien sichern“ und Goodnotes über das Menü des Geräts, ein Download würde dort die App verlassen
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const laden = () => { const a = el('a', { href: URL.createObjectURL(datei), download: datei.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  const laden = (f) => { const a = el('a', { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   // Die Datei liegt schon bereit, bevor jemand tippt: Safari öffnet das Menü nur direkt nach dem Tippen
-  const menue = async () => {
-    if (!ios || !navigator.canShare?.({ files: [datei] })) { laden(); return; }
-    try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') laden(); }
+  const menue = async (f) => {
+    if (!ios || !navigator.canShare?.({ files: [f] })) { laden(f); return; }
+    try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') laden(f); }
   };
-  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: menue }, uiIcon('download'), ' Auf dem Gerät speichern');
+  const sichern = el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => menue(datei) }, uiIcon('download'), ' Speichern');
   // Eine Website kann keine Datei direkt an Goodnotes geben, das geht nur über das Menü des Geräts. Auf dem Mac bleibt der Download
-  const goodnotes = (ios || /Mac/.test(navigator.userAgent)) && ['scan', 'pdf', 'bild'].includes(d.art) && el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: menue }, uiIcon('notebook-pen'), ios ? ' In Goodnotes öffnen' : ' Für Goodnotes laden');
+  const goodnotes = (ios || /Mac/.test(navigator.userAgent)) && ['scan', 'pdf', 'bild'].includes(d.art) && el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => menue(datei) }, uiIcon('notebook-pen'), ios ? ' In Goodnotes öffnen' : ' Für Goodnotes laden');
+  // Aufs Blatt schreiben (aufsblatt.js). Das Original bleibt und lässt sich weiter einzeln speichern
+  let schrift = [], original = null;
+  const schreiben = auDrauf(d) && el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => { dlg.close(); aufsBlatt(d, (neu) => { renderDateien(); daZeigen(neu); }); } }, uiIcon('pen-line'), ' Beschriften');
+  const lernen = auDrauf(d) && el('button', { type: 'button', class: 'btn', disabled: true, onclick: () => {
+    const wieder = (neu) => { renderDateien(); daZeigen(neu || d); };
+    const fenster = npDialog('Mit dem Blatt lernen', 'da-aendern', el('div', { class: 'da-wahl' }, DA_LERNEN.map(([icon, name, text, tun]) => lnZeile(icon, name, typeof text === 'function' ? text(d) : text, () => { fenster.close(); dlg.close(); tun(d, wieder); }))));
+  } }, uiIcon('graduation-cap'), ' Lernen');
+  const nurOriginal = el('button', { type: 'button', class: 'nc-link', hidden: true, onclick: () => menue(original) }, 'Original ohne deine Schrift speichern');
   const aendern = async () => {
     let S; try { S = await daStand(); } catch (e) { return; }
     const f = daFelder(S, { name: d.name, ort: daOrtVon(d) }), fenster = npDialog('Datei ändern', 'da-aendern', el('form', { class: 'np-in', onsubmit: async (e) => {
@@ -338,19 +374,29 @@ async function daZeigen(d) {
   const loeschen = async () => {
     try { await notizFertig?.(); d = { ...d, weg: Date.now() }; await daAendern(d); dlg.close(); toast('Im Papierkorb'); renderDateien(); } catch (e) { toast('Löschen hat nicht geklappt'); }
   };
-  let teile = null, notizFertig = null;
+  let teile = null, notizFertig = null, lauf = null;
   const bereit = () => {
     if (!teile) return; const name = d.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'Datei';
-    datei = d.art === 'scan' ? new File([blPdf(teile.map((jpeg, i) => ({ jpeg, w: d.masse[i][0], h: d.masse[i][1] })), d.name)], `${name}.pdf`, { type: 'application/pdf' }) : new File(teile, name + (d.endung || ''), { type: d.mime });
-    sichern.disabled = false; if (goodnotes) goodnotes.disabled = false;
+    original = d.art === 'scan' ? new File([blPdf(teile.map((jpeg, i) => ({ jpeg, w: d.masse[i][0], h: d.masse[i][1] })), d.name)], `${name}.pdf`, { type: 'application/pdf' }) : new File(teile, name + (d.endung || ''), { type: d.mime });
+    const frei = (f) => { datei = f; sichern.disabled = false; if (goodnotes) goodnotes.disabled = false; };
+    nurOriginal.hidden = !auHat(schrift); if (nurOriginal.hidden) { frei(original); return; }
+    sichern.disabled = true; if (goodnotes) goodnotes.disabled = true;
+    const mein = (lauf = {}); auDatei(d, teile, schrift, name, () => !zu && lauf === mein).then((f) => { if (f && lauf === mein) frei(f); }).catch(() => { if (!zu) toast('Deine Schrift lässt sich gerade nicht mitspeichern. Versuch es nochmal.'); });
   };
   dlg.append(el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => dlg.close() }, uiIcon('x')), titel,
     el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Name und Ordner ändern', onclick: aendern }, uiIcon('pencil')), el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Löschen', onclick: loeschen }, uiIcon('trash-2'))),
-    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), sichern, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
+    blatt, el('footer', { class: 'sc-foot' }, goodnotes, goodnotes && el('p', { class: 'muted small' }, ios ? 'Tippe im Menü auf Goodnotes. Fehlt es dort, tippe auf „Mehr“.' : 'Zieh die geladene Datei danach in Goodnotes.'), schreiben ? el('div', { class: 'da-drei' }, schreiben, lernen, sichern) : sichern, nurOriginal, ['scan', 'pdf'].includes(d.art) && el('p', { class: 'muted small' }, 'Fremde Arbeitsblätter und Buchseiten sind nur für dich, nicht zum Weitergeben.')));
   dlg.addEventListener('close', () => { zu = true; adressen.forEach((u) => URL.revokeObjectURL(u)); lader?.destroy(); dlg.remove(); });
   document.body.append(dlg); dlg.showModal(); dlg.focus();
+  // Das Bild einer Seite mit dem, was darauf geschrieben wurde
+  const drauf = (i, img) => {
+    if (!schrift[i]?.length) return img;
+    const s = el('div', { class: 'da-drauf' }, img), lege = async () => { await auSchriftDa(schrift[i]); if (!zu) s.append(auFolie(s, schrift[i])); };
+    if (img.complete && img.naturalWidth) setTimeout(lege); else img.addEventListener('load', lege);
+    return s;
+  };
   const nichts = (t) => blatt.replaceChildren(leerStand('file-text', 'Keine Vorschau', t));
-  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); bereit(); } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
+  try { teile = await daInhalt(d.id); if (!teile) throw new Error('Inhalt fehlt'); if (d.schrift) schrift = await auLaden(d.id); bereit(); if (schreiben) schreiben.disabled = lernen.disabled = false; } catch (e) { teile = null; if (!zu) nichts('Diese Datei lässt sich nicht mehr öffnen.'); return; }
   if (zu) return;
   if (d.art === 'notiz') {
     const feld = el('textarea', { class: 'da-notiz', maxlength: 50000, placeholder: 'Schreib los …', 'aria-label': 'Notiz' }); feld.value = new TextDecoder().decode(teile[0]);
@@ -365,8 +411,8 @@ async function daZeigen(d) {
     feld.addEventListener('input', () => { clearTimeout(uhr); uhr = setTimeout(notizFertig, 600); }); document.addEventListener('visibilitychange', weg);
     dlg.addEventListener('close', async () => { document.removeEventListener('visibilitychange', weg); if (d.weg) return; await notizFertig(); if (!feld.value.trim()) await daWeg([d.id]).catch(() => {}); renderDateien(); });
     blatt.replaceChildren(feld); if (!feld.value) feld.focus();
-  } else if (d.art === 'scan') blatt.replaceChildren(...teile.map((t, i) => el('img', { src: adresse(new Blob([t], { type: 'image/jpeg' })), alt: `Seite ${i + 1}`, width: d.masse[i][0], height: d.masse[i][1] })));
-  else if (d.art === 'bild') blatt.replaceChildren(el('img', { src: adresse(new Blob(teile, { type: d.mime })), alt: d.name, onerror: () => nichts('Dieses Bildformat kann dein Browser nicht zeigen. Über „Auf dem Gerät speichern“ öffnest du es in einer anderen App.') }));
+  } else if (d.art === 'scan') blatt.replaceChildren(...teile.map((t, i) => drauf(i, el('img', { src: adresse(new Blob([t], { type: 'image/jpeg' })), alt: `Seite ${i + 1}`, width: d.masse[i][0], height: d.masse[i][1] }))));
+  else if (d.art === 'bild') blatt.replaceChildren(drauf(0, el('img', { src: adresse(new Blob(teile, { type: d.mime })), alt: d.name, onerror: () => { if (schreiben) schreiben.disabled = lernen.disabled = true; nichts('Dieses Bildformat kann dein Browser nicht zeigen. Über „Speichern“ öffnest du es in einer anderen App.'); } })));
   else if (d.art === 'pdf') {
     try {
       lader = await daPdfAuf(teile[0]); if (zu) { lader.destroy(); return; }
@@ -374,13 +420,13 @@ async function daZeigen(d) {
       // Gezeichnet wird nur, was in der Nähe ist. Weit entfernte Seiten geben ihren Speicher wieder frei
       const auge = new IntersectionObserver((l) => l.forEach(async ({ target: s, isIntersecting }) => {
         s.nah = isIntersecting;
-        if (!isIntersecting) { const c = $('canvas', s); if (c) { c.width = c.height = 0; c.remove(); } return; }
+        if (!isIntersecting) { $$('canvas', s).forEach((c) => { c.width = c.height = 0; c.remove(); }); return; }
         if (s.malt || $('canvas', s)) return; s.malt = true;
-        try { const c = await daPdfSeite(pdf, +s.dataset.nr, s.clientWidth * Math.min(2.5, devicePixelRatio || 1)); s.style.aspectRatio = `${c.width}/${c.height}`; if (s.nah && !zu) s.replaceChildren(c); } catch (e) { /* Fenster zu oder Seite beschädigt */ } finally { s.malt = false; }
+        try { const c = await daPdfSeite(pdf, +s.dataset.nr, s.clientWidth * Math.min(2.5, devicePixelRatio || 1)); s.style.aspectRatio = `${c.width}/${c.height}`; if (s.nah && !zu) { s.replaceChildren(c); const l = schrift[s.dataset.nr - 1]; if (l?.length) { await auSchriftDa(l); if (s.nah && !zu) s.append(auFolie(s, l)); } } } catch (e) { /* Fenster zu oder Seite beschädigt */ } finally { s.malt = false; }
       }), { root: blatt, rootMargin: '120% 0px' });
       blatt.replaceChildren(...Array.from({ length: pdf.numPages }, (_, i) => el('div', { class: 'da-pdf', role: 'img', 'aria-label': `Seite ${i + 1}`, 'data-nr': i + 1, style: `aspect-ratio:${v.width}/${v.height}` })));
       $$('.da-pdf', blatt).forEach((s) => auge.observe(s));
       if (!d.mini) daPdfVorschau(d);
-    } catch (e) { if (!zu) nichts(e?.name === 'PasswordException' ? 'Dieses PDF ist mit einem Passwort geschützt. Öffne es über „Auf dem Gerät speichern“ in einer anderen App.' : navigator.onLine === false ? 'Beim ersten PDF brauchst du kurz Internet. Deine Datei ist trotzdem da.' : 'Dieses PDF lässt sich hier nicht zeigen. Öffne es über „Auf dem Gerät speichern“ in einer anderen App.'); }
-  } else nichts('Vorschauen gibt es für PDFs und Bilder. Über „Auf dem Gerät speichern“ öffnest du die Datei in einer anderen App.');
+    } catch (e) { if (!zu) nichts(e?.name === 'PasswordException' ? 'Dieses PDF ist mit einem Passwort geschützt. Öffne es über „Speichern“ in einer anderen App.' : navigator.onLine === false ? 'Beim ersten PDF brauchst du kurz Internet. Deine Datei ist trotzdem da.' : 'Dieses PDF lässt sich hier nicht zeigen. Öffne es über „Speichern“ in einer anderen App.'); }
+  } else nichts('Vorschauen gibt es für PDFs und Bilder. Über „Speichern“ öffnest du die Datei in einer anderen App.');
 }

@@ -153,7 +153,7 @@ async function blSichern() {
   if (scanJob !== job) return;
   if (!S) { toast(daFehler()); return; }
   const v = job.vorab; if (v?.ort?.startsWith('f:') && !S.orte.has(v.ort)) { const o = { key: v.ort, name: v.ort.slice(2), fest: true, unter: [] }; S.oben.push(o); S.orte.set(o.key, o); }
-  const f = daFelder(S, v ? { name: v.name, ort: v.ort } : { name: `Arbeitsblatt ${daTag()}`, ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
+  const f = daFelder(S, v ? { name: v.name, ort: v.ort } : { name: (ort) => daScanName(S, ort), ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
   job.title = 'Speichern';
   const knopf = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
     knopf.disabled = true;
