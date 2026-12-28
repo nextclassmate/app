@@ -4,7 +4,7 @@
    Am Test selbst (state.events) stehen plan (Tag, an dem der Plan entstand), lerntage (gewählte Tage), min (Minuten am Lerntag), stand (Thema → 0 schwer, 1 geht so, 2 kann ich)
    und runden (wie oft jedes Thema geübt wird)
    und dicht (am Anfang mehr Themen an einem Tag, wenn die Zeit sonst nicht reicht). Tests, die woanders eingetragen wurden, haben das nicht: Für sie gilt die Zeit je Wochentag.
-   Gespeichert wird in state.settings.lernplan: min (Minuten je Wochentag), tage (Aufgabe → Datum), fest (selbst verschoben), fertig (Aufgabe → Datum). */
+   Gespeichert wird in state.settings.lernplan: min (Minuten je Wochentag), tage (Aufgabe → Datum), fest (selbst verschoben), fertig (Aufgabe → Datum), zeit (nur für heute: mehr oder weniger Minuten als geplant). */
 'use strict';
 
 const LP_MIN = [45, 45, 45, 45, 45, 0, 45]; // Montag bis Sonntag
@@ -38,7 +38,7 @@ function lpAufgaben(e) {
     out.push({ id: `${e.id}|${t}|l`, e, z, t, art: 'lernen', min: lpFuenf((z ? Math.min(30, 10 + Math.round(z.w * 0.4) * 5) : 20) * LP_FAKTOR[stand]), sicher });
     // Was schwerfällt, kommt einmal öfter dran, was sitzt, einmal weniger
     const mal = themen.length ? [runden + 1, runden, Math.max(1, runden - 1)][stand] + (e.mehr?.[t] || 0) : runden;
-    for (let k = 1; k <= mal; k++) out.push({ id: `${e.id}|${t}|u${k > 1 ? k : ''}`, vor: `${e.id}|${t}|${k > 2 ? `u${k - 1}` : k > 1 ? 'u' : 'l'}`, runde: k, von: mal, e, z, t, art: 'ueben', min: 15 });
+    for (let k = 1; k <= mal; k++) out.push({ id: `${e.id}|${t}|u${k > 1 ? k : ''}`, vor: `${e.id}|${t}|${k > 2 ? `u${k - 1}` : k > 1 ? 'u' : 'l'}`, runde: k, von: mal, e, z, t, art: 'ueben', min: [20, 15, 10][stand] });
   });
   // Bei nur einem Thema ist das Üben am letzten Tag schon die Wiederholung
   if (liste.length > 1) out.push({ id: `${e.id}||w`, e, t: 'Alle Themen', art: 'wdh', min: Math.min(30, 10 + liste.length * 5) });
@@ -89,6 +89,8 @@ function lpPlan() {
   const d = lpDaten(), heute = todayIso(), tests = lpTests(), alle = tests.flatMap(lpAufgaben), da = new Set(state.events.filter((e) => e.date >= heute).map((e) => String(e.id)));
   let neu = false;
   for (const k of ['tage', 'fest', 'fertig']) for (const id of Object.keys(d[k])) if (!da.has(id.split('|')[0])) { delete d[k][id]; neu = true; }
+  if (d.zeit && d.zeit.tag !== heute) { delete d.zeit; neu = true; }
+  if (d.zeit) alle.forEach((a) => { if (d.zeit.je[a.id] && !d.fertig[a.id]) a.min = d.zeit.je[a.id]; }); // heute mehr oder weniger Zeit (lernplan-seite.js)
   if (lpVerteilen(alle, d, heute) || neu) save();
   const s = lpSicht(tests, alle, d, heute);
   lpErinnernAbgleich(s);

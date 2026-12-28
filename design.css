@@ -138,7 +138,7 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 .age-gate { background: var(--bg); } .freeze-info { background: var(--fill); }
 @media (max-width: 374px) { .lp-wahl, .lp-wahl > div { gap: 4px 12px; } .lp-wahl button { font-size: var(--s-neben); } }
 .d3-chip.active, .bd-pick.active { background: var(--accent); border-color: transparent; color: var(--on-accent) !important; } .bd-pick.active span, .segmented button.active small { color: inherit !important; } .segmented button.active small { opacity: .75; } .ms-format button { color: var(--text); }
-#view-lernplan :is(.lp-blatt, .lp-leer) h2 { color: inherit; } .lp-balken i:nth-child(2) { background: var(--feld); } .lp-leer .btn { background: var(--taste); color: var(--taste-text); } .fq-style button.active small { color: inherit; opacity: .75; }
+#view-lernplan :is(.lp-blatt, .lp-leer) h2 { color: inherit; } .lp-leer .btn { background: var(--taste); color: var(--taste-text); } .fq-style button.active small { color: inherit; opacity: .75; }
 #view-font * { --ms-fill: var(--fill); }
 :root[data-accent="eigen"] { --grundton: var(--e-ton, #14286e); } :root[data-grund="navy"][data-accent="eigen"] { background: var(--e-bg, #14286e); }
 :root[data-grund="navy"][data-accent="eigen"] body { --bg: var(--e-bg, #14286e); --card: var(--e-card, #1d3480); --fill: var(--e-fill, #2b4597); --feld: var(--e-fill, #2b4597); --fill-2: var(--e-fill-2, #233b8b); --line: var(--e-line, #2c4590); --line-2: var(--e-line-2, #4a64b4); --muted: var(--e-muted, #b9c8f0); --accent: var(--e-accent, #a9c8ff); --tief: color-mix(in srgb, var(--bg) 82%, #000); --mittel: var(--f-hell); }

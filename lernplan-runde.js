@@ -38,7 +38,8 @@ async function lprGrund(b) {
   return [...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
 }
 
-async function lprAuf(b) {
+// ab: damit anfangen (Gruppe aus lpZeilen), der Rest kommt danach
+async function lprAuf(b, ab) {
   if ($('.lpr') || !b) return;
   let l = [], n = 0, erg = [], sek = 0, tipp = Date.now(), laeuft = true; const davor = document.activeElement;
   const ball = el('i', { class: 'lpr-ball' }), bahn = el('div', { class: 'lpr-bahn', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': 0 }, el('i'), ball, uiIcon('flag')), kopf = el('b'), art = el('span'), mitte = el('div', { class: 'lpr-mitte' }), fuss = el('footer', { class: 'lpr-fuss' });
@@ -127,6 +128,7 @@ async function lprAuf(b) {
   async function start(neu) {
     b = neu; const alt = lprPause?.id === b.id && lprPause.tag === todayIso() ? lprPause : null; lprPause = null; n = alt?.n || 0; erg = alt?.erg || []; l = alt?.l || [];
     stand(); if (!alt) { zeig('laden', [wSkeleton()], []); try { l = (lpSchritte(b) || await lprSchritte(b)).slice(); } catch (err) { if (laeuft) zeig('laden', [netzHinweis({ was: 'Das Thema', nochmal: () => start(b) })], []); return; } }
+    if (ab) { const fest = l.slice(0, n), rest = l.slice(n); l = [...fest, ...rest.filter((x) => lpGruppe(x) === ab), ...rest.filter((x) => lpGruppe(x) !== ab)]; ab = ''; }
     if (laeuft) schritt();
   }
   start(b);
