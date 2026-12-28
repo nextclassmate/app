@@ -25,7 +25,7 @@ const PALETTE = ['#2563eb', '#dc2626', '#15803d', '#ea580c', '#7c3aed', '#0d9488
 function defaultState() {
   return {
     version: 1,
-    settings: { theme: 'auto', days: 5, colorsV: 3, designV: 5, accent: 'tinte', pattern: 'keins' },
+    settings: { theme: 'dark', days: 5, colorsV: 3, designV: 6, accent: 'tinte', pattern: 'keins' },
     periods: [
       { start: '08:00', end: '08:45' },
       { start: '08:50', end: '09:35' },
@@ -84,12 +84,13 @@ function harmonizeSubjects(subjects) {
   return subjects;
 }
 // Ab 4.0: einmal auf die neue Farbe und ruhigen Hintergrund umstellen. Wer danach etwas anderes wählt, behält es.
-// Ab 5: das frühere Blau wird einmal zu Navy
+// Ab 5: das frühere Blau wird einmal zu Navy. Ab 6: alle starten einmal im neuen Navy-Design (theme „dark“) ohne Muster
 function newDesign(s) {
-  const v = s.designV || 0;
-  if (v >= 5) return s;
-  if (v >= 4) return { ...s, designV: 5, accent: s.accent === 'blau' ? 'tinte' : s.accent };
-  return { ...s, designV: 5, accent: !s.accent || ['lila', 'blau'].includes(s.accent) ? 'tinte' : s.accent, pattern: 'keins' };
+  const v = s.designV || 0, neu = { ...s, designV: 6, theme: 'dark', pattern: 'keins' };
+  if (v >= 6) return s;
+  if (v >= 5) return neu;
+  if (v >= 4) return { ...neu, accent: s.accent === 'blau' ? 'tinte' : s.accent };
+  return { ...neu, accent: !s.accent || ['lila', 'blau'].includes(s.accent) ? 'tinte' : s.accent };
 }
 // Farben landen in SVG-Text. Aus Sicherungen und vom Server deshalb nur echte Farbwerte annehmen
 function sichereFarben(subjects) {

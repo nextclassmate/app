@@ -6,15 +6,9 @@ const toZahl = (n) => n.toFixed(1).replace(/\.0$/, '');
 
 /* ---------- Rechner: der Graph entsteht, dann erscheinen die Nullstellen ---------- */
 function toRechner() {
-  const E = 26, X = (x) => 68 + x * E, Y = (y) => 92 - y * E, netz = [];
-  for (let x = X(-2); x < 240; x += E) netz.push(`M${toZahl(x)} 0V180`);
-  for (let y = Y(3); y < 180; y += E) netz.push(`M0 ${toZahl(y)}H240`);
-  // y = x² − 4x + 3 ist genau ein quadratischer Bogen
-  const x0 = -0.2, f = (x) => x * x - 4 * x + 3, mitte = f(x0) + (2 * x0 - 4) * (2 - x0);
-  return `<path class="netz" d="${netz.join('')}"/><path class="achse" d="M0 ${Y(0)}H240M${X(0)} 0V180"/>
-    <path class="kurve zug" pathLength="1" d="M${X(x0)} ${toZahl(Y(f(x0)))}Q${X(2)} ${toZahl(Y(mitte))} ${toZahl(X(4 - x0))} ${toZahl(Y(f(x0)))}"/>
-    <circle class="punkt" style="--n:0" cx="${X(1)}" cy="${Y(0)}" r="7"/><circle class="punkt" style="--n:1" cx="${X(3)}" cy="${Y(0)}" r="7"/>
-    <text x="120" y="163">x² − 4x + 3 = 0</text>`;
+  const tasten = ['7', '8', '9', '÷', '4', '5', '6', '×'];
+  return `<rect class="anzeige" x="46" y="24" width="148" height="44" rx="10"/><text class="wert" x="182" y="54" text-anchor="end">3 · 7 = 21</text>
+    ${tasten.map((t, i) => { const x = 46 + (i % 4) * 38, y = 78 + Math.floor(i / 4) * 40, op = i % 4 === 3; return `<g class="taste${op ? ' op' : ''}" style="--n:${i}"><rect x="${x}" y="${y}" width="34" height="34" rx="8"/><text x="${x + 17}" y="${y + 23}" text-anchor="middle">${t}</text></g>`; }).join('')}`;
 }
 
 /* ---------- Meine Schrift: „Hallo“ wird Strich für Strich geschrieben ---------- */
