@@ -1,5 +1,5 @@
 /* NextClassmate – Designsystem. Hier stehen alle Farben, Maße und Grundbausteine, und nur hier. Lädt als letztes Stylesheet.
-   Idee: Die Seite ist eine ruhige Fläche in Navy, wie der Ladebildschirm. Darauf liegen weiße Karten mit fast schwarzer Schrift, darin sind Knöpfe navy.
+   Idee: Die Seite ist eine ruhige Fläche in Navy, wie der Ladebildschirm. Darauf liegen schwarze Karten mit weißer Schrift, der wichtigste Knopf ist weiß.
    Neue Funktionen nehmen immer diese Variablen, nie feste Farben. Dann passen sie von selbst, auch mit anderer App-Farbe und im hellen Design.
 
    Flächen   --tief (vertieft) · --bg (Seite) · --card (Karte) · --fill-2 · --fill (Feld in einer Karte) · --feld (hervorgehobene Fläche, Schrift weiß)
@@ -20,7 +20,7 @@
 
 /* ---------- Farben: Navy (Standard) ---------- */
 :root[data-theme="dark"], :root[data-grund="navy"] body, .anm {
-  color: var(--text); --text: #fff; --k-bild: #fff; --k-tw: var(--bg); --an: #fff; --an-text: #0e1430; --wahl: #fff; --wahl-text: #0e1430; --hell: var(--mittel); --linie: var(--mittel); --r1: var(--mittel); --r2: var(--text); --r3: var(--accent); --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); --licht: var(--accent); --rand: transparent; --glass: var(--bg); --glass-border: transparent;
+  color: var(--text); --text: #fff; --k-bild: #0b0c0f; --k-tw: #fff; --an: #fff; --an-text: #0e1430; --wahl: #fff; --wahl-text: #0e1430; --hell: var(--mittel); --linie: var(--mittel); --r1: var(--mittel); --r2: var(--text); --r3: var(--accent); --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); --licht: var(--accent); --rand: transparent; --glass: var(--bg); --glass-border: transparent;
   --kopf: var(--bg); --taste: #fff; --taste-text: var(--bg); --taste-rand: #fff; --on-accent: var(--bg);
   --marker: #cfe0ff; --marker-ink: var(--tief);
   --red: #ff9d8e; --orange: #f5b48a; --yellow: #ecd28c; --green: #8fdcb0; --mint: #86d8d0; --teal: #86cfe0; --cyan: #93cdf2; --blue: #a9c0ff; --indigo: #bab8ff; --purple: #d5b4f5; --pink: #f7abcb; --brown: #dcbd9f; --gray: #b9c4dd;
@@ -36,10 +36,22 @@
 :root[data-theme="dark"][data-accent="pink"], :root[data-grund="navy"][data-accent="pink"] body { --bg: #5a1640; --card: #67234c; --fill-2: #6c2851; --fill: #743158; --feld: #78345c; --line: #76325a; --line-2: #8f4b71; --muted: #deb1c6; --accent: #ffb0d2; --tief: #43102f; --mittel: #ca7fa3; }
 :root[data-theme="dark"][data-accent="rot"], :root[data-grund="navy"][data-accent="rot"] body { --bg: #5c1a18; --card: #692724; --fill-2: #6e2c29; --fill: #763431; --feld: #793834; --line: #783632; --line-2: #904e4a; --muted: #deb3ad; --accent: #ffb3a6; --tief: #441312; --mittel: #cb8279; }
 
-/* ---------- Farben: Weiß, für das helle Design und für jede Karte auf Navy ---------- */
-/* „Papier“: Alles, was auf der Seite liegt, ist eine weiße Fläche mit fast schwarzer Schrift. Darin gelten die hellen Werte, darunter auf der Seite die von Navy.
+/* ---------- Farben: Hell ---------- */
+:root, :root[data-theme="light"] {
+  --bg: #f1f4fc; --card: #fff; --fill-2: #f5f8fe; --fill: #e9eefb; --line: #dde4f5; --line-2: #c3cdea; --rand: transparent; --glass: var(--card); --glass-border: transparent;
+  --text: #0e1430; --muted: #55618a; --tief: #0f1f58; --licht: #a9c8ff; --mittel: #7299f2;
+  --accent: var(--grundton); --feld: var(--grundton); --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card));
+  --kopf: var(--feld); --taste: var(--feld); --taste-text: #fff; --taste-rand: var(--feld); --on-accent: #fff; --k-bild: var(--feld); --k-tw: #fff; --an: var(--card); --an-text: var(--text); --wahl: var(--accent); --wahl-text: var(--on-accent); --hell: var(--mittel); --linie: var(--mittel); --r1: var(--mittel); --r2: var(--text); --r3: var(--accent);
+  --marker: #cfe0ff; --marker-ink: #0e1430;
+  --red: #c8321f; --orange: #b85a12; --yellow: #8f6b00; --green: #2c7a4b; --mint: #1f7d78; --teal: #22707f; --cyan: #2a7196; --blue: #14286e; --indigo: #41409b; --purple: #6d3f94; --pink: #ab3361; --brown: #7d5a3c; --gray: #5d6685;
+  --ok: #25704a; --danger: #c0291c; --warn: #94591a;
+  --sh-1: none; --sh-2: 0 14px 44px rgb(16 29 77 / .18); --shadow: none; --glow: transparent; color-scheme: light;
+}
+
+/* ---------- Farben: Schwarz, für jede Karte auf Navy ---------- */
+/* „Papier“: Alles, was auf der Navy-Seite liegt, ist eine schwarze Fläche mit weißer Schrift. Akzent und Blautöne kommen weiter von der Seite.
    Eine neue Fläche kommt in diese Liste oder bekommt die Klasse papier. */
-:root, :root[data-theme="light"], :root[data-theme="light"] :is(
+:root[data-grund="navy"] :is(
   .ab-leiste, #view-today .td-grid .card, .en-bild, .th-antwort, .th-karte, .fk-a, .fk-was, .dr-test, .cool-card, .memo-c.done.by-flix .memo-front,
   .p8-parties .on, .p8-post, .tl.now .tl-card, .ki-satz > span, .wz-seg button.on, .wz-tile, .kr-pad button, .wz-field, .st-item,
   .qa-chip, .qa-pair, .qa-bin, .k-mode, .flash .front, .flash .back, .k-ans.no, .k-ans.yes, .tc-res,
@@ -58,18 +70,12 @@
   .hw-list, .geo-modes, .hw-fertig, .tm-ferien, .k-today ~ .ui-group, .leer, .w-search, .f-suche, .w-tile, .en-karte,
   .w-tipp, .wa-f, .dr-schritte button, .dr-quiz, .ans, .tt-set, #view-timetable .tt-set, #grades-hero:not([hidden]), .td-blick > div,
   #rewards-hero > .be-kopf, .q-item, .shop-item, .kl-neu, .to-instr, .grade-card .g-chip, dialog:not(.focus-dlg, .ms-zoom), .lp-blatt, .lp-leer,
-  .lpr-erg, .lt-typ, .w-art .w-body, .papier
+  .lpr-erg, .lt-typ, .w-art .w-body, .heft-deckel, .papier
 ) {
-  --bg: #f1f4fc; --card: #fff; --fill-2: #f5f8fe; --fill: #e9eefb; --line: #dde4f5; --line-2: #c3cdea; --rand: transparent; --glass: var(--card); --glass-border: transparent;
-  --text: #0e1430; --muted: #55618a; --tief: #0f1f58; --licht: #a9c8ff; --mittel: #7299f2;
-  --accent: var(--grundton); --feld: var(--grundton); --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card));
-  --kopf: var(--feld); --taste: var(--feld); --taste-text: #fff; --taste-rand: var(--feld); --on-accent: #fff; --k-bild: var(--feld); --k-tw: #fff; --an: var(--card); --an-text: var(--text); --wahl: var(--accent); --wahl-text: var(--on-accent); --hell: var(--mittel); --linie: var(--mittel); --r1: var(--mittel); --r2: var(--text); --r3: var(--accent);
-  --marker: #cfe0ff; --marker-ink: #0e1430;
-  --red: #c8321f; --orange: #b85a12; --yellow: #8f6b00; --green: #2c7a4b; --mint: #1f7d78; --teal: #22707f; --cyan: #2a7196; --blue: #14286e; --indigo: #41409b; --purple: #6d3f94; --pink: #ab3361; --brown: #7d5a3c; --gray: #5d6685;
-  --ok: #25704a; --danger: #c0291c; --warn: #94591a;
-  --sh-1: none; --sh-2: 0 14px 44px rgb(16 29 77 / .18); --shadow: none; --glow: transparent; color-scheme: light;
+  --bg: #17181d; --card: #0b0c0f; --fill-2: #15161a; --fill: #212329; --line: #272930; --line-2: #42454f; --glass: var(--card);
+  --text: #fff; --muted: #adb1be; --tief: #000; --taste-text: #0b0c0f; --on-accent: #0b0c0f; --an-text: #0b0c0f; --wahl-text: #0b0c0f;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); --k-bild: var(--fill);
 }
-:root[data-theme="light"] :where(.ab-leiste, #view-today .td-grid .card, .en-bild, .th-antwort, .th-karte, .fk-a, .fk-was, .dr-test, .cool-card, .memo-c.done.by-flix .memo-front, .p8-parties .on, .p8-post, .tl.now .tl-card, .ki-satz > span, .wz-seg button.on, .wz-tile, .kr-pad button, .wz-field, .st-item, .qa-chip, .qa-pair, .qa-bin, .k-mode, .flash .front, .flash .back, .k-ans.no, .k-ans.yes, .tc-res, .lp-klotz:not(.test), .lpr .w-a, .lpr-wie button, .lp-pq, .lp-pp, .lt-antworten button, .lw-station, .lw-fragt > div:last-child, .lw-knopf, .lw-teil, .lw-raster button, .lw-fall, .lw-ereignis, .ui-group, .ui-pick, .ui-right, .ui-wrong, .np-noten button, .np-stell button, .tt-info, .tg-tage, .tt-wrap, .sc-error, .pt-more .switch-row, .rk-monat, .rk-wert, .cx-body, .cx-ins button, .sn-feld, .ms-tile.active, .pv-card, .memo-setup .memo-opt.on, .cool-slots .on, .cool-pb.ok, .cool-bub, .du-nico > b, .sx-say, .sx-tip, .sx-in, .sx-keys button, .sx-fb, .sx-cell, .sx-tile, .sx-word, .sx-paper, .sx-pb, .sx-foot, .card:not(.sp-play), .list-card, .test-item, .pat-tile, .pat-price, .tut-card, .pd.done, .preview-note, .post, .ask-card, .ask-item, .k-share .ct, .age-card, .rescue-card, .flix-bubble, .rec-btn, .vt-step, .na-demo, .nq-btn, .geo-opt, .sm-account, .sp-level, .ttt-c, .memo-c.open, .ia-sheet, .memo-front, .memo-c.done .memo-front, .memo-opt, .song-sel, .en-line.me, .en-tile, .ch-ball small, .bd-pick, .bd-chip, .bio-slot.full, .bio-item, .ch-present, .c3-ov-card, .dna-aa, .mz-step, .d3-w, .d3-ab, .d3-syl, .d3-chip, .d3-piece, .m4-in, .ge2-ev, .eth-tag, .if-bit, .if-sw, .if-in, .mi3-chord, .mi3-griff, .sp-medal-new, #view-rewards .card, .ue-mix, .hw-neu, .ev-kal, .set-wrap > .card, .w-list, .ev-list, .hw-list, .geo-modes, .hw-fertig, .tm-ferien, .k-today ~ .ui-group, .leer, .w-search, .f-suche, .w-tile, .en-karte, .w-tipp, .wa-f, .dr-schritte button, .dr-quiz, .ans, .tt-set, #view-timetable .tt-set, #grades-hero:not([hidden]), .td-blick > div, #rewards-hero > .be-kopf, .q-item, .shop-item, .kl-neu, .to-instr, .grade-card .g-chip, dialog:not(.focus-dlg, .ms-zoom), .lp-blatt, .lp-leer, .lpr-erg, .lt-typ, .w-art .w-body, .papier) { color: var(--text); }
 :root { --grundton: #14286e; } :root[data-accent="lila"] { --grundton: #6a3fb5; } :root[data-accent="blau"] { --grundton: #0b67b2; } :root[data-accent="gruen"] { --grundton: #1c6b48; } :root[data-accent="gelb"] { --grundton: #8a5d00; } :root[data-accent="pink"] { --grundton: #b0286b; } :root[data-accent="rot"] { --grundton: #b02a1d; }
 :root, :root[data-accent], :root[data-theme="dark"][data-accent] { --grad: var(--accent) !important; --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 :root:not([data-theme="dark"]) { --accent-soft: color-mix(in srgb, var(--accent) 8%, var(--card)); }
@@ -122,7 +128,7 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 .nc-tabrow button.active, #klasse-main .segmented button.active { border-bottom-color: var(--accent); background: none !important; }
 
 /* ---------- Zeichnungen: überall derselbe Grund, dieselben drei Farben ---------- */
-.to-bild, .pm-bild { --bild: var(--k-bild); --tw: var(--k-tw); --hell: var(--mittel); --linie: var(--mittel); } /* --bild ist der Grund, --tw die Hauptfarbe darauf: auf Navy Weiß mit Navy, auf Weiß umgekehrt */
+.to-bild, .pm-bild { --bild: var(--k-bild); --tw: var(--k-tw); --hell: var(--mittel); --linie: var(--mittel); } /* --bild ist der Grund, --tw die Hauptfarbe darauf: im Navy-Design Schwarz mit Weiß, im hellen Design in der App-Farbe */
 :root .to-karte, :root[data-accent] .to-karte { --hell: var(--mittel); --linie: var(--mittel); } :root .to-bild, :root .to-bild:is(.bi-s, .bi-b, .bi-w), :root .to-karte .to-bild { background: var(--bild) !important; } .to-bild::after { display: none; }
 .to-bild text { fill: var(--tw); } .to-bild .fw, .to-bild .fn { fill: var(--tw); } .bi .lw { stroke: var(--tw); } .to-bild .fs { fill: var(--bild); } .to-bild .fr { fill: var(--mittel); } .bi .ls { stroke: var(--bild); } .bi-w.to-bild .fs { fill: var(--tw); } .bi-w.bi .ls { stroke: var(--tw); } .bi-w.to-bild .fw { fill: var(--bild); } .bi-w.bi .lw { stroke: var(--bild); }
 .schrift .linien, .bi .linien { stroke: color-mix(in srgb, var(--tw) 18%, transparent); } .schrift .tinte { stroke: var(--tw); } .fokus :is(.bahn, .lauf) { stroke: var(--tw); } .spiele .stein.w { fill: #fff; } .spiele .reihe { stroke: var(--tw); }
@@ -143,3 +149,6 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 :root[data-accent="eigen"] { --grundton: var(--e-ton, #14286e); } :root[data-grund="navy"][data-accent="eigen"] { background: var(--e-bg, #14286e); }
 :root[data-grund="navy"][data-accent="eigen"] body { --bg: var(--e-bg, #14286e); --card: var(--e-card, #1d3480); --fill: var(--e-fill, #2b4597); --feld: var(--e-fill, #2b4597); --fill-2: var(--e-fill-2, #233b8b); --line: var(--e-line, #2c4590); --line-2: var(--e-line-2, #4a64b4); --muted: var(--e-muted, #b9c8f0); --accent: var(--e-accent, #a9c8ff); --tief: color-mix(in srgb, var(--bg) 82%, #000); --mittel: var(--f-hell); }
 @media screen { .w-art .w-body { margin-inline: -6px; padding: 20px 14px; border-radius: var(--r-lg); background: var(--card); } } @media screen and (min-width: 700px) { .w-art .w-body { margin-inline: 0; padding: 26px 28px; } }
+/* Klaviertasten bleiben weiß und schwarz wie echt */ :root .to-bild:has(rect.fs[height="118"]) { --bild: #fff; --tw: #0b0c0f; }
+/* Auf Schwarz: Fachfarben kräftiger, der dritte Abschnitt im Lernplan weiß, der Einband vom Heft schwarz */
+:root[data-grund="navy"] .fz { background: color-mix(in srgb, var(--c, var(--muted)) 34%, var(--card)); color: color-mix(in srgb, var(--c, var(--muted)) 28%, #fff); } :root[data-grund="navy"] .lp-blatt { --t3: #fff; } :root[data-grund="navy"] .heft-deckel { background: var(--fill); }

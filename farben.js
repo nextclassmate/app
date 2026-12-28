@@ -61,7 +61,7 @@ function farbenSetzen(art) {
   if (stand === fbStand) return;
   fbStand = stand;
   const w = e ? farbWerte(e, art === 'dunkel' ? 'hell' : art) : {};
-  // Farbige Seite mit weißen Karten: Die Seite nimmt die dunklen Werte (--e-…, design.css), die Karten bleiben weiß
+  // Farbige Seite mit schwarzen Karten: Die Seite nimmt die dunklen Werte (--e-…, design.css), die Karten bleiben schwarz
   if (e && art !== 'nacht') { w['--e-ton'] = w['--feld']; for (const n of ['--bg', '--card', '--fill', '--fill-2', '--line', '--line-2', '--muted']) delete w[n]; delete w['--glass']; delete w['--feld']; delete w['--accent']; }
   if (e && art === 'dunkel') for (const [n, v] of Object.entries(farbWerte(e, 'dunkel'))) if (/^--(bg|card|fill|fill-2|line|line-2|muted|accent)$/.test(n)) w[`--e-${n.slice(2)}`] = v;
   for (const n of FB_NAMEN) { if (w[n]) wurzel.style.setProperty(n, w[n]); else wurzel.style.removeProperty(n); }
@@ -83,7 +83,7 @@ function fbMuster() {
   return [box, (e) => {
     const t = state.settings.theme, dunkel = t === 'dark' || (t === 'auto' && darkQuery.matches), text = { dunkel: '#ffffff', hell: '#101d4d' }, art = dunkel ? 'dunkel' : 'hell';
     for (const seite of [heute, tag]) {
-      const w = { ...farbWerte({ ...e, g: true }, art), ...(e.g ? {} : { hell: { '--bg': '#eef2fb', '--card': '#ffffff', '--muted': '#55618a' }, dunkel: { '--bg': '#14286e', '--card': '#1d3480', '--muted': '#b9c8f0' } }[art]), ...farbWerte(e, art), '--text': text[art] };
+      const w = { ...farbWerte({ ...e, g: true }, art), ...(e.g ? {} : { hell: { '--bg': '#eef2fb', '--card': '#ffffff', '--muted': '#55618a' }, dunkel: { '--bg': '#14286e', '--card': '#1d3480', '--muted': '#b9c8f0' } }[art]), ...farbWerte(e, art), '--text': text[art], ...(dunkel ? { '--card': '#0b0c0f' } : {}) };
       for (const [n, v] of Object.entries(w)) seite.style.setProperty(n, v);
     }
   }];
