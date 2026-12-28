@@ -44,7 +44,7 @@ const LWB_GRENZE = [
 ];
 lwWeg({
   id: 'fotosynthese', fach: 'bio', titel: 'Fotosynthese', kurz: 'Aus Luft, Wasser und Licht wird Zucker. Du betreibst selbst eine Blattfabrik und löst drei echte Forscherfälle.', zettel: ['bio/fotosynthese', 'bio/zellatmung'],
-  bild: '<g style="stroke:none"><circle class="fg" cx="190" cy="42" r="22"/><path style="fill:#2f9e5b" d="M34 148C26 78 92 38 182 82C172 150 98 178 34 148Z"/></g><g style="fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round"><path d="M18 166C62 134 104 112 148 96M84 126L82 92M84 126L122 134"/></g><g style="stroke:var(--lw-gelb);stroke-width:6;stroke-linecap:round"><path d="M158 62L146 72M184 76L180 90"/></g>',
+  bild: '<g style="stroke:none"><circle class="fg" cx="190" cy="42" r="22"/><path style="fill:#2f9e5b" d="M34 148C26 78 92 38 182 82C172 150 98 178 34 148Z"/></g><g style="fill:none;stroke:var(--tw);stroke-width:6;stroke-linecap:round"><path d="M18 166C62 134 104 112 148 96M84 126L82 92M84 126L122 134"/></g><g style="stroke:var(--lw-gelb);stroke-width:6;stroke-linecap:round"><path d="M158 62L146 72M184 76L180 90"/></g>',
   stationen: [
     { id: 'film', name: 'Die Zuckerfabrik im Blatt', sub: 'Bewegte Erklärung, 1 Minute', start: 'Jedes Blatt ist eine kleine Fabrik. Komm, wir schauen hinein.', film: [
       [`<circle class="fg rein" cx="530" cy="70" r="40"/><path class="fn rein" d="M150 250C150 120 290 80 480 150C420 270 270 310 150 250Z"/><path class="l" style="stroke:#1d6b3b" d="M110 284C200 240 320 200 440 168"/><path class="l lg zug" style="--n:2" pathLength="1" d="M490 104L440 134M524 122L500 156"/>${lsvT(170, 60, 'Blatt', 'g', 1)}`, 'Pflanzen essen nichts. Sie stellen ihre Nahrung *selbst her*, und zwar in den Blättern. Das heißt *Fotosynthese*.'],

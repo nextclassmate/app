@@ -43,7 +43,7 @@ const lweChat = () => {
 };
 lwWeg({
   id: 'tenses', fach: 'englisch', titel: 'Simple Past oder Present Perfect?', kurz: 'I did oder I have done? Mit einem Bild im Kopf weißt du sofort, welche Zeit passt.', zettel: ['englisch/simple-past-present-perfect', 'englisch/tenses-overview'],
-  bild: '<path style="fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round" d="M22 104H210M194 88L212 104L194 120"/><g style="stroke:none"><circle class="fg" cx="64" cy="104" r="17"/><path style="fill:none;stroke:var(--linie, var(--hell));stroke-width:9;stroke-linecap:round" d="M104 80C130 48 154 54 172 80"/></g><path style="stroke:#fff;stroke-width:4;stroke-dasharray:7 7" d="M176 44V146"/>',
+  bild: '<path style="fill:none;stroke:var(--tw);stroke-width:7;stroke-linecap:round;stroke-linejoin:round" d="M22 104H210M194 88L212 104L194 120"/><g style="stroke:none"><circle class="fg" cx="64" cy="104" r="17"/><path style="fill:none;stroke:var(--linie, var(--hell));stroke-width:9;stroke-linecap:round" d="M104 80C130 48 154 54 172 80"/></g><path style="stroke:var(--tw);stroke-width:4;stroke-dasharray:7 7" d="M176 44V146"/>',
   stationen: [
     { id: 'film', name: 'Punkt oder Brücke?', sub: 'Bewegte Erklärung, 1 Minute', start: 'Im Deutschen ist es fast egal, im Englischen nicht. Ich zeige dir das Bild, das alles klärt.', film: [
       [`<path class="l zug" pathLength="1" d="M60 200H580M560 184L582 200L560 216"/><circle class="fg rein" style="--n:2" cx="200" cy="200" r="22"/>${lsvT(200, 150, 'last week', '', 2)}${lsvT(500, 150, 'jetzt', '', 1)}<path class="l lx" d="M500 166V234"/>${lsvT(320, 70, 'I saw Tom last week.', 'g', 3)}`, '*Simple Past* ist ein Punkt auf der Zeitlinie. Es ist vorbei, und du weißt, wann es war.'],
@@ -90,7 +90,7 @@ const lweIfAlltag = () => {
 };
 lwWeg({
   id: 'if', fach: 'englisch', titel: 'If-Sätze', kurz: 'Möglich, ausgedacht oder zu spät: Wer das unterscheidet, bildet alle drei Typen richtig.', zettel: ['englisch/if-saetze'], grund: 'b',
-  bild: '<text x="70" y="112" style="font-size:76px;font-weight:780;fill:#fff;text-anchor:middle;letter-spacing:-.04em">if</text><g style="fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round"><path style="stroke:var(--lw-gelb)" d="M112 90C140 90 140 40 172 40H206M194 28L208 40L194 52"/><path style="stroke:#fff" d="M112 90H206M194 78L208 90L194 102"/><path style="stroke:var(--tief)" d="M112 90C140 90 140 140 172 140H206M194 128L208 140L194 152"/></g>',
+  bild: '<text x="70" y="112" style="font-size:76px;font-weight:780;fill:var(--tw);text-anchor:middle;letter-spacing:-.04em">if</text><g style="fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round"><path style="stroke:var(--lw-gelb)" d="M112 90C140 90 140 40 172 40H206M194 28L208 40L194 52"/><path style="stroke:var(--tw)" d="M112 90H206M194 78L208 90L194 102"/><path style="stroke:var(--mittel)" d="M112 90C140 90 140 140 172 140H206M194 128L208 140L194 152"/></g>',
   stationen: [
     { id: 'film', name: 'Drei Welten', sub: 'Bewegte Erklärung, 1 Minute', start: 'Es gibt drei Typen. Hinter jedem steckt eine einfache Frage: Kann das noch passieren?', film: [
       [`${lsvT(320, 70, 'If it rains, we will stay at home.', 'g', 0)}<circle class="fn rein" style="--n:2" cx="320" cy="190" r="56"/><path class="l zug" style="--n:3" pathLength="1" d="M292 192L314 214L352 166"/>${lsvT(320, 292, 'Das kann passieren', '', 4)}`, '*Typ 1* ist möglich. Im If-Teil steht Simple Present, im anderen Teil *will*.'],
