@@ -113,7 +113,7 @@ dialog { border-radius: var(--r-lg); border: 1px solid var(--rand); background: 
 .td-empty { display: block; text-align: left; padding: 8px 0; } .td-empty p { color: var(--muted); margin: 0 0 14px; }
 .pk-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 18px; } .pk-it { display: flex; align-items: center; gap: 10px; min-height: 44px; border: 0; background: none; box-shadow: none; padding: 0; color: var(--text); font-size: var(--s-text); text-align: left; border-radius: 0; } .pk-ic { flex: none; width: 21px; height: 21px; border: 1.5px solid var(--line-2); border-radius: var(--r-sm); display: grid; place-items: center; font-size: var(--s-klein); background: none; color: var(--on-accent); } .pk-it.on { color: var(--muted); text-decoration: none; background: none; opacity: 1; } .pk-it.on .pk-ic { background: var(--accent); border-color: var(--accent); }
 .td-cards { width: 100%; margin-top: 18px; display: flex; align-items: baseline; gap: 8px; border: 0; border-radius: var(--r-md); background: var(--fill); color: var(--text); padding: 14px 16px; font-size: var(--s-text); cursor: pointer; } .td-cards b { font-size: 22px; font-weight: 750; } .td-cards .nc-more { margin-left: auto; align-self: center; }
-#today-learn { margin-bottom: 30px; } .holiday-card { display: block; } .hol-icon { display: none; } 
+#today-learn { margin-bottom: 30px; } .holiday-card { display: block; } 
 
 
 /* ---------- Fachseiten: Quiz als ruhige Liste ---------- */

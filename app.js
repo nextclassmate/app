@@ -631,7 +631,7 @@ function render() {
   if (currentView === 'timetable') renderTimetable();
   if (currentView === 'homework') renderHomework();
   if (currentView === 'settings') renderSettings();
-  if (currentView === 'grades') renderGrades(); else if (MIT_PREMIUM) chartPreview = null;
+  if (currentView === 'grades') renderGrades();
   if (currentView === 'rewards') renderRewards();
   if (currentView === 'font' && typeof renderFont === 'function') renderFont(); // schrift.js lädt nach dieser Datei
   if (currentView === 'cards') renderCards();
@@ -826,7 +826,6 @@ function renderSettings() {
   renderNotifyInfo();
   renderPatternPicker();
   renderBackupInfo();
-  $('#set-v-klasse').textContent = state.profile?.grade ? `Klasse ${state.profile.grade}`.replace(/^Klasse (?=\D)/, '') : '';
   $('#p-name').value = state.profile?.name || '';
   $('#p-school').value = state.profile?.school || '';
   $('#p-grade-label').textContent = fillGradeSelect($('#p-grade'), state.profile?.school, state.profile?.grade, '–').label;
@@ -2096,10 +2095,10 @@ function fillGradeSelect(select, school, current, emptyText) {
 /* ---------- Profil und App-Farbe ---------- */
 $('#p-name').addEventListener('change', (e) => {
   if (!nameErlaubt(e.target.value)) { toast(NAME_GESPERRT); e.target.value = state.profile?.name || ''; return; }
-  state.profile = { ...state.profile, name: e.target.value.trim() }; save();
+  state.profile = { ...state.profile, name: e.target.value.trim() }; save(); renderProfil();
 });
 $('#p-school').addEventListener('change', (e) => { state.profile = { ...state.profile, school: e.target.value }; save(); renderSettings(); });
-$('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); });
+$('#p-grade').addEventListener('change', (e) => { state.profile = { ...state.profile, grade: Number(e.target.value) || null }; save(); renderProfil(); });
 $('#p-land').addEventListener('change', (e) => setLand(e.target.value));
 $('#farbe-eigen').addEventListener('click', () => farbenAuf());
 $$('#accent-picker [data-accent]').forEach((b) => b.addEventListener('click', () => {
@@ -2340,7 +2339,7 @@ const dayWord = (n, plural) => `${n} ${n === 1 ? 'Tag' : plural}`;
 function holidayState(now) {
   if (state.profile?.school === 'Uni / Hochschule') return null;
   const code = LAND_CODES[state.profile?.land];
-  if (!code) return { noLand: true };
+  if (!code) return null; // Bundesland eintragen: Einstellungen, oben „Bearbeiten“
   const today = iso(now);
   const items = FERIEN[code].map(([start, end, name]) => ({ start, end, name, icon: HOLIDAY_ICONS[name] }));
   const current = items.find((h) => h.start <= today && today <= h.end);
@@ -2359,14 +2358,6 @@ function renderHolidays() {
   const h = holidayState(now);
   card.hidden = !h;
   if (!h || currentView !== 'today') return;
-  if (h.noLand) {
-    const select = el('select', { 'aria-label': 'Bundesland', onchange: (e) => setLand(e.target.value) },
-      el('option', { value: '' }, 'Bundesland wählen'), ...Object.keys(LAND_CODES).map((l) => el('option', {}, l)));
-    card.replaceChildren(el('div', { class: 'card holiday-card' },
-      el('div', { class: 'hol-main' }, el('h2', {}, 'Wann sind die nächsten Ferien?'), el('p', { class: 'muted small' }, 'Wähle dein Bundesland, dann siehst du sie hier.')),
-      select));
-    return;
-  }
   const { current, next } = h;
   const day = (d) => parseIso(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
   const range = (x) => `${day(x.start)} bis ${day(x.end)}`;
@@ -2932,6 +2923,7 @@ function buyPattern(k) {
 }
 function renderPatternPicker() {
   const cur = state.settings.pattern || 'keins';
+  $('#set-v-muster').textContent = PATTERNS[cur]?.name || '';
   $('#pattern-picker').replaceChildren(...PATTERN_KEYS.filter(patternZeigen).map((k) => {
     const owned = ownedPatterns().includes(k);
     const t = patternTile(k, () => choosePattern(k), `${k === cur ? 'active' : ''} ${owned ? '' : 'locked'}`);
@@ -4293,12 +4285,8 @@ function ownedCharts() {
   return r.ownedCharts;
 }
 let chartPreview = null;
-// Diese Diagramme gehören zu Premium: Antippen zeigt ein ausgegrautes Beispiel. Die Noten selbst bleiben unberührt
+// Diese Diagramme gehören zu Premium und stehen ohne Premium unter „Mehr aus deinen Noten“ (noten-plus.js)
 const chartPremium = (id) => MIT_PREMIUM && !hatPremium() && ['bubbles', 'timeline'].includes(id);
-function chartBeispiel() {
-  const reihe = { Mathe: [4, 3, 3, 2, 2], Deutsch: [2, 3, 2, 2, 1], Englisch: [3, 2, 1, 2, 1], Bio: [2, 1, 2, 1, 1], Geschichte: [5, 4, 4, 3, 3] };
-  return Object.entries(reihe).map(([name, werte], n) => ({ name, avg: mean(werte), count: werte.length, grades: werte.map((v, i) => ({ value: String(v), scale: 'noten', kind: 'schriftlich', date: `2026-${['09-08', '09-29', '10-20', '11-17', '12-08'][i].replace(/\d$/, (z) => String((Number(z) + n) % 10))}` })) }));
-}
 function currentChart() {
   if (chartPreview) return chartPreview;
   const c = state.gradeSettings.chart;
@@ -4313,27 +4301,20 @@ function pickChart(c) {
     return;
   }
   endPreview(false);
-  if (chartPremium(c.id)) { chartPreview = c.id; renderGrades(); return; }
   chartPreview = null; state.gradeSettings.chart = c.id;
   save(); buzz(8); renderGrades();
 }
 function renderChartCard(avgs, scale) {
   const cur = currentChart();
-  $('#chart-picker').replaceChildren(...CHARTS.map((c) => {
+  $('#chart-picker').replaceChildren(...CHARTS.filter((c) => !chartPremium(c.id)).map((c) => {
     const owned = ownedCharts().includes(c.id);
     return el('button', { class: `chart-pick ${c.id === cur ? 'on' : ''} ${owned ? '' : 'locked'}`, onclick: () => pickChart(c), title: owned ? c.name : `${c.name} · ${c.price} Münzen` },
-      el('span', { class: 'cp-icon' }, c.icon), el('span', {}, c.name), chartPremium(c.id) && pmZeichen(true), !owned && el('i', {}, `🔒 ${c.price}`));
+      el('span', { class: 'cp-icon' }, c.icon), el('span', {}, c.name), !owned && el('i', {}, `🔒 ${c.price}`));
   }));
   const hints = { bars: 'Länger = besser.', radar: 'Je weiter außen, desto besser.', bubbles: 'Größer = besser.', timeline: 'Alle Noten über die Zeit, gute Noten oben.' };
   $('#chart-hint').textContent = hints[cur];
   const fn = { bars: gradeBars, radar: gradeRadar, bubbles: gradeBubbles, timeline: gradeTimeline }[cur];
-  const premium = chartPremium(cur), bild = $('#grades-chart');
-  bild.innerHTML = premium ? fn(chartBeispiel(), 'noten') : fn(avgs, scale);
-  bild.classList.toggle('pm-beispiel', premium);
-  if (premium) {
-    $('#chart-hint').textContent = 'Das ist ein Beispiel, nicht deine Noten.';
-    bild.append(el('button', { type: 'button', class: 'pm-davor', onclick: () => premiumAuf('noten') }, el('span', { class: 'pm-bald' }, uiIcon('crown'), 'Premium kommt bald')));
-  }
+  $('#grades-chart').innerHTML = fn(avgs, scale);
   $('#grades-chart').dataset.chart = cur;
 }
 const noData = (n) => `<p class="muted small">Sobald du Noten einträgst, erscheint hier dein Diagramm.${n ? ` (${n})` : ''}</p>`;
