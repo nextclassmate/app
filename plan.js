@@ -10,8 +10,13 @@ $('#tt-start').append(
   el('div', { class: 'ui-group' },
     planRow('grid-3x3', 'var(--blue)', 'Schnell eintragen', 'Fach wählen, Felder antippen, fertig', () => openPainter()),
     planRow('camera', 'var(--green)', 'Vom Foto übernehmen', 'Gedruckter Plan oder Screenshot', () => scanPlan()),
+    planRow('qr-code', 'var(--indigo)', 'Plan vom Freund holen', 'QR-Code scannen, fertig', () => planScannen()),
     planRow('clock', 'var(--orange)', 'Unterrichtszeiten', 'Schulbeginn, Stunden und Pausen', () => openTimes())));
+// Voriger Plan, sichtbar nur, solange es einen gibt (renderTimetableSettings in app.js)
+const ttAlt = planRow('history', 'var(--gray, #64748b)', 'Vorigen Plan zurückholen', 'Der Plan, den du ersetzt hast', () => ptTauschen()); ttAlt.id = 'tt-alt'; ttAlt.hidden = true;
 $('#tt-foot').append(
+  planRow('qr-code', 'var(--indigo)', 'Mit Freunden teilen', 'QR-Code zeigen, ohne Noten und Namen', () => planTeilen()),
+  planRow('scan-line', 'var(--indigo)', 'Plan vom Freund holen', 'QR-Code scannen', () => planScannen()), ttAlt,
   planRow('camera', 'var(--green)', 'Vom Foto übernehmen', 'Gedruckter Plan oder Screenshot', () => scanPlan()),
   planRow('clock', 'var(--orange)', 'Unterrichtszeiten', 'Schulbeginn, Stunden und Pausen', () => openTimes()),
   ...(MIT_KLASSE ? [planRow('users', 'var(--blue)', 'Mit Klasse teilen', 'Andere können deinen Plan übernehmen', () => shareClassPlan())] : []));
