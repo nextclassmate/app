@@ -170,7 +170,7 @@ Beim Anmelden fragt die App nach, falls Gerät und Konto verschiedene Daten habe
 | Speicherort | Inhalt | Lebensdauer |
 | --- | --- | --- |
 | localStorage | App-Daten, Token, Einstellungen, Zwischenstände | Bis zum Löschen der Browserdaten |
-| Cache des Service Workers | App-Dateien und Lernzettel | Bis zur nächsten Version |
+| Cache des Service Workers | App-Dateien und Lernzettel | Bis zum ersten Start mit der nächsten Version, unveränderte Dateien werden übernommen |
 | `profiles` | Benutzername, Hash des Notfall-Codes | Bis zur Kontolöschung |
 | `planner` | App-Daten des Kontos | Bis zur Kontolöschung |
 | `game_scores` | Bestwerte pro Spiel und Konto | Bis zur Kontolöschung |

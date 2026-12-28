@@ -104,7 +104,7 @@ function ncAskStats() {
   dlg.addEventListener('close', () => setTimeout(() => dlg.remove(), 300));
   document.body.append(dlg); dlg.showModal();
 }
-if (typeof earnTrophy === 'function') { const orig = earnTrophy; earnTrophy = function (n, reason) { const got = orig(n, reason); if (got > 0) ncWin(reason); return got; }; }
+ncDanach(() => { if (typeof earnTrophy !== 'function') return; const orig = earnTrophy; earnTrophy = function (n, reason) { const got = orig(n, reason); if (got > 0) ncWin(reason); return got; }; });
 
 function ncBusy() { return currentView === 'schnell' || document.querySelector('dialog[open]') || !document.getElementById('tutorial')?.hidden || document.body.classList.contains('logged-out') || (typeof sp !== 'undefined' && ((sp.game && !sp.game.over) || (sp.cool?.id && !sp.cool.over))); }
 function ncAskRating() {
@@ -204,12 +204,10 @@ if (localStorage.getItem('schulplaner.firstOpen')) {
   }
 })();
 
-/* ---------- Ladebildschirm ausblenden, sobald alles bereit ist ---------- */
-(function ncBootDone() {
+/* ---------- Ladebildschirm ausblenden, sobald das erste Bild gezeichnet ist (aufgerufen am Ende von app.js) ---------- */
+function ncBootDone() {
   const b = document.getElementById('nc-boot'); if (!b) return;
-  // Sobald alles bereit ist, geht es los. Mindestens 0,7 Sekunden, damit nichts aufblitzt und Nico hochgucken kann
-  const wait = Math.max(0, 700 - (Date.now() - (window.ncBootT0 || Date.now())));
   // Beim Ausblenden lässt sich die App darunter schon bedienen
-  setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 260); }, wait);
-})();
+  b.classList.add('done'); setTimeout(() => b.remove(), 260);
+}
 if (!document.getElementById('login')?.hidden) ncOnboarding();

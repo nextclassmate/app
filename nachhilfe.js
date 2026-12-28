@@ -44,4 +44,3 @@ function nhKarte() {
 $('#hilfe-toggle').addEventListener('change', (e) => { if (e.target.checked) delete state.settings.keineHilfe; else state.settings.keineHilfe = true; save(); });
 { const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); if (name === 'settings') $('#hilfe-toggle').checked = !state.settings.keineHilfe; return r; }; }
 $('#hilfe-toggle').checked = !state.settings.keineHilfe;
-if (currentView === 'today') renderToday();
