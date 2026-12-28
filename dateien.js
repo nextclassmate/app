@@ -1,5 +1,6 @@
 /* NextClassmate – Ordner: Scans, PDFs, Bilder und Notizen, nur für dich. Jedes Fach hat einen Ordner, eigene kommen dazu, darin geht eine Ebene
    Unterordner. Im Ordner eines Fachs stehen auch seine Karteikarten und Lernzettel, die bleiben aber dort gespeichert, wo sie sind.
+   Themen aus dem Lernstoff liegen als Verweis im Ordner (art „thema“, ziel „mathe/pythagoras“).
    Alles liegt in der Datenbank des Browsers auf diesem Gerät (IndexedDB), nichts wird übertragen und nichts wandert in Abgleich oder Sicherung.
    Jede Datei gehört dem Konto, mit dem sie abgelegt wurde: Meldet sich jemand anderes an, sieht er sie in der App nicht.
    PDFs zeichnet pdf.js (vendor/pdfjs), geladen erst beim ersten PDF. */
@@ -52,19 +53,24 @@ const daFehler = (e) => (e?.name === 'QuotaExceededError' ? 'Dein Speicher ist v
 // Der Ordner eines Fachs heißt „f:Mathe“ und braucht keinen Eintrag, eigene Ordner haben eine Nummer. '' heißt: ohne Ordner.
 // Dateien aus Version 12.48 kennen nur ihr Fach, sie landen dadurch von selbst im richtigen Ordner
 const daOrtVon = (d) => d.ort ?? (d.fach ? `f:${d.fach}` : '');
+// Ein gelöschter Fachordner bekommt einen Eintrag mit fach und aus (Zeitpunkt), das Fach selbst bleibt in Plan und Noten unberührt
 const DA_TAGE = 30, daRest = (d) => Math.max(0, Math.ceil(DA_TAGE - (Date.now() - d.weg) / 864e5));
 async function daStand() {
-  const wer = daIch(), [alle, mappen] = await Promise.all([daAlle(), daMappen()]), meine = alle.filter((d) => d.wer === wer), eigene = mappen.filter((m) => m.wer === wer);
+  const wer = daIch(), [alle, mappen] = await Promise.all([daAlle(), daMappen()]), meine = alle.filter((d) => d.wer === wer), mir = mappen.filter((m) => m.wer === wer), eigene = mir.filter((m) => !m.fach), aus = mir.filter((m) => m.fach);
   const da = meine.filter((d) => !d.weg), orte = new Map(), sort = (a, b) => a.name.localeCompare(b.name, 'de'), fest = new Set(Object.keys(state.subjects || {}));
   gradeSubjects().forEach((f) => fest.add(f)); if (!fest.size) ['Deutsch', 'Mathe', 'Englisch'].forEach((f) => fest.add(f));
   for (const k of [...meine.map(daOrtVon), ...eigene.map((m) => m.eltern)]) if (k?.startsWith('f:')) fest.add(k.slice(2)); // Fach nicht mehr im Plan: Der Ordner bleibt, solange etwas darin liegt
+  aus.forEach((m) => fest.delete(m.name));
   const oben = [...[...fest].filter(Boolean).map((f) => ({ key: `f:${f}`, name: f, fest: true })), ...eigene.filter((m) => !m.eltern && !m.weg).map((m) => ({ key: m.id, name: m.name, m }))].sort(sort);
   for (const o of oben) {
     orte.set(o.key, o); o.unter = eigene.filter((m) => m.eltern === o.key && !m.weg).map((m) => ({ key: m.id, name: m.name, m, eltern: o, unter: [] })).sort(sort);
     o.unter.forEach((u) => orte.set(u.key, u));
   }
   const in_ = (key) => da.filter((d) => (orte.has(daOrtVon(d)) ? daOrtVon(d) : '') === key);
-  return { da, oben, orte, eigene, in: in_, zahl: (o) => [o, ...o.unter].reduce((n, x) => n + in_(x.key).length, 0), korb: meine.filter((d) => d.weg).sort((a, b) => b.weg - a.weg), ohne: wer === 'geraet' ? [] : alle.filter((d) => d.wer === 'geraet' && !d.weg) };
+  // Gelöschte Ordner im Papierkorb. Ein Unterordner, der mit seinem Ordner gelöscht wurde, steht nicht extra da
+  const wegMit = (m) => { const z = m.weg || m.aus, k = [m.fach || m.id, ...eigene.filter((u) => u.eltern === (m.fach || m.id) && u.weg === z).map((u) => u.id)]; return { m, weg: z, unter: eigene.filter((u) => k.includes(u.id) && u !== m), drin: meine.filter((d) => d.weg === z && k.includes(daOrtVon(d))) }; };
+  const korbOrdner = [...eigene.filter((m) => m.weg && !mir.some((x) => (x.fach || x.id) === m.eltern && (x.weg || x.aus) === m.weg)), ...aus.filter((m) => daRest({ weg: m.aus }) > 0)].map(wegMit).sort((a, b) => b.weg - a.weg);
+  return { da, oben, orte, eigene, aus, korbOrdner, in: in_, alles: (o) => [o, ...o.unter].flatMap((x) => in_(x.key)), korb: meine.filter((d) => d.weg).sort((a, b) => b.weg - a.weg), ohne: wer === 'geraet' ? [] : alle.filter((d) => d.wer === 'geraet' && !d.weg) };
 }
 const daVollName = (o) => (o.eltern ? `${o.eltern.name} / ${o.name}` : o.name);
 // Das Fach, das laut Stundenplan gerade läuft
@@ -73,32 +79,45 @@ function daJetzt() { try { const s = hasOwnPlan() && dayStatus(new Date()); retu
 async function daAufraeumen() {
   const [alle, mappen] = await Promise.all([daAlle(), daMappen()]), alt = alle.filter((d) => d.weg && daRest(d) === 0).map((d) => d.id), voll = new Set(alle.filter((d) => !alt.includes(d.id)).map(daOrtVon));
   mappen.forEach((m) => { if (voll.has(m.id) && m.eltern) voll.add(m.eltern); });
-  const leer = mappen.filter((m) => m.weg && !voll.has(m.id)).map((m) => m.id);
+  const leer = mappen.filter((m) => m.weg && daRest(m) === 0 && !voll.has(m.id)).map((m) => m.id);
   if (alt.length || leer.length) await daWeg(alt, leer);
 }
 setTimeout(() => { if (window.indexedDB) daAufraeumen().catch(() => {}); }, 6000);
 async function daZurueckholen(d) {
-  const mappen = await daMappen(), m = mappen.find((x) => x.id === daOrtVon(d)), dazu = [m, m && mappen.find((x) => x.id === m.eltern)].filter((x) => x?.weg), { weg, ...rest } = d;
-  await daTun('readwrite', (l, i, o) => { l.put(rest); dazu.forEach(({ weg: w, ...x }) => o.put(x)); });
+  const { weg, ...rest } = d, her = daHer(await daMappen(), daOrtVon(d)); await daTun('readwrite', (l, i, o) => { l.put(rest); her(o); });
 }
+// Macht den Weg zu einem Ordner wieder sichtbar: ihn selbst und den Ordner darüber
+function daHer(mappen, key) {
+  const wer = daIch(), finde = (k) => mappen.find((x) => x.wer === wer && (x.fach || x.id) === k), m = finde(key), dazu = [m, m?.eltern && finde(m.eltern)].filter(Boolean);
+  return (o) => dazu.forEach((x) => { if (x.fach) o.delete(x.id); else if (x.weg) { const { weg, ...rest } = x; o.put(rest); } });
+}
+// Einen gelöschten Ordner zurückholen, mit allem, was zusammen mit ihm gelöscht wurde
+async function daOrdnerZurueck({ m, unter, drin }) {
+  const her = daHer(await daMappen(), m.fach || m.id), ohne = ({ weg, ...x }) => x;
+  await daTun('readwrite', (l, i, o) => { drin.forEach((d) => l.put(ohne(d))); unter.forEach((u) => o.put(ohne(u))); her(o); });
+}
+const daFachZurueck = async (S, m) => { await daOrdnerZurueck(S.korbOrdner.find((x) => x.m === m) || { m, unter: [], drin: [] }); };
 async function daOrdnerWeg(o, S) {
-  const keys = [o, ...o.unter].map((x) => x.key), drin = S.da.filter((d) => keys.includes(daOrtVon(d)));
-  if (drin.length && !confirm(`„${o.name}“ löschen? ${drin.length === 1 ? 'Eine Datei darin kommt' : `${drin.length} Dateien darin kommen`} in den Papierkorb und ${drin.length === 1 ? 'lässt' : 'lassen'} sich ${DA_TAGE} Tage lang zurückholen.`)) return;
+  const drin = S.alles(o);
+  if (!confirm(`„${o.name}“ löschen? ${o.m ? '' : 'Dein Fach bleibt mit Stundenplan und Noten erhalten. '}${drin.length ? `Der Ordner und was darin liegt (${daAnzahl(drin)}) kommen` : 'Der Ordner kommt'} in den Papierkorb. Dort kannst du ihn ${DA_TAGE} Tage lang zurückholen.`)) return;
   const weg = Date.now();
   try {
-    await daTun('readwrite', (l, i, s) => { drin.forEach((d) => l.put({ ...d, weg })); [o, ...o.unter].forEach((x) => s.put({ ...x.m, weg })); });
-    await daAufraeumen(); toast('Ordner gelöscht'); daAuf(o.eltern?.key || '');
+    await daTun('readwrite', (l, i, s) => { drin.forEach((d) => l.put({ ...d, weg })); [o, ...o.unter].forEach((x) => s.put(x.m ? { ...x.m, weg } : { id: daId(), wer: daIch(), fach: x.key, name: x.name, aus: weg })); });
+    toast('Ordner ist im Papierkorb'); daAuf(o.eltern?.key || '');
   } catch (e) { toast('Löschen hat nicht geklappt'); }
 }
 // Neuer Ordner (eltern: Schlüssel oder '') oder, mit alt, ein anderer Name
 function daOrdnerName(S, eltern, alt) {
   const feld = el('input', { type: 'text', value: alt?.name || '', maxlength: 40, autocomplete: 'off', required: true, placeholder: eltern ? 'Zum Beispiel Bruchrechnung' : 'Zum Beispiel Referate' });
+  const holen = async (m) => { try { await daFachZurueck(S, m); fenster.close(); daAuf(m.fach); } catch (e) { toast(daFehler(e)); } };
   const fenster = npDialog(alt ? 'Ordner umbenennen' : eltern ? 'Neuer Unterordner' : 'Neuer Ordner', 'da-aendern', el('form', { class: 'np-in', onsubmit: async (e) => {
     e.preventDefault(); const name = feld.value.trim(); if (!name) return;
+    const altes = !eltern && !alt && S.aus.find((x) => x.name.toLowerCase() === name.toLowerCase()); if (altes) { holen(altes); return; }
     if ((eltern ? S.orte.get(eltern).unter : S.oben).some((o) => o.key !== alt?.id && o.name.toLowerCase() === name.toLowerCase())) { toast('Diesen Ordner gibt es schon'); return; }
     const m = alt ? { ...alt, name } : { id: daId(), wer: daIch(), eltern, name };
     try { await daTun('readwrite', (l, i, o) => { o.put(m); }); fenster.close(); daAuf(m.id); } catch (x) { toast(daFehler(x)); }
-  } }, el('label', { class: 'np-feld' }, el('span', {}, 'Name'), feld), el('button', { class: 'btn primary' }, alt ? 'Speichern' : 'Anlegen')));
+  } }, el('label', { class: 'np-feld' }, el('span', {}, 'Name'), feld), el('button', { class: 'btn primary' }, alt ? 'Speichern' : 'Anlegen'),
+    !alt && !eltern && S.aus.length > 0 && el('div', { class: 'da-felder' }, el('p', { class: 'muted' }, 'Oder einen gelöschten Fachordner zurückholen:'), el('div', { class: 'da-chips' }, S.aus.map((m) => el('button', { type: 'button', class: 'btn', onclick: () => holen(m) }, m.name))))));
   feld.focus();
 }
 
@@ -157,17 +176,55 @@ const daHash = () => (daWo ? `dateien/${encodeURIComponent(daWo)}` : 'dateien');
 let daEltern = '';
 const daZurueck = () => daAuf(daWo === 'papierkorb' ? '' : daEltern);
 
-const daAnzahl = (n) => (n === 1 ? '1 Datei' : n ? `${n} Dateien` : 'Leer');
+const daAnzahl = (l) => { const n = l.length, t = l.filter((d) => d.art === 'thema').length; return !n ? 'Leer' : t === n ? wPl(n, 'Thema', 'Themen') : t ? `${n} Einträge` : wPl(n, 'Datei', 'Dateien'); };
 const daSymbol = (o) => { const i = subjectIcon(o.name); return i === 'book' && !o.fest ? 'folder' : i; };
-const daKachel = (o, n) => el('button', { type: 'button', class: 'da-kachel', onclick: () => daAuf(o.key) }, el('span', { class: 'da-mappe', 'aria-hidden': 'true' }, uiIcon(daSymbol(o))), el('b', { class: 'keep-emo' }, o.name), el('small', {}, daAnzahl(n)));
+const daKachel = (o, l) => el('button', { type: 'button', class: 'da-kachel', onclick: () => daAuf(o.key) }, el('span', { class: 'da-mappe', 'aria-hidden': 'true' }, uiIcon(daSymbol(o))), el('b', { class: 'keep-emo' }, o.name), el('small', {}, daAnzahl(l)));
 const daZeile = (d, auf) => el('button', { type: 'button', class: 'ui-row da-zeile', onclick: auf || (() => daZeigen(d)) },
-  el('span', { class: 'da-mini', 'aria-hidden': 'true' }, d.mini ? el('img', { src: d.mini, alt: '' }) : uiIcon(d.art === 'notiz' ? 'sticky-note' : 'file-text')),
-  el('span', { class: 'ui-row-t' }, el('b', { class: 'keep-emo' }, d.name), el('small', { class: 'da-klein' }, d.weg ? `Noch ${daRest(d)} ${daRest(d) === 1 ? 'Tag' : 'Tage'}` : [new Date(d.am).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }), d.seiten > 1 && `${d.seiten} Seiten`, d.art === 'notiz' ? d.kurz : daGroesse(d.groesse)].filter(Boolean).join(' · '))), uiIcon('chevron-right', 'ui-chev'));
+  el('span', { class: 'da-mini', 'aria-hidden': 'true' }, d.mini ? el('img', { src: d.mini, alt: '' }) : uiIcon({ notiz: 'sticky-note', thema: 'book-open' }[d.art] || 'file-text')),
+  el('span', { class: 'ui-row-t' }, el('b', { class: 'keep-emo' }, d.name), el('small', { class: 'da-klein' }, d.weg ? `Noch ${wPl(daRest(d), 'Tag', 'Tage')}` : d.art === 'thema' ? `Thema aus ${wName(d.ziel.split('/')[0])}` : [new Date(d.am).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }), d.seiten > 1 && `${d.seiten} Seiten`, d.art === 'notiz' ? d.kurz : daGroesse(d.groesse)].filter(Boolean).join(' · '))), uiIcon('chevron-right', 'ui-chev'));
 
+// Ein Thema aus dem Lernstoff: Tippen öffnet es, daneben lässt es sich verschieben und entfernen
+let daVon = null;
+const daThemaAuf = (d) => { const [f, i] = d.ziel.split('/'); wissenOpen(f, i); daVon = { ort: daWo, ziel: d.ziel }; };
+const daThemaZeile = (d) => el('div', { class: 'da-thema' }, daZeile(d, () => daThemaAuf(d)), el('button', { type: 'button', class: 'nc-icon', 'aria-label': `${d.name}: verschieben oder entfernen`, onclick: () => daThemaAendern(d) }, uiIcon('ellipsis')));
+async function daThemaAendern(d) {
+  let S; try { S = await daStand(); } catch (e) { return; }
+  const wahl = el('select', {}, el('option', { value: '' }, 'Ohne Ordner'), S.oben.flatMap((o) => [o, ...o.unter]).map((o) => el('option', { value: o.key, selected: o.key === daOrtVon(d) }, daVollName(o))));
+  const tun = (f) => async () => { try { await f(); fenster.close(); } catch (e) { toast(daFehler(e)); } renderDateien(); };
+  const fenster = npDialog(d.name, 'da-aendern', el('div', { class: 'np-in' }, el('label', { class: 'np-feld' }, el('span', {}, 'Ordner'), wahl),
+    el('button', { type: 'button', class: 'btn primary', onclick: tun(() => daAendern({ ...d, ort: wahl.value })) }, 'Speichern'),
+    el('button', { type: 'button', class: 'btn danger', onclick: tun(() => daWeg([d.id])) }, 'Aus dem Ordner nehmen'),
+    el('p', { class: 'np-klein' }, 'Das Thema selbst bleibt unter „Lernplan“ bei „Themen“.')));
+}
+// Themen aussuchen: antippen legt sie in den Ordner, noch einmal antippen nimmt sie wieder heraus
+async function daThemaWahl(S, hier) {
+  try { await wIndex(); } catch (e) { toast('Die Themen lassen sich gerade nicht laden. Versuch es nochmal.'); return; }
+  const ort = hier?.key || '', drin = new Map(S.in(ort).filter((d) => d.art === 'thema').map((d) => [d.ziel, d])), klasse = +state.profile?.grade || 0;
+  const faecher = [...new Set(wk.index.map((a) => a.f))].sort((a, b) => wName(a).localeCompare(wName(b), 'de')), eigenes = fachOf(hier?.eltern?.name || hier?.name || '');
+  const suche = el('input', { type: 'search', placeholder: 'Thema suchen', 'aria-label': 'Thema suchen', autocomplete: 'off', oninput: () => zeig() });
+  const fach = el('select', { 'aria-label': 'Fach', onchange: () => zeig() }, el('option', { value: '' }, 'Alle Fächer'), faecher.map((f) => el('option', { value: f, selected: f === eigenes }, wName(f))));
+  const liste = el('div', { class: 'da-themen' }), passt = (a) => klasse >= a.v && klasse <= a.z;
+  const zeile = (a) => {
+    const ziel = `${a.f}/${a.i}`, k = el('button', { type: 'button', class: 'ui-row', 'aria-pressed': String(drin.has(ziel)), onclick: async () => {
+      if (k.disabled) return; k.disabled = true;
+      try { const alt = drin.get(ziel); if (alt) { await daWeg([alt.id]); drin.delete(ziel); } else drin.set(ziel, await daNeu({ name: a.t, ort, art: 'thema', ziel }, [])); } catch (e) { toast(daFehler(e)); }
+      k.disabled = false; k.setAttribute('aria-pressed', String(drin.has(ziel))); zeichen();
+    } }, el('span', { class: 'ui-row-t' }, el('b', {}, a.t), el('small', {}, [!fach.value && wName(a.f), wLevel(a)].filter(Boolean).join(' · ')))), zeichen = () => { $('.ui-i', k)?.remove(); k.append(uiIcon(drin.has(ziel) ? 'check' : 'plus')); };
+    zeichen(); return k;
+  };
+  const zeig = () => {
+    const w = suche.value.trim().toLowerCase().split(/\s+/).filter(Boolean), l = wk.index.filter((a) => (!fach.value || a.f === fach.value) && w.every((x) => `${a.t} ${a.b} ${a.s}`.toLowerCase().includes(x)));
+    l.sort((a, b) => w.length && (w.every((x) => b.t.toLowerCase().includes(x)) - w.every((x) => a.t.toLowerCase().includes(x))) || passt(b) - passt(a)); // Treffer im Titel zuerst, dann die eigene Klasse
+    liste.replaceChildren(...(l.length ? [el('div', { class: 'ui-group' }, l.slice(0, 60).map(zeile)), l.length > 60 && el('p', { class: 'muted small' }, 'Such nach einem Wort oder wähl ein Fach, um mehr zu finden.')] : [el('p', { class: 'muted' }, 'Dazu gibt es noch kein Thema.')]).filter(Boolean)); liste.scrollTop = 0;
+  };
+  const fenster = npDialog('Themen hinzufügen', 'da-aendern da-themenwahl', el('div', { class: 'np-in' }, el('div', { class: 'da-suche' }, suche, fach), liste, el('button', { type: 'button', class: 'btn primary', onclick: () => fenster.close() }, 'Fertig')));
+  fenster.addEventListener('close', () => renderDateien()); zeig();
+}
 function daHinzuWahl(S, hier) {
   const ort = hier?.key || '', wahl = el('input', { type: 'file', multiple: true, hidden: true, onchange: (e) => { const f = [...e.target.files]; fenster.close(); if (f.length) daHinzu(f, ort); } });
   const zeile = (icon, titel, text, tun) => lnZeile(icon, titel, text, () => { fenster.close(); tun(); });
   const fenster = npDialog('Hinzufügen', 'da-aendern', el('div', { class: 'da-wahl' }, wahl,
+    zeile('book-open', 'Thema', 'Aus dem Lernstoff der App', () => daThemaWahl(S, hier)),
     lnZeile('file-text', 'Datei oder Bild', 'PDF, Foto oder andere Datei', () => wahl.click()),
     zeile('sticky-note', 'Notiz', 'Selbst etwas aufschreiben', () => daNotizNeu(ort)),
     !hier?.eltern && zeile('folder', hier ? 'Unterordner' : 'Ordner', hier ? `Kommt in „${hier.name}“` : 'Mit eigenem Namen', () => daOrdnerName(S, ort))));
@@ -178,9 +235,9 @@ async function daNotizNeu(ort) {
 const daTag = () => `${todayIso().slice(8)}.${todayIso().slice(5, 7)}.`;
 
 // Karteikarten und Lernzettel zu einem Ordner, der wie ein Fach heißt
-function daZumFach(o) {
+function daZumFach(o, drin) {
   const f = fachOf(o.name), stapel = state.decks.filter((d) => !d.pack && d.subject && (d.subject === o.name || (f && fachOf(d.subject) === f)));
-  const w = wData(), zettel = f && wk.index ? [...new Set([...w.merk, ...w.zuletzt])].map(wFind).filter((a) => a?.f === f).slice(0, 4) : [];
+  const w = wData(), zettel = f && wk.index ? [...new Set([...w.merk, ...w.zuletzt])].map(wFind).filter((a) => a?.f === f && !drin.some((d) => d.ziel === `${a.f}/${a.i}`)).slice(0, 4) : [];
   if (f && !wk.index && !wk.fail) wIndex().then(() => { if (currentView === 'dateien') renderDateien(); }).catch(() => {});
   return [
     ...(stapel.length ? lnGruppe('Karteikarten', stapel.map((d) => lnZeile('layers', d.name, d.cards.length === 1 ? '1 Karte' : `${d.cards.length} Karten`, () => { openDeckId = d.id; showView('cards'); }))) : []),
@@ -188,8 +245,24 @@ function daZumFach(o) {
   ];
 }
 
+// „Bearbeiten“ oben rechts: in jedem Ordner an derselben Stelle
+async function daOrdnerMenue() {
+  let S; try { S = await daStand(); } catch (e) { return; }
+  const o = S.orte.get(daWo); if (!o) return;
+  const zeile = (icon, titel, text, tun) => lnZeile(icon, titel, text, () => { fenster.close(); tun(); });
+  const fenster = npDialog(o.name, 'da-aendern', el('div', { class: 'da-wahl' }, o.m && zeile('pencil', 'Umbenennen', '', () => daOrdnerName(S, o.eltern?.key || '', o.m)),
+    zeile('trash-2', 'Ordner löschen', o.m ? `Lässt sich ${DA_TAGE} Tage lang zurückholen` : 'Dein Fach mit Stundenplan und Noten bleibt', () => daOrdnerWeg(o, S))));
+}
+$('#ordner-edit').addEventListener('click', daOrdnerMenue);
+// Die wichtigsten Tools gleich in der Übersicht, alle anderen stehen im Reiter daneben
+function daTools() {
+  const k = (art, titel, bild, auf) => toKachel(art, titel, '', bild, auf);
+  return el('section', { class: 'da-tools' }, el('div', { class: 'da-kopf' }, el('h2', { class: 'ui-label' }, 'Tools'), el('button', { type: 'button', class: 'nc-link', onclick: () => showView('werkzeuge') }, 'Alle Tools')),
+    el('div', { class: 'da-toolreihe' }, k('rechner', 'Rechner', toRechner(), () => rechnerAuf()), k('fokus', 'Fokus', toFokus(fokusW.min), () => showView('fokus')), k('schrift', 'Schrift', toSchrift(), () => showView('font')), k('spiele', 'Spiele', toSpiele(), () => showView('spiele')), biKachel('musik', 'Musik', '', () => showView('musik'))));
+}
+
 async function renderDateien() {
-  const ich = ++daLauf, box = $('#dateien-main'), kopf = () => { $('#view-title').textContent = daWo === 'papierkorb' ? 'Papierkorb' : daWo ? daName : 'Ordner'; $('#top-back').hidden = !daWo; $('#view-dateien .ordner-tabs').hidden = !!daWo; };
+  const ich = ++daLauf, box = $('#dateien-main'), kopf = () => { $('#view-title').textContent = daWo === 'papierkorb' ? 'Papierkorb' : daWo ? daName : 'Ordner'; $('#top-back').hidden = !daWo; $('#ordner-edit').hidden = !daWo || daWo === 'papierkorb'; $('#view-dateien .ordner-tabs').hidden = !!daWo; };
   if (daWo.startsWith('f:')) daName = daWo.slice(2); kopf();
   let S; try { S = await daStand(); } catch (e) { S = null; }
   if (ich !== daLauf || currentView !== 'dateien') return;
@@ -198,32 +271,35 @@ async function renderDateien() {
   const o = S.orte.get(daWo); if (daWo && !o) { daAuf(''); return; }
   daEltern = o?.eltern?.key || ''; daName = o?.name || ''; kopf();
   const drin = S.in(daWo), neu = el('div', { class: 'da-knoepfe' }, el('button', { type: 'button', class: 'btn primary', onclick: blattScannen }, uiIcon('camera'), ' Blatt scannen'), el('button', { type: 'button', class: 'btn', onclick: () => daHinzuWahl(S, o) }, uiIcon('plus'), ' Hinzufügen'));
-  const liste = drin.length > 0 && el('div', { class: 'ui-group' }, drin.map((d) => daZeile(d)));
+  const liste = drin.length > 0 && el('div', { class: 'ui-group' }, drin.map((d) => (d.art === 'thema' ? daThemaZeile(d) : daZeile(d))));
   if (o) {
     box.replaceChildren(...[neu,
-      o.unter.length > 0 && el('div', { class: 'da-ordner' }, o.unter.map((u) => daKachel(u, S.zahl(u)))),
-      liste || (!o.unter.length && leerStand('folder', 'Noch leer', 'Scanne ein Blatt oder füge eine Datei oder Notiz hinzu.')),
-      ...(o.eltern ? [] : daZumFach(o)),
-      o.m && el('div', { class: 'da-fuss' }, el('button', { type: 'button', class: 'nc-link', onclick: () => daOrdnerName(S, o.eltern?.key || '', o.m) }, 'Ordner umbenennen'), el('button', { type: 'button', class: 'nc-link', onclick: () => daOrdnerWeg(o, S) }, 'Ordner löschen')),
+      o.unter.length > 0 && el('div', { class: 'da-ordner' }, o.unter.map((u) => daKachel(u, S.alles(u)))),
+      liste || (!o.unter.length && leerStand('folder', 'Noch leer', 'Scanne ein Blatt oder leg Themen, Dateien und Notizen hinein.', el('button', { type: 'button', class: 'btn', onclick: () => daThemaWahl(S, o) }, 'Themen aussuchen'))),
+      ...(o.eltern ? [] : daZumFach(o, drin)),
     ].flat().filter(Boolean));
     return;
   }
   box.replaceChildren(...[neu,
     S.ohne.length > 0 && el('div', { class: 'card papier da-ohne' }, el('p', {}, `${S.ohne.length === 1 ? 'Eine Datei wurde' : `${S.ohne.length} Dateien wurden`} auf diesem Gerät ohne Konto abgelegt. ${S.ohne.length === 1 ? 'Ist das deine' : 'Sind das deine'}?`), el('button', { type: 'button', class: 'btn small-btn', onclick: async () => { try { await daUmziehen('geraet', daIch()); } catch (e) { toast(daFehler(e)); } renderDateien(); } }, 'Zu meinen Ordnern')),
-    el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.zahl(x)))),
+    daTools(), el('h2', { class: 'ui-label' }, 'Deine Ordner'),
+    el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.alles(x)))),
     ...(liste ? [el('h2', { class: 'ui-label' }, 'Ohne Ordner'), liste] : []),
-    S.korb.length > 0 && el('div', { class: 'ui-group' }, lnZeile('trash-2', 'Papierkorb', '', () => daAuf('papierkorb'), String(S.korb.length))),
+    S.korb.length + S.korbOrdner.length > 0 && el('div', { class: 'ui-group' }, lnZeile('trash-2', 'Papierkorb', '', () => daAuf('papierkorb'), String(S.korb.length + S.korbOrdner.length))),
     el('p', { class: 'muted small da-hinweis' }, 'Nur für dich: Dateien und Notizen bleiben auf diesem Gerät und werden nicht hochgeladen. Sie sind deshalb auch nicht in deinem Konto und nicht in der Sicherung. Wichtiges speicherst du zusätzlich woanders.'),
   ].filter(Boolean));
 }
 function daKorb(box, S) {
+  // d ist eine Datei oder, mit m, ein Ordner
   const wahl = (d) => {
+    const o = d.m && d, zurueck = () => (o ? daOrdnerZurueck(o) : daZurueckholen(d));
+    const endgueltig = () => (o ? daTun('readwrite', (l, i, s) => { o.drin.forEach((x) => { l.delete(x.id); i.delete(x.id); }); o.unter.forEach((x) => s.delete(x.id)); if (o.m.fach) s.put({ ...o.m, aus: 1 }); else s.delete(o.m.id); }) : daWeg([d.id]));
     const tun = (f, text) => async () => { try { await f(); fenster.close(); toast(text); } catch (e) { toast('Das hat nicht geklappt. Versuch es nochmal.'); } renderDateien(); };
-    const fenster = npDialog(d.name, 'da-aendern', el('div', { class: 'np-in' }, el('p', { class: 'muted' }, `Wird in ${daRest(d)} ${daRest(d) === 1 ? 'Tag' : 'Tagen'} endgültig gelöscht.`), el('button', { type: 'button', class: 'btn primary', onclick: tun(() => daZurueckholen(d), 'Wieder da') }, 'Zurückholen'), el('button', { type: 'button', class: 'btn danger', onclick: tun(async () => { await daWeg([d.id]); await daAufraeumen(); }, 'Endgültig gelöscht') }, 'Endgültig löschen')));
+    const fenster = npDialog(o ? o.m.name : d.name, 'da-aendern', el('div', { class: 'np-in' }, el('p', { class: 'muted' }, `${o?.drin.length ? `Mit Inhalt: ${daAnzahl(o.drin)}. ` : ''}Wird in ${wPl(daRest(d), 'Tag', 'Tagen')} endgültig gelöscht.`), el('button', { type: 'button', class: 'btn primary', onclick: tun(zurueck, 'Wieder da') }, 'Zurückholen'), el('button', { type: 'button', class: 'btn danger', onclick: tun(endgueltig, 'Endgültig gelöscht') }, 'Endgültig löschen')));
   };
-  if (!S.korb.length) { box.replaceChildren(leerStand('trash-2', 'Der Papierkorb ist leer', `Was du löschst, bleibt hier noch ${DA_TAGE} Tage.`)); return; }
-  box.replaceChildren(el('div', { class: 'ui-group' }, S.korb.map((d) => daZeile(d, () => wahl(d)))),
-    el('div', { class: 'da-fuss' }, el('button', { type: 'button', class: 'nc-link', onclick: async () => { if (!confirm(`Alles im Papierkorb endgültig löschen? Das sind ${daAnzahl(S.korb.length)}.`)) return; try { await daWeg(S.korb.map((d) => d.id)); await daAufraeumen(); } catch (e) { toast('Löschen hat nicht geklappt'); } renderDateien(); } }, 'Papierkorb leeren')));
+  if (!S.korb.length && !S.korbOrdner.length) { box.replaceChildren(leerStand('trash-2', 'Der Papierkorb ist leer', `Was du löschst, bleibt hier noch ${DA_TAGE} Tage.`)); return; }
+  box.replaceChildren(el('div', { class: 'ui-group' }, S.korbOrdner.map((o) => lnZeile('folder', o.m.name, `Ordner · Noch ${wPl(daRest(o), 'Tag', 'Tage')}`, () => wahl(o))), S.korb.map((d) => daZeile(d, () => wahl(d)))),
+    el('div', { class: 'da-fuss' }, el('button', { type: 'button', class: 'nc-link', onclick: async () => { if (!confirm(`Alles im Papierkorb endgültig löschen?`)) return; try { const alt = S.eigene.filter((m) => m.weg).map((m) => m.id); await daTun('readwrite', (l, i, s) => { S.korb.forEach((d) => { l.delete(d.id); i.delete(d.id); }); alt.forEach((id) => s.delete(id)); S.aus.forEach((m) => s.put({ ...m, aus: 1 })); }); } catch (e) { toast('Löschen hat nicht geklappt'); } renderDateien(); } }, 'Papierkorb leeren')));
 }
 
 /* ---------- Eine Datei ansehen ---------- */

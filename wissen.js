@@ -88,7 +88,7 @@ const wSkeleton = () => el('div', { class: 'w-skel', 'aria-hidden': 'true' }, Ar
 function renderWissen() {
   const box = $('#wissen-main'), key = wissenHash();
   if (!wk.index) { box.replaceChildren(wk.fail ? wFail() : wSkeleton()); box.dataset.key = ''; wIndex().then(() => currentView === 'wissen' && renderWissen()).catch(() => { if (currentView === 'wissen') box.replaceChildren(wFail()); }); return; }
-  $('#view-title').textContent = wk.fach ? wName(wk.fach) : wk.alle ? 'Alle Fächer' : 'Lernen';
+  $('#view-title').textContent = wk.fach ? wName(wk.fach) : wk.alle ? 'Alle Fächer' : 'Themen';
   $('#top-back').hidden = !wk.fach && !wk.alle;
   $('#view-wissen .lern-tabs').hidden = !!wk.fach || !!wk.alle;
   if (wk.id) { if (box.dataset.key !== key) wArtikel(box, key); return; }
@@ -347,7 +347,7 @@ document.addEventListener('keydown', (e) => {
   if (document.body.classList.contains('logged-out') || document.querySelector('dialog[open]')) return;
   if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); sucheAuf(); }
 });
-$('#top-back').addEventListener('click', () => { if (currentView === 'dateien' && daWo) daZurueck(); else if (currentView === 'schnell') schnellZurueck(); else if (currentView === 'spick') spickZurueck(); else if (currentView === 'lernweg') lwZurueck(); else if (currentView === 'music' && musikTools) showView('musik'); else if (currentView === 'wissen' && wk.id) wissenOpen(wk.fach); else if (currentView === 'wissen') wissenOpen(); else if (W_FAECHER[currentView]) wissenOpen(currentView); else if (currentView === 'probieren' && enW.id) probierenAuf(); else if (currentView === 'probieren' && enW.f) { const f = enW.f; enW.f = ''; if (enW.von) wissenOpen(f); else showView('probieren'); } else if (currentView === 'lerntyp') wissenOpen(); else if (NAV_ZURUECK[currentView]) showView(NAV_ZURUECK[currentView]); else showView('ueben'); });
+$('#top-back').addEventListener('click', () => { if (currentView === 'dateien' && daWo) daZurueck(); else if (currentView === 'schnell') schnellZurueck(); else if (currentView === 'spick') spickZurueck(); else if (currentView === 'lernweg') lwZurueck(); else if (currentView === 'music' && musikTools) showView('musik'); else if (currentView === 'wissen' && wk.id && daVon?.ziel === `${wk.fach}/${wk.id}`) daAuf(daVon.ort); else if (currentView === 'wissen' && wk.id) wissenOpen(wk.fach); else if (currentView === 'wissen') wissenOpen(); else if (W_FAECHER[currentView]) wissenOpen(currentView); else if (currentView === 'probieren' && enW.id) probierenAuf(); else if (currentView === 'probieren' && enW.f) { const f = enW.f; enW.f = ''; if (enW.von) wissenOpen(f); else showView('probieren'); } else if (currentView === 'lerntyp') wissenOpen(); else if (NAV_ZURUECK[currentView]) showView(NAV_ZURUECK[currentView]); else showView('ueben'); });
 // Quizseiten der Fächer bekommen denselben Kopf wie die Lernzettel
 function fachKopf(name) {
   if (!W_FAECHER[name] || name === 'lernen') return;
@@ -358,9 +358,9 @@ function fachKopf(name) {
 }
 { const o = showView; showView = function (name, ...a) { const r = o.call(this, name, ...a); fachKopf(name); if (isPractice(name)) $('#top-back').hidden = false; return r; }; }
 
-/* ---------- Lernen, Plan und Ordner: Reiter oben auf der Seite, auf Handy und Computer gleich ---------- */
-const LERN_TABS = [['wissen', 'Themen'], ['ueben', 'Üben'], ['cards', 'Karteikarten'], ['lernplan', 'Lernplan']];
+/* ---------- Lernplan, Plan und Ordner: Reiter oben auf der Seite, auf Handy und Computer gleich ---------- */
+const LERN_TABS = [['lernplan', 'Lernplan'], ['wissen', 'Themen'], ['ueben', 'Üben'], ['cards', 'Karteikarten']];
 const ORDNER_TABS = [['dateien', 'Ordner'], ['werkzeuge', 'Tools']];
 const PLAN_TABS = [['homework', 'Kalender und Aufgaben', 'Kalender'], ['timetable', 'Stundenplan'], ['grades', 'Noten']];
 const reiterAuf = (k) => { if (k === 'wissen') return wissenOpen(); if (k === 'cards') openDeckId = null; showView(k); };
-for (const [name, cls, tabs] of [['Lernen', 'lern-tabs', LERN_TABS], ['Plan', 'plan-tabs', PLAN_TABS], ['Ordner', 'ordner-tabs', ORDNER_TABS]]) for (const [v] of tabs) $(`#view-${v}`).prepend(el('div', { class: `nc-tabrow haupt-tabs ${cls}`, role: 'tablist', 'aria-label': name }, tabs.map(([k, n]) => el('button', { role: 'tab', 'aria-selected': String(k === v), class: k === v ? 'active' : '', onclick: () => reiterAuf(k) }, n))));
+for (const [name, cls, tabs] of [['Lernplan', 'lern-tabs', LERN_TABS], ['Plan', 'plan-tabs', PLAN_TABS], ['Ordner', 'ordner-tabs', ORDNER_TABS]]) for (const [v] of tabs) $(`#view-${v}`).prepend(el('div', { class: `nc-tabrow haupt-tabs ${cls}`, role: 'tablist', 'aria-label': name }, tabs.map(([k, n]) => el('button', { role: 'tab', 'aria-selected': String(k === v), class: k === v ? 'active' : '', onclick: () => reiterAuf(k) }, n))));
