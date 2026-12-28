@@ -183,6 +183,8 @@ const daZurueck = () => daAuf(daWo === 'papierkorb' ? '' : daEltern);
 const daAnzahl = (l) => { const n = l.length, t = l.filter((d) => d.art === 'thema').length; return !n ? 'Leer' : t === n ? wPl(n, 'Thema', 'Themen') : t ? `${n} Einträge` : wPl(n, 'Datei', 'Dateien'); };
 const daSymbol = (o) => { const i = subjectIcon(o.name); return i === 'book' && !o.fest ? 'folder' : i; };
 const daKachel = (o, l) => el('button', { type: 'button', class: 'da-kachel', onclick: () => daAuf(o.key) }, el('span', { class: 'da-mappe', 'aria-hidden': 'true' }, uiIcon(daSymbol(o))), el('b', { class: 'keep-emo' }, o.name), el('small', {}, daAnzahl(l)));
+// Letzte Kachel: ein eigener Ordner, damit niemand unter „Hinzufügen“ danach suchen muss
+const daNeuKachel = (S, eltern = '') => el('button', { type: 'button', class: 'da-kachel da-neu', onclick: () => daOrdnerName(S, eltern) }, el('span', { class: 'da-mappe', 'aria-hidden': 'true' }, uiIcon('plus')), el('b', {}, eltern ? 'Neuer Unterordner' : 'Neuer Ordner'));
 const daZeile = (d, auf) => el('button', { type: 'button', class: 'ui-row da-zeile', onclick: auf || (() => daZeigen(d)) },
   el('span', { class: 'da-mini', 'aria-hidden': 'true' }, d.mini ? el('img', { src: d.mini, alt: '' }) : uiIcon({ notiz: 'sticky-note', thema: 'book-open' }[d.art] || 'file-text')),
   el('span', { class: 'ui-row-t' }, el('b', { class: 'keep-emo' }, d.name), el('small', { class: 'da-klein' }, d.weg ? `Noch ${wPl(daRest(d), 'Tag', 'Tage')}` : d.art === 'thema' ? `Thema aus ${wName(d.ziel.split('/')[0])}` : [new Date(d.am).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }), d.seiten > 1 && `${d.seiten} Seiten`, d.art === 'notiz' ? d.kurz : daGroesse(d.groesse)].filter(Boolean).join(' · '))), uiIcon('chevron-right', 'ui-chev'));
@@ -278,7 +280,7 @@ async function renderDateien() {
   const liste = drin.length > 0 && el('div', { class: 'ui-group' }, drin.map((d) => (d.art === 'thema' ? daThemaZeile(d) : daZeile(d))));
   if (o) {
     box.replaceChildren(...[neu,
-      o.unter.length > 0 && el('div', { class: 'da-ordner' }, o.unter.map((u) => daKachel(u, S.alles(u)))),
+      o.unter.length > 0 && el('div', { class: 'da-ordner' }, o.unter.map((u) => daKachel(u, S.alles(u))), daNeuKachel(S, o.key)),
       liste || (!o.unter.length && leerStand('folder', 'Noch leer', 'Scanne ein Blatt oder leg Themen, Dateien und Notizen hinein.', el('button', { type: 'button', class: 'btn', onclick: () => daThemaWahl(S, o) }, 'Themen aussuchen'))),
       ...(o.eltern ? [] : daZumFach(o, drin)),
     ].flat().filter(Boolean));
@@ -287,11 +289,14 @@ async function renderDateien() {
   box.replaceChildren(...[neu,
     S.ohne.length > 0 && el('div', { class: 'card papier da-ohne' }, el('p', {}, `${S.ohne.length === 1 ? 'Eine Datei wurde' : `${S.ohne.length} Dateien wurden`} auf diesem Gerät ohne Konto abgelegt. ${S.ohne.length === 1 ? 'Ist das deine' : 'Sind das deine'}?`), el('button', { type: 'button', class: 'btn small-btn', onclick: async () => { try { await daUmziehen('geraet', daIch()); } catch (e) { toast(daFehler(e)); } renderDateien(); } }, 'Zu meinen Ordnern')),
     daTools(), el('h2', { class: 'ui-label' }, 'Deine Ordner'),
-    S.oben.length > 0 && el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.alles(x)))),
-    !hasOwnPlan() ? leerStand('calendar-days', S.oben.length ? 'Mehr Ordner aus deinem Stundenplan' : 'Deine Ordner kommen aus dem Stundenplan', 'Trag deine Fächer ein, dann bekommt jedes von selbst einen Ordner.', el('button', { type: 'button', class: 'btn', onclick: () => showView('timetable') }, 'Zum Stundenplan')) : !S.oben.length && leerStand('folder', 'Kein Ordner da', 'Über „Hinzufügen“ legst du einen an oder holst einen gelöschten zurück.'),
+    el('div', { class: 'da-ordner' }, S.oben.map((x) => daKachel(x, S.alles(x))), daNeuKachel(S)),
+    !hasOwnPlan() ? leerStand('calendar-days', S.oben.length ? 'Mehr Ordner aus deinem Stundenplan' : 'Deine Ordner kommen aus dem Stundenplan', 'Trag deine Fächer ein, dann bekommt jedes von selbst einen Ordner.', el('button', { type: 'button', class: 'btn', onclick: () => showView('timetable') }, 'Zum Stundenplan')) : !S.oben.length && leerStand('folder', 'Kein Ordner da', 'Über „Neuer Ordner“ legst du einen an oder holst einen gelöschten zurück.'),
     ...(liste ? [el('h2', { class: 'ui-label' }, 'Ohne Ordner'), liste] : []),
     S.korb.length + S.korbOrdner.length > 0 && el('div', { class: 'ui-group' }, lnZeile('trash-2', 'Papierkorb', '', () => daAuf('papierkorb'), String(S.korb.length + S.korbOrdner.length))),
-    el('p', { class: 'muted small da-hinweis' }, 'Nur für dich: Dateien und Notizen bleiben auf diesem Gerät und werden nicht hochgeladen. Sie sind deshalb auch nicht in deinem Konto und nicht in der Sicherung. Wichtiges speicherst du zusätzlich woanders.'),
+    el('section', { class: 'card papier da-geraet' }, el('h3', {}, 'Nur auf diesem Gerät'),
+      el('p', {}, 'Alles hier bleibt auf dem Gerät, auf dem du es hinzugefügt hast: eigene Ordner, Scans, Dateien, Notizen und Themen. Es wird nicht hochgeladen.'),
+      el('p', {}, 'Auf einem zweiten Gerät siehst du es nicht, auch wenn du dort mit demselben Konto angemeldet bist. Löschst oder änderst du hier einen Ordner, bleibt er auf dem anderen Gerät, wie er war. Nimm für deine Ordner deshalb am besten immer dasselbe Gerät, zum Beispiel dein iPad.'),
+      el('p', {}, 'In der Sicherung sind sie auch nicht. Wichtiges öffnest du und speicherst es zusätzlich woanders.')),
   ].filter(Boolean));
 }
 function daKorb(box, S) {
