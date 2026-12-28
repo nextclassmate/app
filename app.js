@@ -489,7 +489,7 @@ function applyTheme() {
   const heute = currentView === 'today' && Object.keys(state.timetable).length > 0 && typeof lsAn === 'function' && lsAn() && !document.body.classList.contains('logged-out');
   const dark = heute || t === 'dark' || (t === 'auto' && darkQuery.matches);
   document.documentElement.classList.toggle('nacht', heute);
-  document.documentElement.dataset.theme = heute ? 'dark' : 'light'; document.documentElement.dataset.grund = dark && !heute ? 'navy' : ''; // Navy-Seite mit weißen Karten (design.css)
+  document.documentElement.dataset.theme = dark || heute ? 'dark' : 'light'; document.documentElement.dataset.grund = dark && !heute ? 'navy' : ''; // Navy-Seite mit schwarzen Karten (design.css)
   document.documentElement.dataset.accent = state.settings.accent || 'tinte';
   farbenSetzen(heute ? 'nacht' : dark ? 'dunkel' : 'hell');
   document.documentElement.classList.toggle('gross', !!state.settings.gross);
