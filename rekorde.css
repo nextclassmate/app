@@ -1,8 +1,4 @@
 /* NextClassmate – Lern-Rekorde und Spickzettel (rekorde.js, spick.js) */
-.pm-seite { display: grid; } .pm-seite > * { min-width: 0; } .pm-oben { display: grid; gap: 10px; max-width: 640px; justify-items: start; } .pm-oben p { margin: 0; font-size: var(--s-text); line-height: 1.5; } #main .pm-oben h2, .pm-oben h2 { margin: 0; font-size: 28px; font-weight: 760; line-height: 1.1; letter-spacing: -.03em; } .pm-oben .pm-bald { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: var(--r-md); background: var(--licht); color: var(--tief); font-size: var(--s-neben); font-weight: 700; line-height: 1.2; } .pm-oben .pm-klein { font-size: var(--s-neben); color: var(--muted); } .pm-oben .pm-ja { display: flex; gap: 8px; font-weight: 600; }
-.pm-so { margin: 8px 0 12px; color: var(--muted); font-size: var(--s-knopf); } .pm-grau { opacity: .55; user-select: none; -webkit-user-select: none; }
-.pm-lernen .ui-row > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--muted); }
-.sz-knopf { position: relative; } .sz-knopf .pm-z { position: absolute; right: -2px; top: -2px; padding: 2px; border-radius: var(--r-sm); } .sz-knopf .pm-z svg { width: 11px !important; height: 11px !important; }
 
 /* ---------- Lern-Rekorde ---------- */
 .rk { --s1: color-mix(in srgb, var(--accent) 28%, var(--card)); --s2: color-mix(in srgb, var(--accent) 52%, var(--card)); --s3: color-mix(in srgb, var(--accent) 76%, var(--card)); }
@@ -25,15 +21,6 @@
 .sz-blatt .w-tab { margin: 0 0 .6em; overflow: visible; border: 0; } .sz-blatt table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .9em; } .sz-blatt :is(th, td) { padding: .22em .35em; border: 1px solid #c9ced6; background: none; color: inherit; font-size: 1em; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .sz-blatt th { background: #eef1f6; font-weight: 680; } .sz-blatt tr { break-inside: avoid; } .sz-blatt .w-math { margin: .2em 0 .5em; padding: 0; overflow: visible; background: none; border: 0; } .sz-blatt .katex { font-size: 1.06em; color: inherit; } .sz-blatt .katex-display { margin: 0; text-align: left; } .sz-blatt .katex-display > .katex { text-align: left; }
 .sz-blatt dl { margin: 0; } .sz-blatt dl > div { margin: 0 0 .4em; break-inside: avoid; } .sz-blatt dt { font-weight: 650; } .sz-blatt dd { margin: 0; }
 .sz-blatt.luecken :is(strong, dd) { color: transparent; border-bottom: 1px solid #14171c; } .sz-blatt.luecken strong * , .sz-blatt.luecken dd * { color: transparent !important; } .sz-blatt.luecken dd strong { border: 0; }
-
-/* Vorschaubilder im Premium-Fenster */
-.pm-bild.spick { background: var(--licht); } .spick .blatt { fill: #fff; } .spick text { fill: #14171c; font-size: var(--s-text); font-weight: 760; } .spick .t { fill: #14286e; } .spick .z { fill: #b9c0cc; } .spick .marke { fill: var(--licht); } .pm-bild.spick .schere * { fill: none; stroke: var(--tief); stroke-width: 2; }
-.pm-bild.probe { background: var(--tief); } .probe .blatt { fill: #fdfdfb; } .probe text { fill: #14171c; font-size: var(--s-knopf); font-weight: 550; } .probe .titel { font-size: 18px; font-weight: 760; } .probe .p { text-anchor: end; fill: #0c7a43; font-weight: 700; } .pm-bild.probe .karte path { stroke: #d9dde6; stroke-width: 1.5; } .probe circle { fill: none; stroke: #2a3044; stroke-width: 7; } .probe .bogen { stroke: var(--mittel); stroke-linecap: round; } .probe :is(.zeit, .note, .geschaetzt) { fill: #fff; text-anchor: middle; font-weight: 700; } .probe .zeit { font-size: var(--s-text); } .probe .note { font-size: 56px; font-weight: 800; letter-spacing: -.05em; } .probe .geschaetzt { font-size: var(--s-neben); font-weight: 500; }
-.pm-bild.fehler { background: var(--tief); } .fehler .blatt { fill: #fdfdfb; } .fehler .blau { stroke: #1b2f8f; stroke-width: 4.6; } .fehler .rot { stroke: #d92b2b; stroke-width: 3.6; } .pm-bild.fehler .ecken { stroke: #fff; stroke-width: 5; } .pm-bild.fehler .strahl { stroke: var(--mittel); stroke-width: 3; }
-@media (prefers-reduced-motion: no-preference) {
-  .probe .karte { animation: pmKarte .4s ease-out calc(.3s + var(--n) * .4s) backwards; } .probe .bogen { animation: pmBogen 1.2s ease-out backwards; } .probe .note { animation: lpDa .3s ease-out 1.8s backwards; } .fehler .strahl { animation: lpScan 2.4s ease-in-out infinite alternate; }
-}
-@keyframes lpDa { from { opacity: 0; } } @keyframes lpScan { from { transform: translateY(-82px); } to { transform: translateY(82px); } }
 
 @page spick { size: A4; margin: 0; }
 @media print {

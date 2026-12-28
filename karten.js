@@ -128,7 +128,7 @@ function ktOwn() {
       due ? el('button', { type: 'button', class: 'btn primary', onclick: () => startLearn(all, false) }, 'Jetzt lernen') : null),
     el('p', { class: 'ui-label' }, 'Deine Stapel'),
     el('div', { class: 'ui-group' }, [...all].sort((a, b) => dueCards(b).length - dueCards(a).length).map((d) => deckRow(d, biBild(biFach(d.subject), 'klein'))),
-      el('button', { type: 'button', class: 'ui-row k-add', onclick: () => openDeck() }, uiTile('plus', 'var(--gray)'), el('span', { class: 'ui-row-t' }, el('b', {}, 'Neuer Stapel'))), MIT_PREMIUM && pmZeile('heft', 'Karten aus Heftseite oder PDF')),
+      el('button', { type: 'button', class: 'ui-row k-add', onclick: () => openDeck() }, uiTile('plus', 'var(--gray)'), el('span', { class: 'ui-row-t' }, el('b', {}, 'Neuer Stapel')))),
     el('details', { class: 'k-how' }, el('summary', {}, 'Wann kommt eine Karte wieder?'),
       el('p', {}, 'Weißt du eine Karte, kommt sie erst nach 1 Tag wieder, dann nach 3, 7, 14 und 30 Tagen. Weißt du sie nicht, übst du sie gleich noch einmal. So lernst du vor allem das, was noch nicht sitzt.')),
   ];

@@ -152,7 +152,7 @@ dialog { border-radius: var(--r-lg); border: 1px solid var(--rand); background: 
 dialog.focus-dlg { background: var(--tief); } .focus-dlg .focus-ring::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: none; } .focus-dlg #focus-time { font-family: var(--font); font-weight: 700; text-shadow: none; }
 .dlg-actions, dialog .actions, dialog menu { flex-wrap: wrap; } dialog :is(ul, ol, div, form):focus-visible, dialog:focus-visible { outline: none; }
 #g-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } #g-list li:first-child { border-top: 0; } #g-list li.muted { display: block; } #g-list .g-date { display: block; margin: 2px 0 0; } #g-list .g-date input { border: 0; background: none; min-height: 28px; padding: 0; color: var(--muted); font-size: 14.5px; } #g-motivate { background: none; padding: 0; color: var(--muted); font-weight: 450; }
-.tc-subj button, .tc-chip { border-radius: var(--r-md); }
+
 .fly-coin { width: 14px; height: 14px; border-radius: 50%; background: #e0ac2b; box-shadow: inset 0 0 0 2px #b8860b; }
 .ig-flix, #na-flix, .tut-flix { display: none !important; } .ptr-fox { display: grid; place-items: center; } .ia-fox { width: 48px; height: 48px; border-radius: 11px; } .insta-ic svg { width: 22px; height: 22px; }
 .login, .age-gate { place-items: normal; } .login-img { width: 100%; }
@@ -165,7 +165,7 @@ dialog.focus-dlg { background: var(--tief); } .focus-dlg .focus-ring::before { b
 .mus-tabs.segmented { display: flex !important; flex-wrap: wrap; gap: 8px; background: none !important; padding: 0; border: 0; border-radius: 0; margin: 0 0 20px; overflow: visible; } .mus-tabs.segmented button { flex: 0 0 auto; width: auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); } .mus-tabs .en-ti { display: none; } .mus-tabs .en-tl, .mus-tabs button { font-size: var(--s-knopf); font-weight: 550; white-space: nowrap; }
 .mus-tabs.segmented button.active { background: var(--text); border-color: var(--text); color: var(--bg); }
 .fq-over-top b + *, .fq-over-top > :last-child { color: var(--muted) !important; font-weight: 550; }
-.tc-subs button { border-radius: var(--r-md); background: none; border: 1px solid var(--line-2); color: var(--muted); box-shadow: none; } .tc-subs button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
 .calc, .calc-body, #calc-main .card, .cx { box-shadow: none !important; }
 .mus-tabs.segmented button { display: inline-flex; align-items: center; justify-content: center; line-height: 1.2; } .mus-tabs.segmented { flex-wrap: wrap !important; }
 #music-main > .mus-tabs button { flex: 0 0 auto; }

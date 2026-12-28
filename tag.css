@@ -44,7 +44,7 @@
 @media (max-width: 899px) {
   body[data-view="today"] #view-title { font-size: var(--s-text); font-weight: 600; letter-spacing: 0; }
   #view-today .td-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 12px; } #view-today .td-grid :is(.td-a, .td-b) { display: contents; } .td-grid [id] { grid-column: 1 / -1; } .td-grid [id]:empty { display: none; }
-  #today-tun { order: 1; } .td-grid #today-schnell { order: 1; } #today-hilfe { order: 2; } #today-typ { order: 2; } #today-day { order: 3; } #today-noten { order: 4; } #today-bald { order: 5; } #today-holiday { order: 7; }
+  #today-tun { order: 1; } .td-grid #today-schnell { order: 1; } #today-hilfe { order: 2; } #today-typ { order: 2; } #today-tipp { order: 2; } #today-day { order: 3; } #today-noten { order: 4; } #today-bald { order: 5; } #today-holiday { order: 7; }
 }
 @media (min-width: 900px) { .hk-werte { gap: 22px; } .hk-werte dd { font-size: 44px; } .hk-werte small { font-size: var(--s-gross); } .hk-werte dt { font-size: var(--s-knopf); } }
 

@@ -1,5 +1,5 @@
-/* NextClassmate – Eigene Farben für die ganze App (Premium). Aus einem Farbton werden alle Farben berechnet, immer mit genug Kontrast zum Lesen.
-   Gespeichert wird nur state.settings.eigen = { h, c, g }: Farbton, Stärke, Hintergrund mitfärben. Ohne Premium gilt die freie App-Farbe weiter. Aussehen in farben.css. */
+/* NextClassmate – Eigene Farben für die ganze App. Aus einem Farbton werden alle Farben berechnet, immer mit genug Kontrast zum Lesen.
+   Gespeichert wird nur state.settings.eigen = { h, c, g }: Farbton, Stärke, Hintergrund mitfärben. Aussehen in farben.css. */
 'use strict';
 
 /* ---------- Rechnen: OKLCH, damit gleiche Helligkeit auch gleich hell aussieht ---------- */
@@ -52,7 +52,7 @@ function farbWerte({ h, c, g }, art) {
 
 /* ---------- Anwenden ---------- */
 const FB_NAMEN = ['--bg', '--card', '--glass', '--fill', '--fill-2', '--line', '--line-2', '--muted', '--feld', '--accent', '--r1', '--r3', '--f-hell', '--e-ton', '--e-bg', '--e-card', '--e-fill', '--e-fill-2', '--e-line', '--e-line-2', '--e-muted', '--e-accent'];
-const farbeEigen = () => (hatPremium() && state.settings.eigen ? state.settings.eigen : null);
+const farbeEigen = () => state.settings.eigen || null;
 let fbStand = '';
 // Aus applyTheme(): schreibt die Farben auf die ganze Seite oder nimmt sie wieder weg
 function farbenSetzen(art) {
@@ -66,9 +66,6 @@ function farbenSetzen(art) {
   if (e && art === 'dunkel') for (const [n, v] of Object.entries(farbWerte(e, 'dunkel'))) if (/^--(bg|card|fill|fill-2|line|line-2|muted|accent)$/.test(n)) w[`--e-${n.slice(2)}`] = v;
   for (const n of FB_NAMEN) { if (w[n]) wurzel.style.setProperty(n, w[n]); else wurzel.style.removeProperty(n); }
 }
-
-// Bild für die Premium-Übersicht
-const pmFarben = () => ['#17191c', '#8a3ffc', '#00857c', '#c2255c', '#c2570c'].map((f, i) => `<g transform="translate(${26 + i * 72} ${i % 2 ? 44 : 26})"><rect width="60" height="140" rx="13" fill="${f}"/><rect x="9" y="14" width="26" height="6" rx="3" fill="#fff"/><path d="M17 74A17 17 0 1 1 43 74" stroke="#fff" stroke-width="6"/><rect x="9" y="94" width="42" height="13" rx="4" fill="#fff" opacity=".28"/><rect x="9" y="113" width="42" height="13" rx="4" fill="#fff" opacity=".28"/></g>`).join('');
 
 /* ---------- Auswahl ---------- */
 const FB_WAHL = [['Schwarz', 0, 0], ['Grün', 150, 0.17], ['Violett', 300, 0.21], ['Türkis', 192, 0.12], ['Himmel', 238, 0.15], ['Beere', 350, 0.2], ['Koralle', 28, 0.19], ['Orange', 55, 0.17], ['Gold', 88, 0.15], ['Limette', 125, 0.18], ['Wald', 160, 0.07], ['Sand', 70, 0.05]];
@@ -90,7 +87,6 @@ function fbMuster() {
 }
 
 function farbenAuf() {
-  ncZaehl('premium', 'farben');
   const e = { h: 300, c: 0.21, g: true, ...(state.settings.eigen || {}) }, [muster, faerben] = fbMuster();
   const dlg = el('dialog', { class: 'pm fb', 'aria-labelledby': 'fb-titel' });
   const knoepfe = el('div', { class: 'fb-wahl', role: 'group', 'aria-label': 'Farbe' }, FB_WAHL.map(([name, h, c]) => el('button', { type: 'button', style: `--f:${fbTupfer(h, c)}`, onclick: () => { Object.assign(e, { h, c }); zeig(); } }, el('i', {}), el('span', {}, name))));
@@ -102,19 +98,19 @@ function farbenAuf() {
     [...knoepfe.children].forEach((b, i) => b.setAttribute('aria-pressed', String(FB_WAHL[i][1] === e.h && FB_WAHL[i][2] === e.c)));
   };
   const fertig = (neu) => { if (neu) state.settings.eigen = neu; else delete state.settings.eigen; save(); dlg.close(); applyTheme(); renderSettings(); $('#farbe-eigen').focus({ preventScroll: true }); };
-  dlg.append(muster, el('div', { class: 'pm-text' }, !hatPremium() && el('p', { class: 'pm-bald' }, uiIcon('crown'), 'Premium kommt bald'), el('h2', { id: 'fb-titel' }, 'Deine eigene Farbe'), knoepfe,
+  dlg.append(muster, el('div', { class: 'pm-text' }, el('h2', { id: 'fb-titel' }, 'Deine eigene Farbe'), knoepfe,
     el('label', { class: 'fb-regler' }, el('span', {}, 'Oder misch dir eine'), regler), el('label', { class: 'fb-boden' }, el('span', {}, 'Hintergrund mitfärben'), boden),
-    hatPremium() ? el('button', { type: 'button', class: 'btn primary', onclick: () => fertig({ h: e.h, c: e.c, g: e.g }) }, 'Übernehmen') : pmBescheid(),
+    el('button', { type: 'button', class: 'btn primary', onclick: () => fertig({ h: e.h, c: e.c, g: e.g }) }, 'Übernehmen'),
     farbeEigen() && el('button', { type: 'button', class: 'btn', onclick: () => fertig(null) }, 'Zurück zur normalen Farbe'),
-    el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, hatPremium() ? 'Abbrechen' : 'Schließen')));
+    el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Abbrechen')));
   zeig();
   dlg.addEventListener('click', (x) => { if (x.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
 }
-// Knopf in den Einstellungen neben den freien Farben
+// Knopf in den Einstellungen neben den fertigen Farben
 function farbenKnopf() {
   const b = $('#farbe-eigen'), e = farbeEigen();
-  b.hidden = !MIT_PREMIUM; b.classList.toggle('active', !!e); b.style.setProperty('--f', e ? fbTupfer(e.h, e.c) : '');
-  b.replaceChildren(uiIcon('crown'));
+  b.classList.toggle('active', !!e); b.style.setProperty('--f', e ? fbTupfer(e.h, e.c) : '');
+  b.replaceChildren(uiIcon('palette'));
 }

@@ -54,7 +54,7 @@
 :root[data-grund="navy"] :is(
   .ab-leiste, #view-today .td-grid .card, .en-bild, .th-antwort, .th-karte, .fk-a, .fk-was, .dr-test, .cool-card, .memo-c.done.by-flix .memo-front,
   .p8-parties .on, .p8-post, .tl.now .tl-card, .ki-satz > span, .wz-seg button.on, .wz-tile, .kr-pad button, .wz-field, .st-item,
-  .qa-chip, .qa-pair, .qa-bin, .k-mode, .flash .front, .flash .back, .k-ans.no, .k-ans.yes, .tc-res,
+  .qa-chip, .qa-pair, .qa-bin, .k-mode, .flash .front, .flash .back, .k-ans.no, .k-ans.yes,
   .lp-klotz:not(.test), .lpr .w-a, .lpr-wie button, .lp-pq, .lp-pp, .lt-antworten button, .lw-station, .lw-fragt > div:last-child, .lw-knopf,
   .lw-teil, .lw-raster button, .lw-fall, .lw-ereignis, .ui-group, .ui-pick, .ui-right, .ui-wrong, .np-noten button,
   .np-stell button, .tt-info, .tg-tage, .tt-wrap, .sc-error, .pt-more .switch-row, .rk-monat, .rk-wert, .cx-body,
@@ -106,8 +106,8 @@ html, body { background: var(--bg); } :root[data-grund="navy"] { background: #14
 .nc-add { background: var(--fill); color: var(--text); } .nc-add:active { background: var(--line-2); } @media (hover: hover) { .nc-add:hover { background: var(--line-2); } }
 
 /* ---------- Auswahl ---------- */
-:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .hw-faecher, .chart-picker, .g-values, .calc-modes, .tc-subs) button, .chip, .chip-pick, :root[data-theme="dark"] .chip-pick, .chart-pick { border-color: transparent !important; background: var(--card) !important; } .card :is(.chip, .chip-pick, .chart-pick, .fk-vor button, .hw-faecher button, .nc-chips button), dialog :is(.chip, .chip-pick, .nc-chips button) { background: var(--fill) !important; }
-:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .g-values, .calc-modes, .tc-subs) button:is(.active, .on), .chip-pick.on, .chip-pick.plain.on, :root[data-theme="dark"] .chip-pick.on, :root .card .chart-pick.on, :root .chart-pick.on, :root .chart-picker button.active { border-color: transparent !important; box-shadow: none !important; background: var(--wahl) !important; color: var(--wahl-text) !important; font-weight: 650; }
+:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .hw-faecher, .chart-picker, .g-values, .calc-modes) button, .chip, .chip-pick, :root[data-theme="dark"] .chip-pick, .chart-pick { border-color: transparent !important; background: var(--card) !important; } .card :is(.chip, .chip-pick, .chart-pick, .fk-vor button, .hw-faecher button, .nc-chips button), dialog :is(.chip, .chip-pick, .nc-chips button) { background: var(--fill) !important; }
+:is(.nc-chips, .fq-grades, .fq-filt, .k-langs, .chip-row, .fk-vor, .mus-tabs.segmented, .g-values, .calc-modes) button:is(.active, .on), .chip-pick.on, .chip-pick.plain.on, :root[data-theme="dark"] .chip-pick.on, :root .card .chart-pick.on, :root .chart-pick.on, :root .chart-picker button.active { border-color: transparent !important; box-shadow: none !important; background: var(--wahl) !important; color: var(--wahl-text) !important; font-weight: 650; }
 .segmented, .fq-style { padding: 3px; background: var(--card); border-radius: var(--r-md); } .segmented button, .fq-style button { border-radius: calc(var(--r-md) - 3px); } .card .segmented, dialog .segmented { background: var(--bg); }
 .segmented button.active, :root[data-theme="dark"] .segmented button.active, .fq-style button.active { background: var(--an); box-shadow: none; color: var(--an-text); font-weight: 620; } .segmented button, .fq-style button { color: var(--muted); } .segmented, .fq-style, .card .segmented, dialog .segmented { background: var(--fill); }
 
@@ -128,7 +128,7 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 .nc-tabrow button.active, #klasse-main .segmented button.active { border-bottom-color: var(--accent); background: none !important; }
 
 /* ---------- Zeichnungen: überall derselbe Grund, dieselben drei Farben ---------- */
-.to-bild, .pm-bild { --bild: var(--k-bild); --tw: var(--k-tw); --hell: var(--mittel); --linie: var(--mittel); } /* --bild ist der Grund, --tw die Hauptfarbe darauf: im Navy-Design Schwarz mit Weiß, im hellen Design in der App-Farbe */
+.to-bild { --bild: var(--k-bild); --tw: var(--k-tw); --hell: var(--mittel); --linie: var(--mittel); } /* --bild ist der Grund, --tw die Hauptfarbe darauf: im Navy-Design Schwarz mit Weiß, im hellen Design in der App-Farbe */
 :root .to-karte, :root[data-accent] .to-karte { --hell: var(--mittel); --linie: var(--mittel); } :root .to-bild, :root .to-bild:is(.bi-s, .bi-b, .bi-w), :root .to-karte .to-bild { background: var(--bild) !important; } .to-bild::after { display: none; }
 .to-bild text { fill: var(--tw); } .to-bild .fw, .to-bild .fn { fill: var(--tw); } .bi .lw { stroke: var(--tw); } .to-bild .fs { fill: var(--bild); } .to-bild .fr { fill: var(--mittel); } .bi .ls { stroke: var(--bild); } .bi-w.to-bild .fs { fill: var(--tw); } .bi-w.bi .ls { stroke: var(--tw); } .bi-w.to-bild .fw { fill: var(--bild); } .bi-w.bi .lw { stroke: var(--bild); }
 .schrift .linien, .bi .linien { stroke: color-mix(in srgb, var(--tw) 18%, transparent); } .schrift .tinte { stroke: var(--tw); } .fokus :is(.bahn, .lauf) { stroke: var(--tw); } .spiele .stein.w { fill: #fff; } .spiele .reihe { stroke: var(--tw); }

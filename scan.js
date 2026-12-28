@@ -762,10 +762,7 @@ async function scanRun() {
 
 /* Karten hinzufügen: Foto, Liste oder einzeln, danach prüfen */
 const dlgImport = $('#dlg-import');
-let importDeck = null, importScan = false;
-// Ein Scan im Monat ist gratis. Gezählt wird erst, wenn die gelesenen Karten gespeichert sind
-const SCAN_FREI = 'schulplaner.scanfrei';
-const scanBenutzt = () => MIT_PREMIUM && !hatPremium() && localStorage.getItem(SCAN_FREI) === todayIso().slice(0, 7);
+let importDeck = null;
 function importStep(step) {
   $('#imp-start').hidden = step !== 'start';
   $('#imp-paste').hidden = step !== 'paste';
@@ -790,8 +787,6 @@ function openImport(deck) {
   $('#imp-front-h').textContent = deck.front || 'Vorderseite';
   $('#imp-back-h').textContent = deck.back || 'Rückseite';
   $('#imp-cols').hidden = true; $('#imp-more-photo').hidden = true;
-  importScan = false;
-  if (MIT_PREMIUM) $('#imp-photo-btn small').textContent = hatPremium() ? 'Gedruckte Liste oder Buchseite' : scanBenutzt() ? 'Für diesen Monat benutzt' : 'Gedruckte Liste oder Buchseite, 1 Mal im Monat gratis';
   importStep('start');
   dlgImport.showModal();
 }
@@ -834,7 +829,6 @@ function scanVocabPhoto(add = false) {
     },
     done: (table) => {
       if (!dlgImport.open) return;
-      importScan = true;
       const show = (l, r) => {
         const pairs = [...before, ...vocabPairs(table, l, r)], open = pairs.filter(([q, a]) => !(q && a)).length;
         showReview(pairs, `${pairs.length} Zeilen gelesen. Schau kurz drüber und verbessere Fehler.${open ? ` Bei ${open === 1 ? 'einer Zeile' : `${open} Zeilen`} fehlt noch eine Seite.` : ''}`);
@@ -856,12 +850,9 @@ function renderImportCols(table, left, right, show) {
       el('div', { class: 'segmented' }, [['Vorne', left], ['Hinten', right]].map(([n, cur], side) => el('button', { type: 'button', class: cur === c ? 'active' : '',
         onclick: () => { let l = left, r = right; if (side) { if (c === l) l = r; r = c; } else { if (c === r) r = l; l = c; } show(l, r); } }, n))))));
 }
-$('#imp-photo-btn').addEventListener('click', () => {
-  if (scanBenutzt()) premiumAuf('scan', 'Deinen Gratis-Scan für diesen Monat hast du schon benutzt. Karten eintippen kannst du immer.'); else scanVocabPhoto();
-});
+$('#imp-photo-btn').addEventListener('click', () => scanVocabPhoto());
 $('#imp-more-photo').addEventListener('click', () => scanVocabPhoto(true));
 $('#imp-paste-btn').addEventListener('click', () => {
-  if (MIT_PREMIUM) { premiumAuf('heft', '„Liste einfügen“ kommt mit KI wieder, dann klappt es auch bei unordentlichen Listen. Karten eintippen kannst du immer.'); return; }
   importStep('paste'); setTimeout(() => $('#imp-text').focus(), 50);
 });
 $('#imp-one-btn').addEventListener('click', () => { showReview([], 'Tippe die Vorderseite links und die Rückseite rechts ein. Enter springt weiter.'); setTimeout(() => $('#imp-rows .q').focus(), 50); });
@@ -891,7 +882,6 @@ setupDialog(dlgImport, (action) => {
   const deck = importDeck;
   if (!pairs.length) { toast('Keine vollständigen Karten'); return false; }
   pairs.forEach(([q, a]) => deck.cards.push({ id: uid(), q, a, box: 0, due: todayIso() }));
-  if (importScan) localStorage.setItem(SCAN_FREI, todayIso().slice(0, 7));
   save(); render();
   toast(`${pairs.length} ${pairs.length === 1 ? 'Karte' : 'Karten'} gespeichert`);
 });

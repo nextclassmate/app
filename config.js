@@ -16,14 +16,6 @@ const MIT_LOHN = false;   // Münzen, Trophäen, Level und Shop. Ohne sie ist al
 
 // Platzhalter für den geplanten KI-Bot: Knopf in der Mitte der Leiste. Auf false stellen, dann ist er weg
 const MIT_KI = true;
-// Kleine Premium-Zeichen mit „Premium kommt bald“ (premium.js). Auf false stellen, dann sind sie weg
-const MIT_PREMIUM = true;
-// Auf true stellen, sobald es Premium gibt: Wer Bescheid haben wollte, sieht es dann einmal beim Öffnen der App
-const PREMIUM_DA = false;
-// Ob dieser Nutzer Premium hat. Zum Ausprobieren gibt es einen Code, hier steht nur seine Prüfsumme (SHA-256).
-// Das schützt nur vor neugierigem Antippen: Sobald man Premium kaufen kann, muss der Server prüfen, wer es hat
-const PREMIUM_PRUEFSUMME = '3765bcacc488ca5a7bd94e797b4ac157da3d03ff2f77512c7106fe6714ee1e5a';
-const hatPremium = () => state.settings.premiumCode === PREMIUM_PRUEFSUMME;
 
 // Tägliche Erinnerung an den Lernplan als Push-Nachricht (lernplan-push.js). Erst auf true stellen, wenn supabase/lernplan-push.sql
 // ausgeführt und die Funktion supabase/functions/lernplan-push eingerichtet ist. Bis dahin gibt es die Erinnerungen über den Kalender

@@ -1,6 +1,6 @@
-/* NextClassmate – Spickzettel (Premium): das Wichtigste eines Lernzettels auf einer A4-Seite, zum Üben und Ausdrucken.
+/* NextClassmate – Spickzettel: das Wichtigste eines Lernzettels auf einer A4-Seite, zum Üben und Ausdrucken.
    Nimmt nur, was im Lernzettel steht: Merksätze, Formeln, Tabellen, Listen und Sätze mit fett gedruckten Begriffen, dazu die Karteikarten.
-   Die Schrift wird so groß, wie es auf eine Seite passt. Den ganzen Lernzettel zu drucken bleibt gratis. */
+   Die Schrift wird so groß, wie es auf eine Seite passt. */
 'use strict';
 
 const SZ_KEY = 'schulplaner.spick'; // zuletzt geöffnetes Thema, damit Neuladen es wiederfindet
@@ -57,13 +57,13 @@ function szPassen(blatt) {
   let von = SZ_KLEIN, bis = SZ_GROSS; if (passt(bis)) von = bis; else for (let i = 0; i < 7; i++) { const m = (von + bis) / 2; if (passt(m)) von = m; else bis = m; }
   passt(von); return new Set(weg);
 }
-function szZeigen(box, a, frei) {
+function szZeigen(box, a) {
   const alle = szTeile(a), an = alle.filter((x) => !sz.aus.has(x.k)), blatt = szBlatt(a, an.length ? an : alle.slice(0, 1)), rahmen = el('div', { class: 'sz-rahmen' }, blatt), hinweis = el('p', { class: 'sz-hinweis', 'aria-live': 'polite' });
   const steuer = el('div', { class: 'sz-steuer' }, el('h2', {}, 'Was soll drauf?'),
-    el('div', { class: 'nc-chips', role: 'group', 'aria-label': 'Abschnitte' }, alle.map((x) => { const da = !sz.aus.has(x.k); return el('button', { type: 'button', class: da ? 'active' : '', 'aria-pressed': String(da), onclick: () => { if (da) { if (an.length > 1) sz.aus.add(x.k); } else sz.aus.delete(x.k); szZeigen(box, a, frei); $$('.nc-chips button', box)[alle.indexOf(x)]?.focus({ preventScroll: true }); } }, wInline(x.t)); })),
+    el('div', { class: 'nc-chips', role: 'group', 'aria-label': 'Abschnitte' }, alle.map((x) => { const da = !sz.aus.has(x.k); return el('button', { type: 'button', class: da ? 'active' : '', 'aria-pressed': String(da), onclick: () => { if (da) { if (an.length > 1) sz.aus.add(x.k); } else sz.aus.delete(x.k); szZeigen(box, a); $$('.nc-chips button', box)[alle.indexOf(x)]?.focus({ preventScroll: true }); } }, wInline(x.t)); })),
     el('label', { class: 'check-label' }, el('input', { type: 'checkbox', checked: sz.luecken, onchange: (e) => { sz.luecken = e.target.checked; blatt.classList.toggle('luecken', sz.luecken); } }), 'Mit Lücken zum Ausfüllen'),
     hinweis, el('button', { type: 'button', class: 'btn primary', onclick: () => print() }, uiIcon('printer'), 'Drucken oder als PDF sichern'));
-  const alles = el('div', { class: 'sz' }, steuer, rahmen); box.replaceChildren(frei ? alles : pmDavor('spick', alles));
+  box.replaceChildren(el('div', { class: 'sz' }, steuer, rahmen));
   const messen = () => {
     const weg = szPassen(blatt), namen = alle.filter((x) => weg.has(x.k)).map((x) => (x.k === 'karten' ? 'einige Fragen' : `„${wPlain(x.t)}“`));
     hinweis.textContent = namen.length ? `Nicht mehr aufs Blatt passt: ${namen.join(', ')}. Schalte oben etwas aus, wenn dir das wichtiger ist.` : 'Passt auf eine Seite.';
@@ -76,19 +76,20 @@ addEventListener('resize', () => { if (currentView === 'spick') szSkala(); });
 
 async function renderSpick() {
   const box = $('#spick-main'); if (!sz.id) try { sz.id = sessionStorage.getItem(SZ_KEY); } catch (e) { /* egal */ }
-  const frei = hatPremium(), id = sz.id || (frei ? null : 'bio/zelle');
+  const id = sz.id;
   if (!id) {
     if (!wk.index) { box.replaceChildren(wSkeleton()); try { await wIndex(); } catch (e) { box.replaceChildren(wFail()); return; } }
     const l = [...new Set([...lpTests().flatMap(drThemen), ...wData().zuletzt.map(wFind)])].filter(Boolean).slice(0, 8), zeile = (a) => lnZeile('scissors', a.t, wName(a.f), () => spickAuf(`${a.f}/${a.i}`));
     if (currentView === 'spick' && !sz.id) box.replaceChildren(...(l.length ? lnGruppe('Wofür brauchst du einen Spickzettel?', l.map(zeile)) : [leerStand('scissors', 'Such dir zuerst ein Thema aus', 'Auf jedem Lernzettel findest du oben die Schere. Damit wird daraus ein Spickzettel.', el('button', { type: 'button', class: 'btn primary', onclick: () => wissenOpen() }, 'Zu den Themen'))]));
     return;
   }
-  if (sz.a && `${sz.a.fach}/${sz.a.id}` === id && $('.sz-blatt', box) && Boolean($('.pm-seite', box)) !== frei) return; // steht schon da
+  if (sz.a && `${sz.a.fach}/${sz.a.id}` === id && $('.sz-blatt', box)) return; // steht schon da
   box.replaceChildren(wSkeleton());
   const [f, i] = id.split('/'); let a;
   try { a = (await wFile(f)).find((x) => x.id === i); if (a) await wNeeds(a); } catch (e) { if (currentView === 'spick') box.replaceChildren(wFail()); return; }
   if (currentView !== 'spick' || (sz.id && sz.id !== id)) return;
-  if (!a) { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } if (frei) renderSpick(); return; }
-  sz.a = a; szZeigen(box, a, frei);
+  if (!a) { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } renderSpick(); return; }
+  sz.a = a; szZeigen(box, a);
 }
 S_ORTE.push(['Spickzettel', 'scissors', 'spick', 'spickzettel zusammenfassung kurz drucken merkzettel ubersicht']);
+if (['ueben', 'lernplan', 'rekorde', 'spick'].includes(currentView)) render(); // wurde schon gezeichnet, bevor diese Datei da war

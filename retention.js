@@ -12,7 +12,7 @@ const ncDevice = () => {
 // Nutzungsstatistik nur mit Einwilligung (§ 25 TDDDG: die Geräte-Nummer wird auf dem Gerät gespeichert).
 // Unter 16 wird nie etwas gesendet (accountsOn() ist dann aus).
 const ncStatsOn = () => localStorage.getItem('schulplaner.noStats') === '0' && !(typeof isUnder16 === 'function' && isUnder16());
-// Lernzettel und Premium-Funktionen zählen erst seit Version 8.6. Wer der Statistik vorher zugestimmt hat, wird dafür noch einmal gefragt.
+// Lernzettel zählen erst seit Version 8.6. Wer der Statistik vorher zugestimmt hat, wird dafür noch einmal gefragt.
 const ncStatsMehr = () => ncStatsOn() && localStorage.getItem('schulplaner.statsV2') === '1';
 const ncGezaehlt = new Set();
 function ncZaehl(k, n) { const id = `${k}|${n}`; if (!ncStatsMehr() || ncGezaehlt.has(id)) return; ncGezaehlt.add(id); ncTrack(k, n); }
@@ -96,8 +96,8 @@ function ncAskStats() {
   const answer = (yes) => { if (!schon) localStorage.setItem('schulplaner.noStats', yes ? '0' : '1'); localStorage.setItem('schulplaner.statsV2', yes ? '1' : '0'); if (yes) toast?.('Danke, das hilft uns sehr 💜'); dlg.close(); };
   dlg.append(el('div', { class: 'nc-sheet-in' },
     el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('div', { class: 'nc-big' }, '📊'), el('h2', { tabindex: '-1', autofocus: '', style: 'outline:0' }, schon ? 'Dürfen wir auch Lernzettel zählen?' : 'Hilfst du uns, die App noch besser zu machen?'),
-    el('p', { class: 'muted small' }, schon ? 'Du teilst schon deine Nutzungsstatistik, danke! Neu dazu kommen würde, welche Lernzettel du öffnest und welche Premium-Funktionen du antippst. Sagst du Nein, bleibt alles wie bisher. Ausschalten kannst du die Statistik jederzeit in den Einstellungen unter „App verbessern“. ' : 'Es wäre cool, wenn du teilst, was du in der App benutzt. So sehen wir, was gut ankommt und was wir verbessern sollten. Ohne Namen, ohne Noten und ohne deine Einträge.'),
-    el('p', { class: 'muted small' }, schon ? '' : 'Geschickt wird, welche Bereiche, Lernzettel, Schritte und Premium-Funktionen du nutzt, mit einer zufälligen Geräte-Nummer an unseren Server in der EU. Das ist freiwillig, und du kannst es in den Einstellungen unter „App verbessern“ jederzeit ausschalten. ',
+    el('p', { class: 'muted small' }, schon ? 'Du teilst schon deine Nutzungsstatistik, danke! Neu dazu kommen würde, welche Lernzettel du öffnest. Sagst du Nein, bleibt alles wie bisher. Ausschalten kannst du die Statistik jederzeit in den Einstellungen unter „App verbessern“. ' : 'Es wäre cool, wenn du teilst, was du in der App benutzt. So sehen wir, was gut ankommt und was wir verbessern sollten. Ohne Namen, ohne Noten und ohne deine Einträge.'),
+    el('p', { class: 'muted small' }, schon ? '' : 'Geschickt wird, welche Bereiche, Lernzettel und Schritte du nutzt, mit einer zufälligen Geräte-Nummer an unseren Server in der EU. Das ist freiwillig, und du kannst es in den Einstellungen unter „App verbessern“ jederzeit ausschalten. ',
       el('a', { href: 'rechtliches.html#datenschutz', target: '_blank', rel: 'noopener' }, 'Mehr dazu')),
     el('div', { class: 'row gap' }, el('button', { class: 'btn grow', onclick: () => answer(false) }, 'Nein, danke'), el('button', { class: 'btn grow', onclick: () => answer(true) }, 'Ja, gerne'))));
   dlg.addEventListener('cancel', (e) => e.preventDefault());
@@ -163,7 +163,7 @@ function ncOpenFeedback(mood = 'idea') {
     const cb = el('input', { type: 'checkbox', class: 'switch', checked: ncStatsOn(), disabled: young, onchange: (e) => { if (e.target.checked) { localStorage.setItem('schulplaner.noStats', '0'); localStorage.setItem('schulplaner.statsV2', '1'); } else { localStorage.setItem('schulplaner.noStats', '1'); localStorage.removeItem('schulplaner.device'); } toast?.(e.target.checked ? 'Danke, das hilft uns, die App besser zu machen 💜' : 'Okay, die Nutzungsstatistik ist aus.'); } });
     legal.after(el('p', { class: 'ui-label' }, 'App verbessern'), el('div', { class: 'ui-group' },
       el('label', { class: 'ui-row' }, uiTile('chart-column', 'var(--blue)'), el('span', { class: 'ui-row-t' }, el('b', {}, 'Nutzungsstatistik teilen'),
-        el('small', {}, young ? 'Unter 16 wird keine Nutzungsstatistik gesendet.' : 'Welche Bereiche, Lernzettel und Schritte du nutzt und welche Premium-Funktionen du antippst, mit einer zufälligen Geräte-Nummer. Ohne Namen, ohne Inhalte. Freiwillig, jederzeit abschaltbar.')), cb),
+        el('small', {}, young ? 'Unter 16 wird keine Nutzungsstatistik gesendet.' : 'Welche Bereiche, Lernzettel und Schritte du nutzt, mit einer zufälligen Geräte-Nummer. Ohne Namen, ohne Inhalte. Freiwillig, jederzeit abschaltbar.')), cb),
       el('p', { class: 'set-note' }, 'Absturzberichte (Fehlermeldung, Datei, App-Version) werden ab 16 ohne Geräte-Nummer gesendet, damit wir Fehler beheben können. ', el('a', { href: 'rechtliches.html#datenschutz', target: '_blank', rel: 'noopener' }, 'Mehr dazu'))));
   }
 })();

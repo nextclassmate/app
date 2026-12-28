@@ -117,7 +117,7 @@ function tdAufgaben(packTag) {
   state.homework.filter((h) => (h.done ? h.due >= heute : true) && h.due <= bis).sort((a, b) => a.due.localeCompare(b.due)).forEach((h) => zeile({ fertig: h.done, fach: h.subject, t: h.text || 'Hausaufgabe', wann: h.done ? '' : h.due < heute ? 'Überfällig' : dayName(parseIso(h.due)), spaet: !h.done && h.due < heute, haken: () => toggleHomework(h.id), auf: () => openHomework(h) }));
   // Lernen für den nächsten Test
   const test = typeof drTests === 'function' && drTests().find((e) => daysBetween(heute, e.date) <= 14);
-  const plan14 = typeof lpHeute === 'function' && lpHeute(); // mit Premium der Lernplan für alle Tests
+  const plan14 = typeof lpHeute === 'function' && lpHeute(); // der Lernplan für alle Tests
   if (plan14) plan14.forEach(zeile);
   else if (test) {
     const plan = studyPlan(test), dran = plan?.days[plan.todayIdx]?.topics || [], themen = topicsOf(test), wann = `${EVENT_TYPES[test.type] || 'Test'} ${drWann(test.date)}`, gelernt = (test.learned || []).includes(heute);

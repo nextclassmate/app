@@ -939,8 +939,7 @@ dialog::backdrop { background: rgba(11, 24, 72, .35); backdrop-filter: blur(6px)
 }
 
 /* ---------- Diagramm-Auswahl ---------- */
-.chart-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 6px; }
-@media (max-width: 560px) { .chart-picker { grid-template-columns: repeat(3, 1fr); } }
+.chart-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 6px; }
 .chart-pick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 8px; border-radius: var(--r-lg); border: 1.5px solid var(--line); background: color-mix(in srgb, var(--card) 60%, transparent); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; transition: transform .22s var(--ease-spring), border-color .15s, background .15s; }
 .chart-pick .cp-icon { font-size: 22px; line-height: 1.1; }
 .chart-pick.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); transform: scale(1.05); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -2493,10 +2492,6 @@ button.dna-b { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .nc-sheet[open], .nc-sheet::backdrop { animation: none; } .nc-dots button { transition: none; } }
 /* Anmelde-Blatt: scrollt, wenn das Onboarding mehr Platz braucht (nichts wird oben abgeschnitten) */
 .login-sheet { max-height: 100%; min-height: 0; flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; }
-/* Tages-Challenge */
-.tc-res { text-align: center; background: linear-gradient(120deg, #fff7ed, #fee2e2); }
-.tc-res p { margin: 4px 0 0; }
-#tages-main > [hidden] { display: none !important; }
 /* Flix-Shop: Sammlung und Überraschungsbox */
 .fs-prog { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 6px; }
 .fs-box { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 6px 0 12px; border-radius: var(--r-lg); background: linear-gradient(120deg, #fef3c7, #fce7f3); border: 1px solid #fbcfe8; color: #3b0764; }
