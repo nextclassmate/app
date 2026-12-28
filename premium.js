@@ -72,14 +72,11 @@ function pmDavor(k, inhalt) {
   return el('div', { class: 'pm-seite' }, el('section', { class: 'card pm-oben' }, el('p', { class: 'pm-bald' }, uiIcon('crown'), 'Premium kommt bald'), el('h2', {}, PREMIUM[k].name), el('p', {}, PREMIUM[k].text), pmBescheid()),
     el('p', { class: 'pm-so' }, 'So sieht es aus:'), el('div', { class: 'pm-grau', inert: true }, inhalt));
 }
-// Gruppe auf „Üben“: Lernplan (gratis), Rekorde und Spickzettel, dazu die zwei Vorschauen, die erst mit dem KI-Bot kommen
+// Gruppe auf „Üben“: Rekorde und Spickzettel. Probearbeit und Fehler-Finder stehen bis zum KI-Bot nur in der Premium-Vorschau
 function pmLernen() {
-  const zeile = (art, titel, sub, auf, bald) => biKachel(art, titel, sub, auf, '', bald || (art !== 'lernplan' && !hatPremium()) ? pmZeichen(true) : null);
-  const heute = lpHeute(), offen = heute ? heute.filter((x) => x.haken && !x.fertig).length : 0;
-  return el('div', { class: 'to-gross fuenf pm-lernen' }, zeile('lernplan', 'Lernplan', offen ? `Heute ${offen === 1 ? 'eine Aufgabe' : `${offen} Aufgaben`}` : 'Alle Tests auf die Tage davor verteilt', () => showView('lernplan')),
-    zeile('rekorde', 'Lern-Rekorde', 'Dein Schuljahr mit jedem Lerntag', () => showView('rekorde')),
-    zeile('spick', 'Spickzettel', 'Ein Thema auf einer Seite', () => { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } showView('spick'); }),
-    MIT_KI && zeile('probe', 'Probearbeit', 'Kommt mit dem KI-Bot', () => premiumAuf('probe'), true), MIT_KI && zeile('fehler', 'Fehler-Finder', 'Kommt mit dem KI-Bot', () => premiumAuf('fehler'), true));
+  const kachel = (art, titel, sub, auf) => biKachel(art, titel, sub, auf, '', hatPremium() ? null : pmZeichen(true));
+  return el('div', { class: 'to-gross pm-lernen' }, kachel('rekorde', 'Lern-Rekorde', 'Dein Schuljahr mit jedem Lerntag', () => showView('rekorde')),
+    kachel('spick', 'Spickzettel', 'Ein Thema auf einer Seite', () => { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } showView('spick'); }));
 }
 
 // Der Wunsch steht nur in den eigenen Einstellungen. Es geht nichts raus, die App meldet sich selbst, wenn PREMIUM_DA auf true steht.
