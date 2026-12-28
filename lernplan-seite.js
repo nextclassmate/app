@@ -45,14 +45,14 @@ const lpAnteil = (x) => (x?.[1] ? `${Math.round(100 * x[0] / x[1])} %` : '');
 const lpVor = new Map();
 function lpSchritte(a) {
   if (lprPause?.id === a.id && lprPause.tag === todayIso()) return lprPause.l.slice(lprPause.n);
-  const alt = lpVor.get(a.id), gilt = [todayIso(), a.min, a.e.fragen, a.e.karten];
+  const alt = lpVor.get(a.id), gilt = [todayIso(), a.min, a.e.fragen, a.e.karten, ltTyp()];
   if (alt && gilt.every((x, i) => x === alt.gilt[i])) return alt.l;
   const neu = { gilt, l: null }; lpVor.set(a.id, neu);
   lprSchritte(a).then((l) => { neu.l = l; if (currentView === 'lernplan' && lpAnsicht === 'heute' && lpVor.get(a.id) === neu) renderLernplan(); }).catch(() => {}); // ohne Netz bleibt es bei der Aufgabe ohne Einzelheiten
   return null;
 }
 // Schritte zu Zeilen zusammenfassen. Die Minuten der Aufgabe verteilen sich nach der üblichen Dauer
-const LP_DAUER = { lesen: 2.5, spiel: 4, quiz: 0.6, karte: 0.6, aufgabe: 1.5, karten: 4, eigen: 5 };
+const LP_DAUER = { lesen: 2.5, spiel: 4, quiz: 0.6, karte: 0.6, aufgabe: 1.5, karten: 4, eigen: 5, typ: 1 };
 const LP_ZEILE = {
   lesen: (l) => ['Lesen', l.length > 1 ? `Lernzettel in ${l.length} Abschnitten` : 'Der Lernzettel zum Thema'],
   spiel: (l) => ['Spiel', LW.find((w) => w.id === l[0].w)?.stationen.find((s) => s.id === l[0].s)?.name || 'Eine Station aus dem Lernweg'],
@@ -61,6 +61,7 @@ const LP_ZEILE = {
   aufgabe: (l) => ['Aufgaben', `${wPl(l.length, 'Aufgabe', 'Aufgaben')} zum Selberlösen`],
   karten: () => ['Eigene Fragen', 'Aufschreiben, was drankommen könnte'],
   eigen: (l) => ['Heft und Buch', l.length > 1 ? 'Nachlesen, ausprobieren, erklären' : l[0].titel],
+  typ: (l) => ['Für dich', l.map((x) => x.titel).join(', ')],
 };
 function lpZeilen(a, l) {
   const g = new Map(); for (const x of l) { const k = x.art === 'aufgabe' && (x.karte || x.eigen) ? 'karte' : x.art; g.set(k, [...(g.get(k) || []), x]); }
@@ -80,7 +81,7 @@ function lpBlatt(p) {
   }
   const l = offen.length === 1 ? lpSchritte(a) : null, zeilen = offen.length > 1 ? offen.map((x) => ({ name: lpModus(x), was: `${x.t}${p.tests.length > 1 ? `, ${lpName(x.e)}` : ''}`, min: x.min })) : l?.length ? lpZeilen(a, l) : [{ name: lpModus(a), was: a.t, min: a.min }];
   const min = zeilen.reduce((s, x) => s + x.min, 0), wofuer = [...new Set(offen.map((x) => x.e))].map((e) => `${lpWas(e)} ${e.subject || ''}`.trim()).join(' und ');
-  return el('section', { class: 'lp-blatt' }, el('h2', {}, `Heute ${min} Minuten`), el('p', { class: 'lp-fuer' }, offen.length > 1 ? wofuer : `${a.t}, ${wofuer}`),
+  return el('section', { class: 'lp-blatt' }, el('h2', {}, `Heute ${min} Minuten`), el('p', { class: 'lp-fuer' }, offen.length > 1 ? wofuer : `${a.t}, ${wofuer}`), a.z && ltTyp() && (ltTyp() !== 'verteilen' || l?.some((x) => x.zurueck)) && el('button', { type: 'button', class: 'lp-typ', onclick: () => showView('lerntyp') }, `Angepasst an dich als ${LT_TYPEN[ltTyp()].n}`),
     el('div', { class: 'lp-balken', 'aria-hidden': 'true' }, zeilen.map((x) => el('i', { style: `flex-grow:${x.min}` }))),
     el('ol', {}, zeilen.map((x) => el('li', {}, el('b', {}, x.name), el('span', {}, x.was), el('small', {}, `${x.min} Min.`)))), geschafft,
     el('button', { type: 'button', class: 'lp-gelb', onclick: () => lprAuf(a) }, a.id === lprPause?.id ? 'Weitermachen' : 'Loslegen'));
