@@ -13,7 +13,7 @@ const NC_SOFORT = ['today', 'homework', 'timetable', 'grades', 'settings'];
 let ncTipp = null;
 function ncTippMerken(e) {
   const z = e.target.closest?.('button, a, summary, [role="button"]');
-  if (!z || !e.isTrusted || document.body.classList.contains('logged-out') || NC_SOFORT.includes(z.dataset.view || z.dataset.go) || z.id === 'settings-btn' || z.type === 'submit' || z.target === '_blank') return;
+  if (!z || !e.isTrusted || document.body.classList.contains('logged-out') || NC_SOFORT.includes(z.dataset.view || z.dataset.go) || z.id === 'settings-btn' || (z.form && z.getAttribute('type') === 'submit') || z.target === '_blank') return;
   e.preventDefault(); e.stopImmediatePropagation();
   ncTipp = z;
   clearTimeout(ncTippMerken.t); ncTippMerken.t = setTimeout(() => { if (!ncDa) toast('Einen Moment, das lädt noch …'); }, 400);
