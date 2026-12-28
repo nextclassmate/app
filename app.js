@@ -502,17 +502,17 @@ darkQuery.addEventListener('change', applyTheme);
 let currentView = 'today';
 
 // Welcher Punkt in der Leiste zu welcher Seite gehört
-// Fünf Hauptbereiche: Heute, Lernen, Tools, Plan und Einstellungen. Jede Seite gehört zu genau einem davon
+// Fünf Punkte in der Leiste: Heute, Lernen (mit Lernplan), KI-Bot, Ordner (mit Tools) und Plan. Dazu die Einstellungen. Jede Seite gehört zu genau einem davon
 const NAV_PLAN = ['homework', 'timetable', 'grades'], NAV_TOOLS = ['werkzeuge', 'dateien', 'musik', 'calc', 'fokus', 'font', 'spiele'], NAV_MEHR = ['settings', 'klasse', 'rewards'];
 let musikTools = false; // Musikinstrumente aus „Tools“ geöffnet: Dann führt der Pfeil dorthin zurück und nicht ins Fach Musik
-const navGroup = (name) => ['today', 'ki', 'lernplan'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'werkzeuge' : NAV_MEHR.includes(name) ? 'settings' : 'wissen';
+const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'dateien' : NAV_MEHR.includes(name) ? 'settings' : 'wissen';
 // Unterseiten: wohin der Pfeil oben links zurückführt
-const NAV_ZURUECK = { settings: 'today', dateien: 'werkzeuge', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
+const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
 const navZiel = (name) => name === 'events' ? 'homework' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
 const isPractice = (name) => ['tages', 'probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg'].includes(name);
 let navReady = false; // erst nach dem Start wandern Seitenwechsel in den Verlauf, damit „Zurück“ funktioniert
-const viewHash = (name) => `#${name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
+const viewHash = (name) => `#${name === 'dateien' && typeof daHash === 'function' ? daHash() : name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
 function showView(name) {
   name = navZiel(name); if (name !== 'music') musikTools = false;
   if (name !== currentView && typeof endPreview === 'function') endPreview(false); // Vorschau beim Wechseln beenden
@@ -540,7 +540,7 @@ function openHash(hash) {
   try { path = decodeURIComponent(path); } catch (e) { return false; }
   const [name, ...rest] = path.split('/');
   if (!/^[a-z]+$/.test(name) || !document.getElementById(`view-${navZiel(name)}`)) return false;
-  if (name === 'wissen' && typeof wissenOpen === 'function') wissenOpen(rest[0], rest[1]); else if (name === 'schnell' && typeof schnellAuf === 'function') { const o = snOffen(), id = rest.join('/'); if (rest[0] === 'plan') abOeffnen(rest[1], rest[2]); else if (sn.id === id && sn.teil !== 'wahl') showView(name); else if (id) schnellAuf(id, o?.id === id ? o : {}); else schnellWahl(); } else if (name === 'probieren' && typeof probierenAuf === 'function') probierenAuf(rest[0]); else if (name === 'lernweg' && typeof lwAuf === 'function') lwAuf(rest[0], rest[1]); else showView(name);
+  if (name === 'wissen' && typeof wissenOpen === 'function') wissenOpen(rest[0], rest[1]); else if (name === 'dateien' && typeof daAuf === 'function') daAuf(rest.join('/')); else if (name === 'schnell' && typeof schnellAuf === 'function') { const o = snOffen(), id = rest.join('/'); if (rest[0] === 'plan') abOeffnen(rest[1], rest[2]); else if (sn.id === id && sn.teil !== 'wahl') showView(name); else if (id) schnellAuf(id, o?.id === id ? o : {}); else schnellWahl(); } else if (name === 'probieren' && typeof probierenAuf === 'function') probierenAuf(rest[0]); else if (name === 'lernweg' && typeof lwAuf === 'function') lwAuf(rest[0], rest[1]); else showView(name);
   return true;
 }
 window.addEventListener('popstate', () => { navReady = false; if (!openHash(location.hash)) showView('today'); navReady = true; });
@@ -549,7 +549,7 @@ $$('[data-ki]').forEach((b) => { b.hidden = !MIT_KI; });
 $('.nc-tabs').classList.toggle('mit-ki', MIT_KI);
 if (MIT_LOHN) $('#gutschein').hidden = false;
 $$('.nc-tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
-  if (b.dataset.view === 'wissen' && typeof wissenOpen === 'function') wissenOpen(); else showView(b.dataset.view);
+  if (b.dataset.view === 'wissen' && typeof wissenOpen === 'function') wissenOpen(); else if (b.dataset.view === 'dateien' && typeof daAuf === 'function') daAuf(); else showView(b.dataset.view);
 }));
 // Rechner immer mit dem Taschenrechner öffnen, nicht mit einer angefangenen Kopfrechen-Runde
 function rechnerAuf(teil) { if (teil) { calc.mode = teil; saveCalc(); } else if (calc.mode === 'sprint') { calc.mode = 'calc'; saveCalc(); } showView('calc'); }
@@ -902,7 +902,7 @@ $('#reset-all').addEventListener('click', async () => {
   sessionStorage.clear();
   if (typeof lpErinnernWeg === 'function') lpErinnernWeg();
   const dateienWeg = await daAllesWeg();
-  toast(dateienWeg ? 'Alle Daten gelöscht' : 'Gelöscht, nur „Meine Dateien“ nicht. Versuch es dafür nochmal.');
+  toast(dateienWeg ? 'Alle Daten gelöscht' : 'Gelöscht, nur deine Ordner nicht. Versuch es dafür nochmal.');
   setTimeout(() => location.reload(), dateienWeg ? 700 : 4000); // frisch starten, damit nichts aus dem Arbeitsspeicher zurückkommt
 });
 
@@ -1974,7 +1974,7 @@ function refreshAccountCard() {
         try { await sb('/auth/v1/logout?scope=local', { method: 'POST', token: await accessToken(), body: {} }); } catch (e) { /* offline: Hier ist trotzdem abgemeldet */ }
         setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null });
         // Auf geteilten Geräten sollen Noten und Termine nicht für den Nächsten liegen bleiben
-        if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.' + (dateien ? ` Auch „Meine Dateien“ (${dateien}) wird gelöscht. Das liegt nur hier und nicht im Konto.` : ''))) {
+        if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.' + (dateien ? ` Auch deine Ordner mit ${dateien === 1 ? 'einer Datei' : `${dateien} Dateien`} werden gelöscht. Sie liegen nur hier und nicht im Konto.` : ''))) {
           state = defaultState(); save();
           const bleibt = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2'];
           Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !bleibt.includes(k)).forEach((k) => localStorage.removeItem(k));
@@ -2067,7 +2067,7 @@ async function deleteAccount() {
     const wer = daIch();
     setAuth({ mode: 'local', at: new Date().toISOString() });
     setSync({ dirty: false, serverAt: null, lastSync: null });
-    daUmziehen(wer, 'geraet').catch(() => {}); // „Meine Dateien“ bleiben auf dem Gerät erhalten, jetzt ohne Konto
+    daUmziehen(wer, 'geraet').catch(() => {}); // Die Ordner bleiben auf dem Gerät erhalten, jetzt ohne Konto
     toast('Konto gelöscht');
     refreshAccountCard();
   } catch (e) { toast('Löschen hat nicht geklappt'); }

@@ -129,7 +129,7 @@ const FQ_SUBJECTS = {
     ],
   },
   englisch: {
-    title: 'Englisch', icon: '🇬🇧', color: '#10b981', intro: 'Zeitformen und unregelmäßige Verben üben. Deine Vokabeln findest du unter Tools → Vokabeltraining.',
+    title: 'Englisch', icon: '🇬🇧', color: '#10b981', intro: 'Zeitformen und unregelmäßige Verben üben. Deine Vokabeln findest du unter Lernen → Karteikarten.',
     modes: [
       { id: 'irr', icon: '🔁', name: 'Irregular Verbs', sub: 'go – went – gone',
         make: () => {
