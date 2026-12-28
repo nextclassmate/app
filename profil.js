@@ -1,4 +1,4 @@
-/* NextClassmate – Tools: Rechner, Schrift, Fokus-Timer, Instrumente und Spiele. Dazu der Kopf der Einstellungen mit deinem Profil. */
+/* NextClassmate – Tools: Rechner, Dateien, Schrift, Fokus-Timer, Instrumente und Spiele. Dazu der Kopf der Einstellungen mit deinem Profil. */
 'use strict';
 
 function renderProfil() {
@@ -19,8 +19,9 @@ function renderWerkzeuge() {
   const teil = (k) => () => rechnerAuf(k);
   const los = (k) => { if (toNeu) k.classList.add('los'); return k; }; // beim ersten Zeigen bewegen sich die Bilder
   $('#werkzeuge-main').replaceChildren(
-    el('div', { class: 'to-gross fuenf' },
+    el('div', { class: 'to-gross sechs' },
       toKachel('rechner', 'Rechner', 'Mit Rechenweg und Graphen', toRechner(), teil()),
+      los(biKachel('dateien', 'Meine Dateien', 'Blätter scannen und ablegen', () => showView('dateien'))),
       toKachel('schrift', 'Meine Schrift', 'Text in deiner Handschrift', toSchrift(), () => showView('font')),
       toKachel('fokus', 'Fokus-Timer', 'Lernen ohne Ablenkung', toFokus(fokusW.min), () => showView('fokus')),
       toKachel('spiele', 'Spiele', 'Kurze Pause zwischendurch', toSpiele(), () => showView('spiele')),
