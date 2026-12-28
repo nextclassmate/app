@@ -1,6 +1,6 @@
 /* NextClassmate – Stundenplan per QR-Code an Freunde geben
    Der ganze Plan steckt im Code selbst: https://nextclassmate.de/#plan/… Der Teil nach dem # bleibt im Browser, kein Server bekommt ihn.
-   Mit drin: Fächer, Unterrichtszeiten, A/B-Wochen und auf Wunsch Räume. Nie drin: eigener Name, Lehrkräfte, Noten, Aufgaben, Farben,
+   Mit drin: Fächer, Unterrichtszeiten, A/B-Wochen und auf Wunsch Räume. Religion, Ethik und Förderfächer nur auf Wunsch. Nie drin: eigener Name, Lehrkräfte, Noten, Aufgaben, Farben,
    „Mitbringen“ und eigene Ausfälle. Den Link öffnet openHash in app.js, die Knöpfe stehen in plan.js, Aussehen in plan.css.
    Codes erzeugt vendor/qr/qrcode.min.js, gelesen werden sie mit vendor/qr/jsqr.min.js. Beide laden erst beim Antippen. */
 'use strict';
@@ -27,7 +27,10 @@ const ptStunden = () => Object.entries(state.timetable).map(([k, c]) => { const 
   .filter((x) => x.c?.subject && x.d < state.settings.days && x.i < state.periods.length && (!x.w || abEnabled()));
 const ptFaecher = () => [...new Set(ptStunden().map((x) => x.c.subject))];
 
-function ptPacken({ ohne = new Set(), raeume = true } = {}) {
+// Fächer, die etwas Persönliches verraten können (Glaube, Förderung, Herkunft): erst mal nicht im Code, ein Tipp nimmt sie auf
+const ptHeikel = (n) => /relig|ethik|werte (und|&|u\.) normen|praktische philo|konfirm|kommunion|förder|foerder/iu.test(n) || /(^|[^\p{L}])(reli|ev|evang\p{L}*|kath\p{L}*|rk|kr|er|islam\p{L}*|jüd\p{L}*|orth\p{L}*|alevit\p{L}*|ler|wun|lrs|daz)(?!\p{L})/iu.test(n);
+
+function ptPacken({ ohne = new Set(), raeume = false } = {}) {
   const f = [], r = [], nr = (liste, t) => { let n = liste.indexOf(t); if (n < 0) n = liste.push(t) - 1; return n; };
   const stunden = ptStunden().filter((x) => !ohne.has(x.c.subject)).map(({ d, i, w, c }) => {
     const raum = raeume && !ptHatName(c.room) ? ptKurz(c.room, 16) : '', fach = nr(f, ptKurz(c.subject, 30));
@@ -83,11 +86,12 @@ function ptQr(text) {
 async function planTeilen() {
   if (!ptStunden().length) { toast('Trag zuerst deinen Stundenplan ein'); return; }
   try { if (!window.qrcode) await loadScript('vendor/qr/qrcode.min.js?v=2.0.4'); } catch (e) { toast('Das hat nicht geklappt. Prüf dein Internet und versuch es nochmal.'); return; }
-  const mitName = ptFaecher().filter(ptHatName), wahl = { ohne: new Set(mitName), raeume: true };
-  const platz = el('div', { class: 'pt-qr' }), chips = el('div', { class: 'pt-faecher', role: 'group', 'aria-label': 'Fächer im Code' });
+  const mitName = ptFaecher().filter(ptHatName), heikel = ptFaecher().filter((n) => !mitName.includes(n) && ptHeikel(n)), wahl = { ohne: new Set([...mitName, ...heikel]), raeume: false };
+  const platz = el('div', { class: 'pt-qr' }), drin = el('span', {}), chips = el('div', { class: 'pt-faecher', role: 'group', 'aria-label': 'Fächer im Code' });
   const zeig = () => {
     const leer = ptFaecher().every((n) => wahl.ohne.has(n));
     platz.replaceChildren(leer ? el('p', {}, 'Wähle unten mindestens ein Fach.') : ptQr(`${APP_URL}#plan/${ptPacken(wahl)}`));
+    drin.textContent = wahl.raeume ? 'Fächer, Zeiten und Räume. ' : 'Fächer und Zeiten. ';
     chips.replaceChildren(...ptFaecher().map((n) => { const an = !wahl.ohne.has(n); return el('button', { type: 'button', class: `chip-pick ${an ? 'on' : ''}`, style: `--c:${subjectColor(n)}`, 'aria-pressed': String(an),
       onclick: () => { if (an) wahl.ohne.add(n); else wahl.ohne.delete(n); buzz(5); const i = ptFaecher().indexOf(n); zeig(); chips.children[i].focus({ preventScroll: true }); } }, n); }));
   };
@@ -96,14 +100,15 @@ async function planTeilen() {
     el('h2', { id: 'teilen-titel' }, 'Stundenplan teilen'),
     el('p', { class: 'muted small' }, 'Dein Freund scannt den Code mit der Handy-Kamera und hat danach denselben Plan.'),
     platz,
-    el('p', { class: 'small' }, el('b', {}, 'Im Code: '), 'Fächer, Zeiten und Räume. ', el('b', {}, 'Nicht im Code: '), 'dein Name, Lehrkräfte, Noten und Aufgaben.'),
-    el('details', { class: 'dlg-more' }, el('summary', {}, 'Auswählen, was im Code steht', uiIcon('chevron-down')),
-      el('label', { class: 'switch-row' }, el('span', {}, el('b', {}, 'Räume mitgeben')), el('input', { type: 'checkbox', class: 'switch', checked: true, onchange: (e) => { wahl.raeume = e.target.checked; zeig(); } })),
-      el('p', { class: 'muted small' }, 'Tippe Fächer weg, die dein Freund nicht sehen soll, zum Beispiel Religion oder Förderunterricht.'), chips),
+    el('p', { class: 'small' }, el('b', {}, 'Im Code: '), drin, el('b', {}, 'Nicht im Code: '), 'dein Name, Lehrkräfte, Noten und Aufgaben.'),
+    el('label', { class: 'switch-row' }, el('span', {}, el('b', {}, 'Räume mitgeben'), el('small', {}, 'Dann sieht dein Freund auch, wo du Unterricht hast')), el('input', { type: 'checkbox', class: 'switch', onchange: (e) => { wahl.raeume = e.target.checked; zeig(); } })),
+    heikel.length > 0 && el('p', { class: 'small', role: 'note' }, `Erst mal nicht dabei, weil es etwas Persönliches verraten kann: ${heikel.join(', ')}. Tippe es unten an, wenn es mit soll.`),
+    el('details', { class: 'dlg-more' }, el('summary', {}, 'Fächer auswählen', uiIcon('chevron-down')),
+      el('p', { class: 'muted small' }, 'Tippe Fächer an, um sie wegzulassen oder mitzugeben.'), chips),
     mitName.length > 0 && el('p', { class: 'small', role: 'note' }, `Nicht dabei, weil ein Name drinsteht: ${mitName.join(', ')}.`),
-    el('p', { class: 'muted small' }, 'Hat dein Freund die App schon auf dem Home-Bildschirm? Dann scannt er dort unter „Plan vom Freund holen“. Zeig den Code nur Leuten, die du kennst: Darin steht, wann du Schule hast.'),
+    el('p', { class: 'muted small' }, 'Hat dein Freund die App schon auf dem Home-Bildschirm? Dann scannt er dort unter „Plan vom Freund holen“. Zeig den Code nur Leuten, die du kennst: Er zeigt, wann und mit Räumen auch wo du Unterricht hast.'),
     el('div', { class: 'dlg-actions' }, el('span', { class: 'spacer' }), el('button', { type: 'button', class: 'btn primary', onclick: () => dlgTeilen.close() }, 'Fertig'))));
-  $('details', dlgTeilen).open = mitName.length > 0;
+  $('details', dlgTeilen).open = mitName.length + heikel.length > 0;
   dlgTeilen.showModal(); dlgTeilen.focus();
 }
 
@@ -128,7 +133,7 @@ function planHolen(code) {
   const snap = ptLesen(code);
   if (!snap) { toast('Der Code ist nicht vollständig. Scann ihn bitte nochmal.'); return; }
   if (snap.neu) { toast('Der Code kommt aus einer neueren Version. Lade die App neu und scann ihn nochmal.'); return; }
-  if (ptStunden().length && ptPacken() === code) { toast('Das ist der Plan, den du schon hast'); return; }
+  if (ptStunden().length && [new Set(), new Set(ptFaecher().filter((n) => ptHatName(n) || ptHeikel(n)))].some((ohne) => [true, false].some((raeume) => ptPacken({ ohne, raeume }) === code))) { toast('Das ist der Plan, den du schon hast'); return; }
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   const faecher = [...new Set(Object.values(snap.timetable).map((c) => c.subject))], belegt = Object.values(state.subjects).map((s) => s.color), farbe = {};
   faecher.forEach((n, i) => { farbe[n] = state.subjects[n]?.color || PALETTE.find((c) => !belegt.includes(c)) || PALETTE[i % PALETTE.length]; belegt.push(farbe[n]); });
