@@ -1,5 +1,5 @@
 /* NextClassmate – „Heute“ mit Nico: links steht, was gerade ist, rechts zeigt Nico eine Szene, die zur Tageszeit passt (nico-szene.js).
-   Ohne Stundenplan steht dort der Satz aus tag.js, mit Premium auf Wunsch die Berge aus landschaft.js. */
+   Ohne Stundenplan steht dort der Satz aus tag.js, auf Wunsch die Berge aus landschaft.js. */
 'use strict';
 
 /* ---------- Was gerade ist ---------- */

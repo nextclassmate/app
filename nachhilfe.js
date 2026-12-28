@@ -1,5 +1,5 @@
 /* NextClassmate – nach einer schlechten Note: ein freundlicher Hinweis auf „Heute“ mit dem passenden Thema.
-   Den Lernzettel gibt es für alle, das gemeinsame Üben mit dem KI-Bot kommt mit Premium. Die Note selbst steht nicht im Hinweis.
+   Die Note selbst steht nicht im Hinweis.
    Alles wird auf dem Gerät entschieden. Ausgeblendet wird pro Note (g.hilfe), abschalten geht in den Einstellungen (settings.keineHilfe). */
 'use strict';
 
@@ -34,12 +34,11 @@ function nhKarte() {
   const g = nhNote(); if (!g || !wk.index) return null;
   const f = fachOf(g.subject), themen = nhThemen(g);
   const weg = () => { g.hilfe = 'weg'; save(); renderToday(); toast('Ausgeblendet. Abschalten geht in den Einstellungen.'); };
-  const zeile = (icon, t, s, tun, ende = uiIcon('chevron-right', 'ui-chev')) => el('button', { type: 'button', class: 'ui-row', onclick: tun }, uiIcon(icon), el('span', { class: 'ui-row-t' }, el('b', {}, t), s && el('small', {}, s)), ende);
+  const zeile = (icon, t, s, tun) => el('button', { type: 'button', class: 'ui-row', onclick: tun }, uiIcon(icon), el('span', { class: 'ui-row-t' }, el('b', {}, t), s && el('small', {}, s)), uiIcon('chevron-right', 'ui-chev'));
   return el('section', { class: 'card nh' },
     el('div', { class: 'nh-kopf' }, el('h2', {}, `${g.subject}: ein kleiner Ausrutscher?`), el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Hinweis ausblenden', onclick: weg }, uiIcon('x'))),
     el('p', {}, themen.length ? 'Kein Drama. Schau dir das Thema noch mal in Ruhe an.' : 'Kein Drama. Such dir das Thema raus und schau es dir noch mal in Ruhe an.'),
-    themen.length ? themen.map((a) => zeile('book-open', a.t, 'Lernzettel und Aufgaben', () => themaAuf(a))) : zeile('book-open', 'Thema aussuchen', `Lernzettel und Aufgaben in ${wName(f)}`, () => wissenOpen(f)),
-    MIT_PREMIUM && zeile('bot', 'Zusammen mit dem KI-Bot üben', '', () => premiumAuf('nachhilfe'), pmZeichen(true)));
+    themen.length ? themen.map((a) => zeile('book-open', a.t, 'Lernzettel und Aufgaben', () => themaAuf(a))) : zeile('book-open', 'Thema aussuchen', `Lernzettel und Aufgaben in ${wName(f)}`, () => wissenOpen(f)));
 }
 
 $('#hilfe-toggle').addEventListener('change', (e) => { if (e.target.checked) delete state.settings.keineHilfe; else state.settings.keineHilfe = true; save(); });

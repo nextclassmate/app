@@ -509,8 +509,8 @@ const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.incl
 // Unterseiten: wohin der Pfeil oben links zurückführt
 const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
-const navZiel = (name) => name === 'events' ? 'homework' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
-const isPractice = (name) => ['tages', 'probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg'].includes(name);
+const navZiel = (name) => name === 'events' ? 'homework' : name === 'tages' ? 'ueben' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
+const isPractice = (name) => ['probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg'].includes(name);
 let navReady = false; // erst nach dem Start wandern Seitenwechsel in den Verlauf, damit „Zurück“ funktioniert
 const viewHash = (name) => `#${name === 'dateien' && typeof daHash === 'function' ? daHash() : name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
 function showView(name) {
@@ -526,7 +526,7 @@ function showView(name) {
   document.body.dataset.view = name; applyTheme();
   $('#add-btn').hidden = !(name === 'homework' || name === 'cards');
   $('#plan-edit').hidden = name !== 'timetable' || !hasOwnPlan();
-  $('#coin-btn').hidden = !MIT_LOHN || !['rewards', 'spiele', 'tages'].includes(name);
+  $('#coin-btn').hidden = !MIT_LOHN || !['rewards', 'spiele'].includes(name);
   $('#top-back').hidden = !NAV_ZURUECK[name];
   $('#settings-btn').hidden = name === 'settings';
   const h = viewHash(name);
@@ -4289,12 +4289,10 @@ function ownedCharts() {
   return r.ownedCharts;
 }
 let chartPreview = null;
-// Diese Diagramme gehören zu Premium und stehen ohne Premium unter „Mehr aus deinen Noten“ (noten-plus.js)
-const chartPremium = (id) => MIT_PREMIUM && !hatPremium() && ['bubbles', 'timeline'].includes(id);
 function currentChart() {
   if (chartPreview) return chartPreview;
   const c = state.gradeSettings.chart;
-  return CHARTS.some((x) => x.id === c) && ownedCharts().includes(c) && !chartPremium(c) ? c : gradeSubjects().filter((n) => subjectAverage(n).avg != null).length > 2 ? 'radar' : 'bars';
+  return CHARTS.some((x) => x.id === c) && ownedCharts().includes(c) ? c : gradeSubjects().filter((n) => subjectAverage(n).avg != null).length > 2 ? 'radar' : 'bars';
 }
 function pickChart(c) {
   if (!ownedCharts().includes(c.id)) {
@@ -4310,7 +4308,7 @@ function pickChart(c) {
 }
 function renderChartCard(avgs, scale) {
   const cur = currentChart();
-  $('#chart-picker').replaceChildren(...CHARTS.filter((c) => !chartPremium(c.id)).map((c) => {
+  $('#chart-picker').replaceChildren(...CHARTS.map((c) => {
     const owned = ownedCharts().includes(c.id);
     return el('button', { class: `chart-pick ${c.id === cur ? 'on' : ''} ${owned ? '' : 'locked'}`, onclick: () => pickChart(c), title: owned ? c.name : `${c.name} · ${c.price} Münzen` },
       el('span', { class: 'cp-icon' }, c.icon), el('span', {}, c.name), !owned && el('i', {}, `🔒 ${c.price}`));

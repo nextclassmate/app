@@ -1,6 +1,6 @@
 /* NextClassmate – KI-Bot: Vorschau mit Nico. Er sagt, dass der KI-Bot bald kommt, und bei jedem Antippen, was er können wird.
    Es gibt noch keinen Bot, kein Eingabefeld, und es wird nichts gespeichert oder verschickt.
-   Schalter MIT_KI in config.js, Aussehen in ki.css. kiTafelRechnung ist das Bild zu „Zusammen üben“ in premium.js. */
+   Schalter MIT_KI in config.js, Aussehen in ki.css. kiTafelRechnung ist ein Rechenweg als Tafelbild, noch ohne Platz in der App. */
 'use strict';
 
 /* ---------- Handschrift aus den Vorlagen von „Meine Schrift“ ---------- */

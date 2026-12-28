@@ -1,4 +1,4 @@
-/* NextClassmate – die Berglandschaft für „Heute“ (Premium).
+/* NextClassmate – die Berglandschaft für „Heute“.
    Hier steht, wie hoch der Boden ist, wie er aussieht, was darauf steht und was am Himmel passiert. Kamera, Schilder und Lichter macht landschaft.js. */
 'use strict';
 

@@ -89,8 +89,7 @@ function gross(w, d) {
   w.addSpacer(8);
   const reihe = () => { const r = w.addStack(); r.spacing = 8; return r; }, b = (B - 8) / 2;
   let r = reihe();
-  kachel(r, b, '#bcd2ff', 'Kommen wieder', prozent(d.wieder), 'nach einer Woche');
-  kachel(r, b, '#a5efc4', 'Premium', d.premium, 'wollen Bescheid');
+  kachel(r, B, '#bcd2ff', 'Kommen wieder', prozent(d.wieder), 'nach einer Woche');
   w.addSpacer(8);
   r = reihe();
   kachel(r, b, '#ffd08a', 'Feedback', d.feedback, 'in 7 Tagen');

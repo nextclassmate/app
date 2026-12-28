@@ -167,7 +167,7 @@ function renderFach(subj) {
   const m = S.modes.find((x) => x.id === modeId);
   if (!m) { fqs.mode[subj] = null; fqs.run = null; fqSave(); renderFach(subj); return; } // altes, nicht mehr vorhandenes Spiel
   if (!fqs.run || fqs.run.subj !== subj || fqs.run.mode !== modeId) {
-    const style = subj === 'tages' ? 'klassisch' : fqs.style;
+    const style = fqs.style;
     fqs.run = { subj, mode: modeId, style, n: 0, score: 0, right: 0, streak: 0, best: 0, lives: 3, missed: [], q: null, locked: false, result: null, seen: [], total: style === 'klassisch' ? Math.min(FQ_ROUND, m.make.pool || FQ_ROUND) : Infinity };
     if (style === 'blitz') fqClock(fqs.run, subj, m);
   }

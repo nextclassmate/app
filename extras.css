@@ -1,0 +1,12 @@
+/* NextClassmate – Fenster der eigenen Farbe (farben.js), Lernzeit, Bilder im Fokus-Timer und Hinweis nach einer schlechten Note */
+
+.wo-monat { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 10px 0 -10px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: var(--s-neben); font-weight: 600; text-align: left; cursor: pointer; }
+.fk-optiken { grid-template-columns: repeat(5, minmax(0, 1fr)); } @media (max-width: 480px) { .fk-optiken { gap: 6px; } .fk-optiken button { font-size: 12px; letter-spacing: -.01em; } } @media (max-width: 350px) { .fk-optiken button { font-size: 11px; letter-spacing: -.03em; } }
+
+dialog.pm { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; overflow: auto; background: var(--card); color: var(--text); }
+
+.pm-text { display: grid; gap: 10px; padding: 18px 20px 20px; } .pm-text p { margin: 0; font-size: var(--s-text); line-height: 1.45; } .pm-text h2 { margin: 0; font-size: 27px; font-weight: 780; line-height: 1.1; letter-spacing: -.035em; } 
+
+.nh-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .nh-kopf h2 { margin: 0; font-size: 19px; font-weight: 720; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; } .nh-kopf .nc-icon { margin: -10px -12px 0 0; color: var(--muted); } .nh > p { margin: 4px 0 8px; font-size: var(--s-knopf); line-height: 1.45; color: var(--muted); } .nh .ui-row > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--muted); } #view-today .td-grid .nh { padding-bottom: 8px; } .nh .ui-row:last-child { border-bottom: 0; }
+
+.pm-text { grid-template-columns: minmax(0, 1fr); }

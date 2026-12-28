@@ -1,4 +1,4 @@
-/* NextClassmate – der Kopf von „Heute“: der Tag als Satz, der sich selbst durchstreicht. Steht ein Stundenplan drin, zeigt dort Nico den Tag (heute-bilder.js), mit Premium auf Wunsch die Landschaft (landschaft.js).
+/* NextClassmate – der Kopf von „Heute“: der Tag als Satz, der sich selbst durchstreicht. Steht ein Stundenplan drin, zeigt dort Nico den Tag (heute-bilder.js), auf Wunsch die Landschaft (landschaft.js).
    Alle Angaben zum Tag kommen aus tagBild(). */
 'use strict';
 

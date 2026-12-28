@@ -163,7 +163,7 @@ const LT_HEUTE = {
   fokus(l) {
     const h = state.homework.filter((x) => !x.done).sort((a, b) => a.due.localeCompare(b.due))[0];
     return [h ? ['timer', `15 Minuten: ${h.subject || 'Hausaufgabe'}`, `${h.text || 'Hausaufgabe'}. Handy weg und los.`, () => ltFokus(h)] : ['timer', '15 Minuten ohne Ablenkung', 'Such dir eine Sache aus, dann mach Pause.', () => ltFokus()],
-      !tcDoneToday() && ['list-checks', '10 Fragen für heute', 'Kurz und schnell geschafft.', () => tcOpen()], ltQuiz(l.find(([a]) => a.c > 3))];
+      ['sparkles', `Ausprobieren: ${enTipps(2)[1].n}`, 'Kurz und zum Mitmachen.', () => enTipps(2)[1].go()], ltQuiz(l.find(([a]) => a.c > 3))];
   },
   plan: (l) => [ltMix(), l[0] && ['book-open', `Neu für dich: ${l[0][0].t}`, `${l[0][1]}. Das Thema hast du noch nicht gelesen.`, () => themaAuf(l[0][0])], ltQuiz(l.slice(1).find(([a]) => a.c > 3))],
 };

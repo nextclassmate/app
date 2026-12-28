@@ -16,7 +16,7 @@
   @keyframes kiHops { 0% { transform: scale(1.03, .95); } 55% { transform: translateY(-10px) scale(.99, 1.01); } }
 }
 
-/* Tafel mit dem Rechenweg für Premium */
+/* Tafel mit dem Rechenweg */
 .ki-tafel svg { display: block; width: 100%; aspect-ratio: 400 / 210; } .ki-tafel path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .ki-tafel .zug { stroke-dasharray: 1; }
 .ki-tafel :is(.k1, .k2, .k3, .k4) { display: none; } .ki-tafel.k1 .k1, .ki-tafel.k2 .k2, .ki-tafel.k3 .k3, .ki-tafel.k4 .k4 { display: inline; }
 .t0 { background: #fdfdfb; } .t0 .karo { stroke: #d5dff0; stroke-width: 1; } .t0 .rand { stroke: #f0a3a3; stroke-width: 1.5; } .t0 .blau { stroke: #1b2f8f; stroke-width: 4.6; } .t0 .gut { stroke: #0c7a43; stroke-width: 5.4; } .t0 .rot { stroke: #d92b2b; stroke-width: 3.4; } .t0 .gut.k4 { stroke-width: 6; }
