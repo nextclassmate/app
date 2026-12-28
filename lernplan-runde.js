@@ -124,7 +124,7 @@ async function lprAuf(b) {
   }
   async function start(neu) {
     b = neu; const alt = lprPause?.id === b.id && lprPause.tag === todayIso() ? lprPause : null; lprPause = null; n = alt?.n || 0; erg = alt?.erg || []; l = alt?.l || [];
-    stand(); if (!alt) { zeig('laden', [wSkeleton()], []); try { l = await lprSchritte(b); } catch (err) { if (laeuft) zeig('laden', [netzHinweis({ was: 'Das Thema', nochmal: () => start(b) })], []); return; } }
+    stand(); if (!alt) { zeig('laden', [wSkeleton()], []); try { l = (lpSchritte(b) || await lprSchritte(b)).slice(); } catch (err) { if (laeuft) zeig('laden', [netzHinweis({ was: 'Das Thema', nochmal: () => start(b) })], []); return; } }
     if (laeuft) schritt();
   }
   start(b);
