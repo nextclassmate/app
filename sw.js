@@ -41,6 +41,7 @@ const SHELL = [
   './tablet.css?v=12.39.1',
   './plan-heft.css?v=12.39.1',
   './anmeldung.css?v=12.39.1',
+  './design.css?v=12.39.1',
   './config.js?v=12.39.1',
   './icons.js?v=12.39.1',
   './namen.js?v=12.39.1',
