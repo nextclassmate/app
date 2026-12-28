@@ -16,7 +16,7 @@
 .ein-zeile span { display: grid; transition: opacity .25s; } .ein-zeile b { justify-self: start; font-weight: 620; background: linear-gradient(currentColor, currentColor) 0 55% / 0 2px no-repeat; transition: background-size .3s; }
 .ein-zeile i { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mittel); transition: background .2s, box-shadow .2s, transform .3s cubic-bezier(.3, 1.8, .5, 1); } .ein-zeile svg { width: 18px; height: 18px; stroke-width: 3; color: #0b0c0f; opacity: 0; transform: scale(.3); transition: opacity .15s, transform .3s cubic-bezier(.3, 1.8, .5, 1); }
 .ein-zeile[aria-pressed="true"] i { background: #fff; box-shadow: none; transform: scale(1.06); } .ein-zeile[aria-pressed="true"] svg { opacity: 1; transform: none; } .ein-zeile[aria-pressed="true"] span { opacity: .6; } .ein-zeile[aria-pressed="true"] b { background-size: 100% 2px; }
-.ein-hilfe > i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); animation: einRuf 1.5s ease-out infinite; } @keyframes einRuf { to { transform: scale(1.9); opacity: 0; } }
+.ein-zeile.ein-hilfe > i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); animation: einRuf 1.5s ease-out infinite; } @keyframes einRuf { to { transform: scale(1.9); opacity: 0; } }
 
 /* 2: Blatt in den Ordner */
 .ein-ablage { --m: min(210px, 50cqh); display: grid; justify-items: center; align-content: space-between; height: min(100cqh, 390px); }
