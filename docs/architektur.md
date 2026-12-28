@@ -31,7 +31,7 @@ Der größte Teil des Systems ist JavaScript im Browser. Auf dem Server gibt es 
 ```mermaid
 flowchart LR
   subgraph G["Browser auf dem Gerät"]
-    UI["Oberfläche<br/>Heute, Lernen, Ordner, Plan"]
+    UI["Oberfläche<br/>Heute, Lernplan, Ordner, Plan"]
     K["Kern (app.js)<br/>Zustand, Navigation, Noten, Speichern"]
     L["Lernmodule<br/>Lernzettel, Übungen, Quiz, Rechner"]
     LS[("localStorage<br/>App-Daten, Token, Einstellungen")]
@@ -55,7 +55,7 @@ flowchart LR
 
 | Komponente | Aufgabe | Technik und Ort im Code |
 | --- | --- | --- |
-| Oberfläche | Seiten für Heute, Lernen (mit Lernplan), Ordner (mit Tools) und Plan | HTML und CSS, `index.html`, `heute.js`, `plan.js` |
+| Oberfläche | Seiten für Heute, Lernplan (mit Themen, Üben und Karteikarten), Ordner (mit Tools) und Plan | HTML und CSS, `index.html`, `heute.js`, `plan.js` |
 | Kern | Zustand, Navigation, Notenberechnung, Speichern | JavaScript ohne Framework, `app.js` |
 | Lernmodule | 594 Lernzettel, Übungen, Quiz, Karteikarten | Markdown in `wissen/`, `wissen.js`, je Fach eigene Dateien |
 | Texterkennung | Stundenplan und Vokabeln aus Fotos lesen | Tesseract als WebAssembly auf dem Gerät, `scan.js` |

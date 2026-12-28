@@ -7,10 +7,16 @@
 .da-mappe { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 4; padding-top: 11%; } .da-mappe::before, .da-mappe::after { content: ''; position: absolute; background: var(--mittel); } .da-mappe::before { left: 0; top: 0; width: 44%; height: 30%; border-radius: 9px 9px 0 0; opacity: .72; } .da-mappe::after { inset: 13% 0 0; border-radius: 4px 12px 12px 12px; } .da-mappe svg { position: relative; z-index: 1; width: 34px; height: 34px; color: #fff; stroke-width: 1.8; }
 :root .da-mappe svg { color: #0b0c0f; } .da-kachel:active .da-mappe { opacity: .8; }
 .da-wahl { padding: 0 20px 12px; } .da-fuss { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: var(--a4); } .da-fuss .nc-link { min-height: 44px; }
+.da-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.da-tools { max-width: 640px; margin-bottom: var(--a5); } .da-toolreihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .da-toolreihe .to-bild { border-radius: var(--r-md); } .da-toolreihe .to-karte b { margin-top: 6px; font-size: var(--s-neben); } .da-toolreihe small { display: none; }
+@media (max-width: 759px) { .da-toolreihe > :nth-child(5) { display: none; } } @media (min-width: 760px) { .da-toolreihe { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; } }
+.da-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.da-thema { display: flex; align-items: center; padding-right: 6px; } .da-thema > .ui-row { flex: 1; min-width: 0; border: 0; } .da-thema > .ui-row .ui-chev { display: none; } .da-thema + *, .da-zeile + .da-thema { border-top: 1px solid var(--line); }
+.da-suche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 8px; } .da-suche > * { width: 100%; min-height: 44px; margin: 0; padding: 0 12px; } @media (max-width: 359px) { .da-suche { grid-template-columns: minmax(0, 1fr); } } .da-themen { height: min(52dvh, 460px); overflow: auto; overscroll-behavior: contain; } .da-themen .ui-row { width: 100%; } .da-themen .ui-row > .ui-i { flex: none; margin-left: auto; } .da-themen [aria-pressed="true"] > .ui-i { color: var(--ok); }
 .da-klein { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .da-notiz { flex: 1; width: 100%; min-height: 200px; padding: 14px 16px !important; resize: none; font: inherit; font-size: var(--s-mittel); line-height: 1.55; }
 .da-zeile { min-height: 76px; } .da-mini { flex: none; display: grid; place-items: center; width: 44px; height: 56px; overflow: hidden; border-radius: 5px; background: var(--fill); color: var(--muted); } .da-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.da-zeile .ui-row-t { min-width: 0; } .da-zeile b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-zeile .ui-row-t { min-width: 0; } .da-zeile b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .da-thema b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
 .da-hinweis { max-width: 62ch; line-height: 1.45; } .da-ohne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--a4); } .da-ohne p { flex: 1 1 220px; margin: 0; }
 .da-felder { display: grid; gap: 14px; }
 

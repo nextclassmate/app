@@ -220,7 +220,7 @@ function ltAnbieten() {
     el('p', {}, 'Neun kurze Fragen. Danach richten sich dein Lernplan und „Heute“ nach dir.'),
     el('p', { class: 'lt-klein' }, 'Dein Ergebnis bleibt auf diesem Gerät.'),
     el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); showView('lerntyp'); ltStart(); } }, 'Test starten'),
-    el('button', { type: 'button', class: 'btn', onclick: () => { dlg.close(); toast('Alles klar. Du findest den Test unter „Lernen“.'); } }, 'Nicht jetzt')));
+    el('button', { type: 'button', class: 'btn', onclick: () => { dlg.close(); toast('Alles klar. Du findest den Test unter „Lernplan“ bei „Themen“.'); } }, 'Nicht jetzt')));
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg); dlg.showModal();
@@ -228,7 +228,7 @@ function ltAnbieten() {
 ltUhr = setTimeout(ltAnbieten, 7000);
 document.addEventListener('visibilitychange', () => { clearTimeout(ltUhr); if (!document.hidden) ltUhr = setTimeout(ltAnbieten, 7000); });
 
-// Zeile auf der Seite „Lernen“ (wissen.js)
+// Zeile auf der Seite „Themen“ (wissen.js)
 function ltKarte() {
   const x = ltLaden();
   return el('a', { class: 'w-lernen', href: '#lerntyp', onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); showView('lerntyp'); } },

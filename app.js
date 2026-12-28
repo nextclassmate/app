@@ -502,10 +502,10 @@ darkQuery.addEventListener('change', applyTheme);
 let currentView = 'today';
 
 // Welcher Punkt in der Leiste zu welcher Seite gehört
-// Fünf Punkte in der Leiste: Heute, Lernen (mit Lernplan), KI-Bot, Ordner (mit Tools) und Plan. Dazu die Einstellungen. Jede Seite gehört zu genau einem davon
+// Fünf Punkte in der Leiste: Heute, Lernplan (mit Themen, Üben und Karteikarten), KI-Bot, Ordner (mit Tools) und Plan. Dazu die Einstellungen. Jede Seite gehört zu genau einem davon
 const NAV_PLAN = ['homework', 'timetable', 'grades'], NAV_TOOLS = ['werkzeuge', 'dateien', 'musik', 'calc', 'fokus', 'font', 'spiele'], NAV_MEHR = ['settings', 'klasse', 'rewards'];
 let musikTools = false; // Musikinstrumente aus „Tools“ geöffnet: Dann führt der Pfeil dorthin zurück und nicht ins Fach Musik
-const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'dateien' : NAV_MEHR.includes(name) ? 'settings' : 'wissen';
+const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'dateien' : NAV_MEHR.includes(name) ? 'settings' : 'lernplan';
 // Unterseiten: wohin der Pfeil oben links zurückführt
 const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
@@ -526,6 +526,7 @@ function showView(name) {
   document.body.dataset.view = name; applyTheme();
   $('#add-btn').hidden = !(name === 'homework' || name === 'cards');
   $('#plan-edit').hidden = name !== 'timetable' || !hasOwnPlan();
+  $('#ordner-edit').hidden = true; // zeigt sich in einem Ordner, siehe dateien.js
   $('#coin-btn').hidden = !MIT_LOHN || !['rewards', 'spiele'].includes(name);
   $('#top-back').hidden = !NAV_ZURUECK[name];
   $('#settings-btn').hidden = name === 'settings';
@@ -549,7 +550,7 @@ $$('[data-ki]').forEach((b) => { b.hidden = !MIT_KI; });
 $('.nc-tabs').classList.toggle('mit-ki', MIT_KI);
 if (MIT_LOHN) $('#gutschein').hidden = false;
 $$('.nc-tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
-  if (b.dataset.view === 'wissen' && typeof wissenOpen === 'function') wissenOpen(); else if (b.dataset.view === 'dateien' && typeof daAuf === 'function') daAuf(); else showView(b.dataset.view);
+  if (b.dataset.view === 'dateien' && typeof daAuf === 'function') daAuf(); else showView(b.dataset.view);
 }));
 // Rechner immer mit dem Taschenrechner öffnen, nicht mit einer angefangenen Kopfrechen-Runde
 function rechnerAuf(teil) { if (teil) { calc.mode = teil; saveCalc(); } else if (calc.mode === 'sprint') { calc.mode = 'calc'; saveCalc(); } showView('calc'); }

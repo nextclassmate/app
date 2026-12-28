@@ -16,22 +16,14 @@ function musikAuf(teil, instrument = null) {
   mi3.cur = instrument; mi3Save(); musikTools = true; showView('music');
 }
 function renderWerkzeuge() {
-  const teil = (k) => () => rechnerAuf(k);
   const los = (k) => { if (toNeu) k.classList.add('los'); return k; }; // beim ersten Zeigen bewegen sich die Bilder
   $('#werkzeuge-main').replaceChildren(
     el('div', { class: 'to-gross fuenf' },
-      toKachel('rechner', 'Rechner', 'Mit Rechenweg und Graphen', toRechner(), teil()),
+      toKachel('rechner', 'Rechner', 'Mit Rechenweg und Graphen', toRechner(), () => rechnerAuf()),
       toKachel('schrift', 'Meine Schrift', 'Text in deiner Handschrift', toSchrift(), () => showView('font')),
       toKachel('fokus', 'Fokus-Timer', 'Lernen ohne Ablenkung', toFokus(fokusW.min), () => showView('fokus')),
       toKachel('spiele', 'Spiele', 'Kurze Pause zwischendurch', toSpiele(), () => showView('spiele')),
-      los(biKachel('musik', 'Musik', 'Instrumente, Metronom, Gehör und Noten', () => showView('musik')))),
-    el('h2', { class: 'ui-label' }, 'Mehr zum Rechnen'),
-    el('div', { class: 'to-gross fuenf' },
-      los(biKachel('prozent', 'Prozent und Zinsen', 'Auch Dreisatz und Rabatt', teil('proz'))),
-      los(biKachel('einheiten', 'Einheiten umrechnen', 'Länge, Fläche, Zeit und mehr', teil('umr'))),
-      los(biKachel('geometrie', 'Geometrie', 'Flächen, Volumen und Umfang', teil('form'))),
-      los(biKachel('zahlen', 'Zahlen untersuchen', 'Teiler, ggT, kgV und Primzahlen', teil('zahl'))),
-      los(biKachel('funktion', 'Funktion bestimmen', 'Steckbriefaufgaben mit Rechenweg', teil('stk')))));
+      los(biKachel('musik', 'Musik', 'Instrumente, Metronom, Gehör und Noten', () => showView('musik')))));
   toNeu = false;
 }
 // Alles zur Musik auf einer Seite: oben die großen Werkzeuge, darunter die Instrumente
