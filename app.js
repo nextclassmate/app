@@ -4076,7 +4076,7 @@ function classPlanGrid(snap, monday) {
           return (l.span > 1 || t.start !== d0.start || t.end !== d0.end) ? el('span', { class: 'cp-time' }, `${t.start}–${t.end}`) : null; })(),
         (ch?.type === 'vertretung' && ch.room) || l.cell.room ? el('span', { class: 'r' }, (ch?.type === 'vertretung' && ch.room) || l.cell.room) : null,
         ((ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) ? el('span', { class: 't' }, (ch?.type === 'vertretung' && ch.teacher) || l.cell.teacher) : null,
-        ch && el('span', { class: 'cp-badge' }, ch.type === 'ausfall' ? 'fällt aus' : 'Vertr.'));
+        ch && el('span', { class: 'cp-badge' }, ch.type === 'ausfall' ? 'fällt aus' : 'Vertretung'));
       })));
     return el('div', { class: 'table-wrap' }, el('table', { class: 'timetable cp-table' }, el('thead', {}, head), el('tbody', {}, rows)));
   });
