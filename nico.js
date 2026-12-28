@@ -1,6 +1,7 @@
-/* NextClassmate – Nico, der Dachs: ein Bild je Haltung (img/nico) und sein Pullover in Wunschfarbe.
-   Bis auf kopf gibt es jede Haltung auch größer in img/nico/gross, für „Heute“ (heute-bilder.js) und den KI-Bot (ki.js).
+/* NextClassmate – Nico, der Dachs: ein Bild je Haltung (img/nico-2) und sein Pullover in Wunschfarbe.
+   Bis auf kopf gibt es jede Haltung auch größer in img/nico-2/gross, für „Heute“ (heute-bilder.js) und den KI-Bot (ki.js).
    Der Pullover liegt als eigenes Bild darüber, deshalb reicht ein Farbfilter und Fell und Augen bleiben, wie sie sind. */
+// Installierte Apps merken sich Bilder unter ihrem Namen. Wird Nico neu gerendert, kommen alle Bilder in einen neuen Ordner, sonst mischen sich alte und neue
 'use strict';
 const NICO_GROESSE = { kopf: [358, 300], hallo: [351, 520], zeigt: [428, 520], jubelt: [416, 520], daumen: [287, 520], liest: [287, 520], denkt: [292, 520], fokus: [294, 520], schlaeft: [286, 520] };
 const NICO_PULLI = [
@@ -12,9 +13,9 @@ const NICO_PULLI = [
   { id: 'p-grau', name: 'Grau', price: 80, f: 'saturate(0) brightness(1.15)', c: '#5c6068' },
 ];
 const nicoPulli = () => NICO_PULLI.find((x) => x.id === (typeof state !== 'undefined' && state?.rewards?.flixWear?.pulli)) || NICO_PULLI[0];
-const nicoSrc = (pose, pulli) => `img/nico/${pose}${pulli ? '-p' : ''}.webp`;
+const nicoSrc = (pose, pulli) => `img/nico-2/${pose}${pulli ? '-p' : ''}.webp`;
 function nicoBild(pose, { cls = '', alt = '', pulli = nicoPulli(), gross = false } = {}) {
-  const [w, h] = NICO_GROESSE[pose], bild = (p) => el('img', { src: gross ? nicoSrc(pose, p).replace('nico/', 'nico/gross/') : nicoSrc(pose, p), alt: p ? '' : alt, width: w, height: h, decoding: 'async', draggable: 'false' });
+  const [w, h] = NICO_GROESSE[pose], bild = (p) => el('img', { src: gross ? nicoSrc(pose, p).replace('nico-2/', 'nico-2/gross/') : nicoSrc(pose, p), alt: p ? '' : alt, width: w, height: h, decoding: 'async', draggable: 'false' });
   const box = el('span', { class: `nico ${cls}`, 'data-pose': pose }, bild(false));
   if (pulli.f && pose !== 'kopf') { const p = bild(true); p.className = 'nico-p'; p.style.filter = pulli.f; box.append(p); }
   return box;
