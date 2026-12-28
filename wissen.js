@@ -308,6 +308,7 @@ function sucheAuf(q = '') {
   if (dlgSuche.open || document.querySelector('dialog[open]')) return;
   suQ.value = q; dlgSuche.showModal(); suQ.focus(); sucheZeichnen();
   wIndex().then(sucheZeichnen).catch(sucheZeichnen);
+  daSucheLaden().then(() => { if (dlgSuche.open && suQ.value.trim()) sucheZeichnen(); });
   // Volltext im Hintergrund nachladen
   const lade = async () => { for (const f of Object.keys(W_FAECHER)) { if (!dlgSuche.open) return; if (wk.index?.some((a) => a.f === f)) await wFile(f).catch(() => {}); } if (dlgSuche.open && suQ.value.trim()) sucheZeichnen(); };
   wIndex().then(lade).catch(() => {});
@@ -321,14 +322,16 @@ function sucheZeichnen() {
     suOut.replaceChildren(...(last.length ? [wHead('Zuletzt gelesen'), el('div', { class: 'w-list' }, last.map(link))] : []), wHead('Fächer'), el('div', { class: 'nc-chips' }, Object.entries(W_FAECHER).map(([f, n]) => el('button', { onclick: () => { zu(); wissenOpen(f); } }, n))));
     return;
   }
-  const n = sNorm(q), fa = Object.entries(W_FAECHER).filter(([, t]) => sNorm(t).startsWith(n)), orte = S_ORTE.filter(([t, , , s]) => sNorm(t).startsWith(n) || (n.length > 2 && s.split(' ').some((w) => w.startsWith(n)))), hits = sucheWeit(q).slice(0, 14), proben = n.length > 2 ? enSuche(q).slice(0, 5) : [];
+  const n = sNorm(q), fa = Object.entries(W_FAECHER).filter(([, t]) => sNorm(t).startsWith(n)), orte = S_ORTE.filter(([t, , , s]) => sNorm(t).startsWith(n) || (n.length > 2 && s.split(' ').some((w) => w.startsWith(n)))), hits = sucheWeit(q).slice(0, 14), proben = n.length > 2 ? enSuche(q).slice(0, 5) : [], meine = daSuche(q), eigen = meine.ordner.length + meine.dateien.length > 0;
   suOut.replaceChildren(...[
     fa.length > 0 && el('div', { class: 'nc-chips' }, fa.map(([f, t]) => el('button', { onclick: () => { zu(); wissenOpen(f); } }, t))),
+    eigen && wHead('In deinen Ordnern'), eigen && el('div', { class: 'ui-group' }, meine.ordner.map((o) => el('button', { type: 'button', class: 'ui-row', onclick: () => { zu(); daAuf(o.key); } }, uiIcon('folder'), el('span', { class: 'ui-row-t' }, el('b', { class: 'keep-emo' }, daVollName(o))))), meine.dateien.map((d) => daZeile(d, () => { zu(); daZeigen(d); }))),
+    hits.length > 0 && eigen && wHead('Themen'),
     hits.length > 0 && themaKarte(hits[0], { fach: true, zu }),
     hits.length > 1 && el('div', { class: 'w-list' }, hits.slice(1).map(link)),
     proben.length > 0 && wHead('Quiz und Übungen'), proben.length > 0 && el('div', { class: 'ui-group' }, proben.map((x) => { const z = enZeile(x); z.addEventListener('click', zu); return z; })),
     orte.length > 0 && wHead('In der App'), orte.length > 0 && el('div', { class: 'ui-group' }, orte.map(ort)),
-    !fa.length && !hits.length && !orte.length && !proben.length && el('div', { class: 'nc-leer' }, el('p', {}, wk.index ? `Zu „${q}“ gibt es noch nichts. Versuch einen allgemeineren Begriff.` : 'Die Themen konnten nicht geladen werden.')),
+    !fa.length && !hits.length && !orte.length && !proben.length && !eigen && el('div', { class: 'nc-leer' }, el('p', {}, wk.index ? `Zu „${q}“ gibt es noch nichts. Versuch einen allgemeineren Begriff.` : 'Die Themen konnten nicht geladen werden.')),
   ].filter(Boolean));
   suOut.scrollTop = 0;
 }

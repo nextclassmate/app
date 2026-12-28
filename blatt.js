@@ -96,9 +96,10 @@ function blPdf(seiten, titel) {
 }
 
 /* ---------- Ablauf ---------- */
-function blattScannen() {
+// vorab (freiwillig): { name, ort, dann }. dann bekommt die gespeicherte Datei, sonst öffnet sich der Ordner
+function blattScannen(vorab) {
   const job = {
-    title: 'Blatt scannen', action: 'Weiter', icon: 'arrow-right', seiten: [], art: 'foto',
+    title: 'Blatt scannen', action: 'Weiter', icon: 'arrow-right', seiten: [], art: 'foto', vorab: vorab?.dann ? vorab : null,
     tips: ['Leg das Blatt flach auf einen dunklen Tisch', 'Fotografier von oben, mit gutem Licht', `Du kannst bis zu ${BL_MAX} Seiten hintereinander scannen`],
     weiter: blSeite,
     zu: () => { if (!scanJob.seiten.length && !scanJob.canvas || confirm('Scan verwerfen? Die Seiten sind noch nicht gespeichert.')) dlgScan.close(); },
@@ -151,15 +152,16 @@ async function blSichern() {
   const job = scanJob, n = job.seiten.length, S = await daStand().catch(() => null), hier = currentView === 'dateien' && S?.orte.has(daWo) ? daWo : '', jetzt = daJetzt();
   if (scanJob !== job) return;
   if (!S) { toast(daFehler()); return; }
-  const f = daFelder(S, { name: `Arbeitsblatt ${daTag()}`, ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
+  const v = job.vorab; if (v?.ort?.startsWith('f:') && !S.orte.has(v.ort)) { const o = { key: v.ort, name: v.ort.slice(2), fest: true, unter: [] }; S.oben.push(o); S.orte.set(o.key, o); }
+  const f = daFelder(S, v ? { name: v.name, ort: v.ort } : { name: (ort) => daScanName(S, ort), ort: hier || jetzt, hinweis: !hier && S.orte.has(jetzt) && 'Vorschlag aus deinem Stundenplan' });
   job.title = 'Speichern';
   const knopf = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
     knopf.disabled = true;
     try {
       const { name, ort } = f.werte();
-      await daNeu({ name, ort, art: 'scan', mime: 'application/pdf', seiten: n, masse: job.seiten.map((s) => [s.w, s.h]), mini: job.seiten[0].mini }, job.seiten.map((s) => s.jpeg));
+      const neu = await daNeu({ name, ort, art: 'scan', mime: 'application/pdf', seiten: n, masse: job.seiten.map((s) => [s.w, s.h]), mini: job.seiten[0].mini }, job.seiten.map((s) => s.jpeg));
       if (scanJob === job) dlgScan.close();
-      toast('Gespeichert'); daAuf(ort);
+      toast('Gespeichert'); if (v) v.dann(neu); else daAuf(ort);
     } catch (e) { knopf.disabled = false; toast(daFehler(e)); }
   } }, 'Speichern');
   scanFrame([el('div', { class: 'bl-sichern' }, el('img', { src: job.seiten[0].mini, alt: '' }), el('p', { class: 'muted' }, n === 1 ? 'Eine Seite' : `${n} Seiten`), f.knoten)],

@@ -20,7 +20,7 @@ const shell = ['./', './index.html',
   ...dir('img/fach', /\.webp$/), ...dir('img/nico-2', /\.webp$/), ...dir('img/nico-2/gross', /\.webp$/), ...['morgens', 'unterricht', 'schulaus', 'wochenende', 'ferien'].flatMap((s) => dir('img/nico-2/szene/' + s, /\.webp$/)), ...dir('img/marke', /\.webp$/), ...dir('img/fokus', /\.webp$/), ...dir('vendor/fonts', /\.(woff2|ttf)$/),
   './vendor/katex/katex.min.css', './vendor/katex/katex.min.js', './vendor/katex/mhchem.min.js',
   ...dir('vendor/katex/fonts', /(Main|Math|Size\d|AMS)-.*\.woff2$/),
-  './vendor/patrick-hand/patrick-hand-latin-400-normal.woff2', './vendor/mathjs/math.min.js?v=15.3.0', './vendor/flags/TwemojiCountryFlags.woff2',
+  './vendor/patrick-hand/patrick-hand-latin-400-normal.woff2', './vendor/mathjs/math.min.js?v=15.3.0', './vendor/qr/qrcode.min.js?v=2.0.4', './vendor/qr/jsqr.min.js?v=1.4.0', './vendor/flags/TwemojiCountryFlags.woff2',
   './rechtliches.html', './umzug.html', './umzug.js?v=1', './manifest.webmanifest', './icons/blau-192.png', './icons/blau-512.png', './icons/blau-apple-180.png', './icons/blau-klein-96.png', './icons/blau-favicon-48.png', './icons/nc-badge-96.png'];
 // Prüfsumme des Inhalts: Damit holt sw.js bei einer neuen Version nur die geänderten Dateien
 const summe = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f === './' ? 'index.html' : f.replace(/\?.*/, '')))).digest('hex').slice(0, 10);
