@@ -247,7 +247,7 @@ function lpAendern(p) {
 function lpInhalt(p) {
   const reiter = (k, t) => el('button', { type: 'button', 'aria-pressed': String(lpAnsicht === k), onclick: () => lpZeig(k) }, t);
   return el('div', { class: 'lp' }, el('div', { class: 'lp-wahl' }, el('div', { role: 'group', 'aria-label': 'Ansicht' }, reiter('heute', 'Heute'), reiter('woche', 'Woche')), el('button', { type: 'button', onclick: () => lpAendern(p) }, 'Plan ändern'), el('button', { type: 'button', onclick: () => lpNeuAuf() }, 'Neuer Test')),
-    lpAnsicht === 'woche' ? lpWoche(p) : el('div', { class: 'lp-heute' }, el('div', {}, lpBlatt(p), lpTesten(p)), lpRand(p)));
+    lpAnsicht === 'woche' ? lpWoche(p) : el('div', { class: 'lp-heute' }, el('div', {}, lpBlatt(p), lpoBlaetter(p), lpTesten(p)), lpRand(p)));
 }
 function renderLernplan() {
   const box = $('#lernplan-main');

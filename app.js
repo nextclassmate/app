@@ -1349,6 +1349,7 @@ setupDialog(dlgEvent, (action, f) => {
   else { saved = { id: uid(), ...data }; state.events.push(saved); toast('Test gespeichert'); }
   save(); render();
   if (f.tocal.checked) addToCalendar(calItem('test', saved));
+  if (!editingEvent) lpoFrage(saved); // gleich einen Lernplan? (lernplan-ordner.js)
 });
 
 /* ---------- Sicherungscode ---------- */
@@ -4235,7 +4236,7 @@ function takeOver(p) {
   if (p.subject) ensureSubject(p.subject);
   save(); buzz(10);
   toast(p.type === 'hw' ? 'In dein Hausaufgabenheft übernommen ✓' : 'Test in deinen Kalender übernommen ✓');
-  renderKlasse();
+  renderKlasse(); if (p.type === 'test') lpoFrage(state.events[state.events.length - 1]);
 }
 function rankCard() {
   const k = state.klasse;

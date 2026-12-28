@@ -42,7 +42,7 @@ async function lprGrund(b) {
 function lprRahmen(name, schliessen) {
   const davor = document.activeElement, offen = document.body.classList.contains('lpn-offen'), ball = el('i', { class: 'lpr-ball' }), bahn = el('div', { class: 'lpr-bahn', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': 0 }, el('i'), ball, uiIcon('flag')), kopf = el('b'), art = el('span'), mitte = el('div', { class: 'lpr-mitte' }), fuss = el('footer', { class: 'lpr-fuss' });
   const box = el('div', { class: 'lpr', role: 'dialog', 'aria-modal': 'true', 'aria-label': name }, el('header', { class: 'lpr-oben' }, el('button', { type: 'button', class: 'nc-icon', 'aria-label': `${name} schließen`, onclick: () => schliessen() }, uiIcon('x')), el('div', {}, el('p', {}, kopf, art), bahn)), mitte, fuss);
-  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); schliessen(); } };
+  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented && !$('dialog[open]')) { ev.preventDefault(); schliessen(); } };
   document.body.classList.add('lpn-offen'); draussen.forEach((x) => { x.inert = true; }); addEventListener('keydown', taste); document.body.append(box); let da = true;
   return { box, kopf, art, mitte, fuss, offen: () => da,
     stand: (n, von) => { bahn.style.setProperty('--p', von ? n / von : 0); bahn.setAttribute('aria-valuemax', von); bahn.setAttribute('aria-valuenow', n); },
@@ -70,7 +70,7 @@ async function lprAuf(b, ab, fest) {
   function schritt() {
     const x = l[n]; stand();
     if (x.art === 'lesen') { const k = el('div', { class: 'w-body' }); k.append(...wHtml(x.t)); return zeig('lesen', [x.n > 1 && el('p', { class: 'lpr-was' }, `Abschnitt ${x.i + 1} von ${x.n}`), k], [['lesen', 'spiel'].includes(l[n - 1]?.art) && knopf('Zurück', () => { n--; schritt(); }, ''), knopf(l[n + 1]?.art === 'lesen' ? 'Weiter' : 'Verstanden, jetzt üben', weiter)]); }
-    if (x.art === 'eigen' || x.art === 'typ') return zeig('eigen', [el('div', { class: 'lpr-eigen' }, el('span', {}, uiIcon(x.icon)), el('h1', {}, x.titel), el('p', {}, x.text))], [knopf(x.knopf || 'Erledigt', weiter)]);
+    if (x.art === 'eigen' || x.art === 'typ') return zeig('eigen', [el('div', { class: 'lpr-eigen' }, el('span', {}, uiIcon(x.icon)), el('h1', {}, x.titel), el('p', {}, x.text)), x.art === 'eigen' && lpoRunde(b)], [knopf(x.knopf || 'Erledigt', weiter)]);
     if (x.art === 'karten') return kartenSeite();
     if (x.art === 'spiel') return spielSeite(x);
     const was = el('p', { class: 'lpr-was' }, x.nochmal ? 'Noch einmal' : x.zurueck ? `Kurz zurück: ${x.von}` : b.art === 'wdh' ? x.von : x.eigen ? 'Deine Frage' : x.vor ? x.vor : x.karte ? 'Weißt du es noch?' : x.art === 'quiz' ? 'Frage' : 'Aufgabe');
