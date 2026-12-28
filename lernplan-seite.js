@@ -1,8 +1,8 @@
-/* NextClassmate – Lernplan: die Übersicht, wenn der Plan läuft. Oben der Weg zum Test als Spielfeld, darunter was heute dran ist und die nächsten Tage.
+/* NextClassmate – Lernplan: die Übersicht, wenn der Plan läuft. „Heute“ zeigt nur, was jetzt dran ist, in Schritten mit Minuten. „Woche“ zeigt sieben Tage nebeneinander, Aufgaben lassen sich auf einen anderen Tag ziehen.
    Gerechnet wird in lernplan.js, eingegeben in lernplan-neu.js. Aussehen in lernplan.css. */
 'use strict';
 
-let lpWahl = '', lpMehr = false, lpBild = ''; // gezeigter Test, alle Tage aufgeklappt, welcher Weg schon aufgebaut wurde
+let lpWahl = '', lpAnsicht = 'heute', lpAb = 0, lpBild = ''; // Test, dessen Themen zu sehen sind, Ansicht, Wochen nach vorn, welcher Weg schon aufgebaut wurde
 const lpTagName = (t, heute) => { const n = daysBetween(heute, t); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : parseIso(t).toLocaleDateString('de-DE', { weekday: 'long' }); };
 const lpDatum = (t) => parseIso(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 const lpSumme = (l = []) => l.reduce((n, a) => n + a.min, 0);
@@ -28,8 +28,7 @@ function lpWeg(e, p) {
     const kl = [test ? 'test' : zu || war ? 'da' : lern ? (t < p.heute ? 'aus' : 'lern') : '', t === p.heute ? 'heute' : '', i === n - 1 ? '' : c === k - 1 ? 'runter' : rueck ? 'links' : 'rechts'].join(' ');
     const sagt = `${lpTagName(t, p.heute)}, ${lpDatum(t)}: ${test ? lpWas(e) : war || zu ? 'geschafft' : l.length ? `${lpSumme(l)} Minuten lernen` : lern ? 'nicht gelernt' : 'frei'}`;
     const innen = [el('small', {}, DAY_SHORT[weekdayIndex(parseIso(t))]), test ? uiIcon('flag') : zu || war ? uiIcon('check') : el('b', {}, parseIso(t).getDate())];
-    return el('li', { class: kl, style: `grid-area:${r + 1}/${(rueck ? k - 1 - c : c) + 1};--n:${i}`, 'aria-current': t === p.heute ? 'date' : null },
-      l.length && t >= p.heute ? el('button', { type: 'button', 'aria-label': sagt, onclick: () => { if (!$(`#lp-${t}`)) { lpMehr = true; renderLernplan(); } $(`#lp-${t}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, innen) : el('span', { role: 'img', 'aria-label': sagt }, innen));
+    return el('li', { class: kl, style: `grid-area:${r + 1}/${(rueck ? k - 1 - c : c) + 1};--n:${i}`, 'aria-current': t === p.heute ? 'date' : null }, el('span', { role: 'img', 'aria-label': sagt }, innen));
   }));
 }
 /* ---------- Wie es läuft: Prozent aus den Antworten der Lernrunden ---------- */
@@ -41,62 +40,106 @@ function lpProzent(e, t) {
 }
 const lpAnteil = (x) => (x?.[1] ? `${Math.round(100 * x[0] / x[1])} %` : '');
 
-/* ---------- Kopf: Fach, Zeit, Stand und der eine Knopf für heute ---------- */
-// Eine gerade Linie bis zum Test, der Ball steht bei heute
-function lpLinie(e, p) {
-  const ab = [e.plan, ...(e.lerntage || []), p.heute].filter((t) => t && t <= p.heute).sort()[0], n = Math.max(1, daysBetween(ab, e.date)), ort = (t) => 100 * daysBetween(ab, t) / n;
-  const tage = [...new Set(p.aufgaben.filter((a) => a.e === e && a.tag >= ab).map((a) => a.tag))];
-  return el('div', { class: 'lp-linie', style: `--h:${ort(p.heute)}%`, 'aria-hidden': 'true' }, el('i'), tage.map((t) => el('span', { class: t < p.heute ? 'da' : '', style: `left:${ort(t)}%` })), el('b'), uiIcon('flag'));
+/* ---------- Heute: nur, was jetzt dran ist ---------- */
+// Die Schritte der nächsten Runde stehen schon vorher fest. So zeigt die Seite genau das, was danach kommt (lprSchritte in lernplan-runde.js)
+const lpVor = new Map();
+function lpSchritte(a) {
+  if (lprPause?.id === a.id && lprPause.tag === todayIso()) return lprPause.l.slice(lprPause.n);
+  const alt = lpVor.get(a.id), gilt = [todayIso(), a.min, a.e.fragen, a.e.karten];
+  if (alt && gilt.every((x, i) => x === alt.gilt[i])) return alt.l;
+  const neu = { gilt, l: null }; lpVor.set(a.id, neu);
+  lprSchritte(a).then((l) => { neu.l = l; if (currentView === 'lernplan' && lpAnsicht === 'heute' && lpVor.get(a.id) === neu) renderLernplan(); }).catch(() => {}); // ohne Netz bleibt es bei der Aufgabe ohne Einzelheiten
+  return null;
 }
-// Zuerst kommt der Test, der oben gewählt ist, dann die anderen
-function lpLos(e, p) {
-  const heute = p.tage[p.heute] || [], l = heute.filter((a) => !a.fertig).sort((a, b) => a.e.date.localeCompare(b.e.date)), a = l.find((x) => x.id === lprPause?.id) || l.find((x) => x.e === e) || l[0];
+// Schritte zu Zeilen zusammenfassen. Die Minuten der Aufgabe verteilen sich nach der üblichen Dauer
+const LP_DAUER = { lesen: 2.5, spiel: 4, quiz: 0.6, karte: 0.6, aufgabe: 1.5, karten: 4, eigen: 5 };
+const LP_ZEILE = {
+  lesen: (l) => ['Lesen', l.length > 1 ? `Lernzettel in ${l.length} Abschnitten` : 'Der Lernzettel zum Thema'],
+  spiel: (l) => ['Spiel', LW.find((w) => w.id === l[0].w)?.stationen.find((s) => s.id === l[0].s)?.name || 'Eine Station aus dem Lernweg'],
+  quiz: (l) => ['Quiz', `${wPl(l.length, 'Frage', 'Fragen')} zum Ankreuzen`],
+  karte: (l) => ['Abfragen', `${wPl(l.length, 'Frage', 'Fragen')} aus dem Kopf`],
+  aufgabe: (l) => ['Aufgaben', `${wPl(l.length, 'Aufgabe', 'Aufgaben')} zum Selberlösen`],
+  karten: () => ['Eigene Fragen', 'Aufschreiben, was drankommen könnte'],
+  eigen: (l) => ['Heft und Buch', l.length > 1 ? 'Nachlesen, ausprobieren, erklären' : l[0].titel],
+};
+function lpZeilen(a, l) {
+  const g = new Map(); for (const x of l) { const k = x.art === 'aufgabe' && (x.karte || x.eigen) ? 'karte' : x.art; g.set(k, [...(g.get(k) || []), x]); }
+  const teile = [...g].map(([k, x]) => ({ t: LP_ZEILE[k](x), d: k === 'lesen' && a.z?.w ? a.z.w * x.length / x[0].n : LP_DAUER[k] * x.length })), alle = teile.reduce((s, x) => s + x.d, 0), pause = lprPause?.id === a.id, min = Math.max(teile.length, pause ? Math.min(a.min, Math.round(alle)) : a.min);
+  teile.forEach((x) => { x.min = Math.max(1, Math.floor(min * x.d / alle)); }); // was beim Runden übrig bleibt, bekommt der längste Schritt
+  const lang = teile.reduce((x, y) => (y.d > x.d ? y : x), teile[0]); if (lang) lang.min = Math.max(1, lang.min + min - teile.reduce((s, x) => s + x.min, 0));
+  return teile.map((x) => ({ name: x.t[0], was: x.t[1], min: x.min }));
+}
+const lpNaechster = (p) => Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((x) => !x.fertig)).sort()[0];
+const lpAm = (t, p) => { const w = lpTagName(t, p.heute); return w === 'Morgen' ? 'morgen' : `am ${daysBetween(p.heute, t) < 7 ? w : lpDatum(t)}`; };
+function lpBlatt(p) {
+  const heute = p.tage[p.heute] || [], offen = heute.filter((a) => !a.fertig).sort((a, b) => (b.id === lprPause?.id) - (a.id === lprPause?.id) || a.e.date.localeCompare(b.e.date)), da = heute.filter((a) => a.fertig), a = offen[0];
+  const geschafft = da.length > 0 && el('p', { class: 'lp-da' }, uiIcon('check'), `Schon geschafft: ${da.map((x) => { const q = lpAnteil(x.e.erg?.[x.id]); return `${lpTitel(x)}${q ? `, ${q} richtig` : ''}`; }).join('. ')}`);
   if (!a) {
-    const n = Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((x) => !x.fertig)).sort()[0], wann = n && lpTagName(n, p.heute);
-    return el('p', { class: 'lp-frei' }, el('b', {}, heute.length ? 'Für heute geschafft.' : 'Heute hast du frei.'), ` ${n ? `Weiter geht es ${wann === 'Morgen' ? 'morgen' : `am ${wann}`}.` : 'Dein Plan ist abgearbeitet. Viel Erfolg!'}`);
+    const n = lpNaechster(p), v = n && p.tage[n].find((x) => !x.fertig);
+    return el('section', { class: 'lp-blatt frei' }, el('div', {}, el('h2', {}, da.length ? 'Für heute geschafft' : 'Heute hast du frei'), el('p', {}, n ? `Weiter geht es ${lpAm(n, p)} mit ${lpTitel(v)}.` : 'Dein Plan ist abgearbeitet. Viel Erfolg!'), v && el('button', { type: 'button', class: 'lp-gelb', onclick: () => lprAuf(v) }, 'Schon vorarbeiten')), nicoBild(da.length ? 'jubelt' : 'daumen', { gross: true }));
   }
-  const andere = a.e !== e ? `${lpName(a.e)}, ` : '';
-  return el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(a) }, el('span', {}, el('b', {}, lpTitel(a)), el('small', {}, `${andere}${a.min} Minuten${l.length > 1 ? `, danach noch ${l.length - 1}` : ''}`)), el('i', {}, a.id === lprPause?.id ? 'Weiter' : 'Starten'));
+  const l = offen.length === 1 ? lpSchritte(a) : null, zeilen = offen.length > 1 ? offen.map((x) => ({ name: lpModus(x), was: `${x.t}${p.tests.length > 1 ? `, ${lpName(x.e)}` : ''}`, min: x.min })) : l?.length ? lpZeilen(a, l) : [{ name: lpModus(a), was: a.t, min: a.min }];
+  const min = zeilen.reduce((s, x) => s + x.min, 0), wofuer = [...new Set(offen.map((x) => x.e))].map((e) => `${lpWas(e)} ${e.subject || ''}`.trim()).join(' und ');
+  return el('section', { class: 'lp-blatt' }, el('h2', {}, `Heute ${min} Minuten`), el('p', { class: 'lp-fuer' }, offen.length > 1 ? wofuer : `${a.t}, ${wofuer}`),
+    el('div', { class: 'lp-balken', 'aria-hidden': 'true' }, zeilen.map((x) => el('i', { style: `flex-grow:${x.min}` }))),
+    el('ol', {}, zeilen.map((x) => el('li', {}, el('b', {}, x.name), el('span', {}, x.was), el('small', {}, `${x.min} Min.`)))), geschafft,
+    el('button', { type: 'button', class: 'lp-gelb', onclick: () => lprAuf(a) }, a.id === lprPause?.id ? 'Weitermachen' : 'Loslegen'));
 }
-function lpKopf(e, p) {
-  const tage = daysBetween(p.heute, e.date), q = lpProzent(e);
-  return el('header', { class: 'lp-kopf' },
-    el('div', { class: 'lp-wer' }, el('div', {}, el('h2', {}, lpName(e)), el('p', {}, `${lpWas(e)} am ${parseIso(e.date).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`)),
-      el('dl', {}, el('div', {}, el('dt', {}, tage === 1 ? 'Tag noch' : 'Tage noch'), el('dd', {}, tage)), q != null && el('div', {}, el('dt', {}, 'richtig'), el('dd', {}, q, el('small', {}, ' %'))))),
-    lpLinie(e, p), lpLos(e, p));
+// Daneben: wie lange noch, wie viel sitzt, was danach kommt
+function lpRand(p) {
+  const zahl = (n, was, t) => el('div', { class: 'lp-zahl' }, el('b', {}, n, was && el('small', {}, was)), el('p', {}, t)), ohne = p.tests.find((e) => !e.lerntage?.length), e = p.tests[0], q = lpProzent(e), tage = (x) => { const n = daysBetween(p.heute, x.date); return n === 1 ? '1 Tag' : `${n} Tage`; };
+  const eng = p.tests.find((x) => x.lerntage?.length && lpSumme((p.tage[p.heute] || []).filter((a) => a.e === x && !a.fertig)) > (x.min || 30) + 15);
+  const danach = Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((a) => !a.fertig)).sort().slice(0, 3);
+  return el('aside', { class: 'lp-rand' },
+    p.tests.length > 1 ? el('section', {}, el('h3', {}, 'Deine Tests'), el('ul', {}, p.tests.map((x) => { const y = lpProzent(x); return el('li', {}, el('button', { type: 'button', onclick: () => lpnAendern(x) }, el('b', {}, lpName(x)), el('span', {}, `${tage(x)}${y == null ? '' : `, ${y} %`}`))); })), p.tests.some((x) => lpProzent(x) != null) && el('p', {}, 'Prozent der Fragen, die du zuletzt richtig hattest.'))
+      : el('section', {}, zahl(...tage(e).split(' ').map((x, i) => (i ? ` ${x}` : x)), `bis ${lpName(e)} am ${parseIso(e.date).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`), q != null && zahl(q, ' %', 'der Fragen hattest du zuletzt richtig')),
+    eng && el('section', {}, el('p', { class: 'lp-hin' }, 'Heute ist es mehr als geplant, weil etwas liegen geblieben ist.'), el('button', { type: 'button', class: 'lp-link', onclick: () => lpNeuAuf(eng, 'tage') }, 'Lerntage ändern')),
+    danach.length > 0 && el('section', {}, el('h3', {}, 'Danach'), el('dl', {}, danach.map((t) => { const l = p.tage[t].filter((a) => !a.fertig); return el('div', {}, el('dt', {}, daysBetween(p.heute, t) < 7 ? lpTagName(t, p.heute) : lpDatum(t)), el('dd', {}, l.length > 1 ? `${l[0].t} und ${l.length - 1} mehr` : l[0].art === 'wdh' ? 'Großes Quiz' : l[0].t)); })), el('button', { type: 'button', class: 'lp-link', onclick: () => lpZeig('woche') }, 'Ganze Woche ansehen')),
+    ohne && el('section', {}, el('p', { class: 'lp-hin' }, `Für ${lpName(ohne)} fehlen noch deine Lerntage.`), el('button', { type: 'button', class: 'lp-link', onclick: () => lpNeuAuf(ohne) }, 'Plan einstellen')));
 }
 
-/* ---------- Der Plan, Tag für Tag ---------- */
+/* ---------- Woche: sieben Tage nebeneinander, je länger die Aufgabe, desto höher ---------- */
 // Einmal alles für heute abgehakt: Konfetti, aber nur in dem Moment
 function lpAbhaken(a, p) {
   const heute = p.tage[p.heute] || [], letzte = !a.fertig && a.tag === p.heute && heute.filter((x) => !x.fertig).length === 1;
   lpHaken(a); if (letzte) confetti(44);
 }
-const lpHakenKnopf = (a, p) => el('button', { type: 'button', class: `hw-check ${a.fertig ? 'on' : ''}`, 'aria-label': `${lpTitel(a)}: ${a.fertig ? 'als offen markieren' : 'als erledigt markieren'}`, onclick: () => lpAbhaken(a, p) }, uiIcon('check'));
-// Antippen: heute geht es gleich los, an anderen Tagen erst fragen, ob vorziehen oder verschieben
+const lpTageFuer = (a, p) => Array.from({ length: Math.min(LP_WEIT, daysBetween(p.heute, a.e.date)) }, (_, i) => iso(addDays(parseIso(p.heute), i)));
+function lpSchiebe(a, p, t) { if (t === a.tag) return; p.d.tage[a.id] = t; p.d.fest[a.id] = 1; save(); renderLernplan(); toast(`Verschoben auf ${lpTagName(t, p.heute)}`); }
 function lpAufgabeAuf(a, p) {
-  if (a.fertig || a.tag === p.heute) { lprAuf(a); return; }
-  const bis = Array.from({ length: Math.min(LP_WEIT, daysBetween(p.heute, a.e.date)) }, (_, i) => iso(addDays(parseIso(p.heute), i)));
-  const wahl = el('select', { onchange: (ev) => { p.d.tage[a.id] = ev.target.value; p.d.fest[a.id] = 1; save(); dlg.close(); renderLernplan(); toast(`Verschoben auf ${lpTagName(ev.target.value, p.heute)}`); } }, bis.map((t) => el('option', { value: t, selected: t === a.tag }, `${lpTagName(t, p.heute)}, ${lpDatum(t)}`)));
-  const dlg = npDialog(lpTitel(a), 'np-lernplan', el('div', { class: 'np-in lp-menue' }, el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); lprAuf(a); } }, `Jetzt schon machen, ${a.min} Minuten`), el('label', {}, 'An einem anderen Tag', wahl)));
+  const wahl = el('select', { onchange: (ev) => { dlg.close(); lpSchiebe(a, p, ev.target.value); } }, lpTageFuer(a, p).map((t) => el('option', { value: t, selected: t === a.tag }, `${lpTagName(t, p.heute)}, ${lpDatum(t)}`)));
+  const dlg = npDialog(lpTitel(a), 'np-lernplan', el('div', { class: 'np-in lp-menue' }, el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); lprAuf(a); } }, a.fertig ? 'Noch einmal machen' : `${a.tag === p.heute ? 'Loslegen' : 'Jetzt schon machen'}, ${a.min} Minuten`),
+    el('button', { type: 'button', class: 'btn', onclick: () => { dlg.close(); lpAbhaken(a, p); } }, a.fertig ? 'Doch noch offen' : 'Als erledigt abhaken'), !a.fertig && el('label', {}, 'An einem anderen Tag', wahl)));
 }
-function lpZeile(a, p) {
-  const erg = a.e.erg?.[a.id];
-  return el('li', { class: a.fertig ? 'fertig' : '' }, lpHakenKnopf(a, p), el('button', { type: 'button', class: 'lp-a', onclick: () => lpAufgabeAuf(a, p) }, el('b', {}, lpTitel(a)), p.tests.length > 1 && el('small', {}, lpName(a.e))), el('span', { 'aria-label': a.fertig && erg?.[1] ? `${lpAnteil(erg)} richtig` : null }, a.fertig ? lpAnteil(erg) : `${a.min} Min.`));
+// Ziehen: mit der Maus sofort, mit dem Finger nach kurzem Halten, sonst ließe sich die Seite nicht mehr scrollen
+function lpZiehen(k, a, p) {
+  let x0, y0, geist = null, ziel = null, uhr = 0, zog = false; const frei = lpTageFuer(a, p);
+  const los = () => { const r = k.getBoundingClientRect(); geist = k.cloneNode(true); geist.classList.add('lp-geist'); Object.assign(geist.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` }); document.body.append(geist); k.classList.add('weg'); zog = true; buzz(8); $$('.lp-woche [data-t]').forEach((s) => s.classList.toggle('zu', !frei.includes(s.dataset.t))); };
+  const geh = (ev) => { if (!geist) { const weit = Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8; if (!weit) return; if (ev.pointerType === 'mouse') los(); else { ende(); return; } }
+    if (ev.clientY > innerHeight - 110) scrollBy(0, 14); else if (ev.clientY < 90) scrollBy(0, -14); // am Rand rollt die Seite mit
+    geist.style.transform = `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px)`; const s = document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => n.closest('.lp-woche [data-t]')).find(Boolean); ziel?.classList.remove('ziel'); ziel = s && frei.includes(s.dataset.t) ? s : null; ziel?.classList.add('ziel'); };
+  const halt = (ev) => { if (geist) ev.preventDefault(); };
+  function ende(ev) { clearTimeout(uhr); removeEventListener('pointermove', geh); removeEventListener('pointerup', ende); removeEventListener('pointercancel', ende); k.removeEventListener('touchmove', halt); if (!geist) return; geist.remove(); geist = null; k.classList.remove('weg'); $$('.lp-woche [data-t]').forEach((s) => s.classList.remove('zu', 'ziel')); const t = ziel?.dataset.t; ziel = null; if (t && ev?.type === 'pointerup') lpSchiebe(a, p, t); }
+  k.addEventListener('pointerdown', (ev) => { if (ev.button || geist) return; zog = false; x0 = ev.clientX; y0 = ev.clientY; if (ev.pointerType !== 'mouse') uhr = setTimeout(los, 280); addEventListener('pointermove', geh); addEventListener('pointerup', ende); addEventListener('pointercancel', ende); k.addEventListener('touchmove', halt, { passive: false }); });
+  k.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  k.addEventListener('click', () => { if (zog) { zog = false; return; } lpAufgabeAuf(a, p); });
 }
-function lpTag(t, p) {
-  const l = (p.tage[t] || []).slice().sort((a, b) => a.fertig - b.fertig || a.e.date.localeCompare(b.e.date)), test = p.tests.filter((e) => e.date === t), nah = daysBetween(p.heute, t) < 2, d = parseIso(t);
-  if (!l.length && !test.length) return null;
-  return el('section', { class: `lp-tag ${t === p.heute ? 'heute' : ''}`, id: `lp-${t}` }, el('h3', {}, nah ? lpTagName(t, p.heute) : DAY_SHORT[weekdayIndex(d)], el('small', {}, `${d.getDate()}.${d.getMonth() + 1}.`)),
-    el('ul', {}, test.map((e) => el('li', { class: 'lp-test' }, uiIcon('flag'), el('button', { type: 'button', class: 'lp-a', onclick: () => viewTest(e) }, el('b', {}, `${lpWas(e)} ${e.subject || ''}`.trim())))), l.map((a) => lpZeile(a, p))));
+function lpKlotz(a, p) {
+  const q = a.fertig && lpAnteil(a.e.erg?.[a.id]);
+  const k = el('button', { type: 'button', class: `lp-klotz ${a.fertig ? 'fertig' : ''}`, style: `--f:${subjectColor(a.e.subject)};--m:${a.min}` }, el('b', {}, a.art === 'wdh' ? 'Großes Quiz' : a.t), el('span', {}, a.art === 'wdh' ? lpName(a.e) : `${lpModus(a)}${p.tests.length > 1 ? `, ${lpName(a.e)}` : ''}`), el('small', {}, a.fertig ? [uiIcon('check'), q ? `${q} richtig` : 'Geschafft'] : `${a.min} Min.`));
+  if (a.fertig) k.addEventListener('click', () => lpAufgabeAuf(a, p)); else lpZiehen(k, a, p);
+  return k;
 }
-function lpPlanTeil(e, p) {
-  const tage = [...new Set([...Object.keys(p.tage), ...p.tests.map((x) => x.date)])].filter((t) => t >= p.heute).sort(), zeig = lpMehr ? tage : tage.slice(0, 7), war = p.aufgaben.filter((a) => a.fertig && a.tag && a.tag < p.heute).sort((a, b) => b.tag.localeCompare(a.tag));
-  const eng = p.tests.find((x) => x.lerntage?.length && lpSumme((p.tage[p.heute] || []).filter((a) => a.e === x && !a.fertig)) > (x.min || 30) + 15);
-  return el('div', { class: 'lp-plan' }, el('h2', {}, 'Dein Plan'),
-    eng && el('p', { class: 'lp-eng' }, 'Heute ist es mehr als geplant, weil etwas liegen geblieben ist. ', el('button', { type: 'button', onclick: () => lpNeuAuf(eng, 'tage') }, 'Lerntage ändern')),
-    zeig.map((t) => lpTag(t, p)), zeig.length < tage.length && el('button', { type: 'button', class: 'nc-link', onclick: () => { lpMehr = true; renderLernplan(); } }, `Alle ${tage.length} Tage anzeigen`),
-    war.length > 0 && el('details', { class: 'lp-war' }, el('summary', {}, `Schon geschafft: ${wPl(war.length, 'Aufgabe', 'Aufgaben')}`), el('ul', {}, war.map((a) => lpZeile(a, p)))));
+function lpWoche(p) {
+  const letzter = p.tests[p.tests.length - 1].date, seiten = Math.floor(daysBetween(p.heute, letzter) / 7); lpAb = Math.min(lpAb, seiten);
+  const tage = Array.from({ length: 7 }, (_, i) => iso(addDays(parseIso(p.heute), lpAb * 7 + i))), min = lpSumme(tage.flatMap((t) => (p.tage[t] || []).filter((a) => !a.fertig))), std = Math.floor(min / 60);
+  const blatt = (d, icon, name) => el('button', { type: 'button', class: 'nc-icon', disabled: lpAb + d < 0 || lpAb + d > seiten, 'aria-label': name, onclick: () => { lpAb += d; renderLernplan(); } }, uiIcon(icon));
+  const war = p.aufgaben.filter((a) => a.fertig && a.tag && a.tag < p.heute).sort((a, b) => b.tag.localeCompare(a.tag)), e = p.tests.find((x) => x.id === lpWahl) || p.tests[0];
+  return el('div', { class: 'lp-w' }, el('header', {}, el('h2', {}, lpAb ? `${lpDatum(tage[0])} bis ${lpDatum(tage[6])}` : 'Die nächsten 7 Tage'), el('p', {}, min ? `${std ? `${std} Std. ` : ''}${min % 60 ? `${min % 60} Min. ` : ''}lernen. Halte eine Aufgabe gedrückt und zieh sie auf einen anderen Tag.` : 'Hier ist nichts zu lernen.'), seiten > 0 && el('div', {}, blatt(-1, 'chevron-left', 'Woche davor'), blatt(1, 'chevron-right', 'Woche danach'))),
+    el('ol', { class: 'lp-woche', lang: 'de' }, tage.map((t) => { const l = (p.tage[t] || []).slice().sort((a, b) => a.fertig - b.fertig || a.e.date.localeCompare(b.e.date)), test = p.tests.filter((x) => x.date === t), d = parseIso(t);
+      return el('li', { class: t === p.heute ? 'heute' : '', 'data-t': t }, el('h3', {}, t === p.heute ? 'Heute' : DAY_SHORT[weekdayIndex(d)], el('small', {}, `${d.getDate()}.${d.getMonth() + 1}.`)), el('div', {}, test.map((x) => el('button', { type: 'button', class: 'lp-klotz test', onclick: () => viewTest(x) }, el('b', {}, lpWas(x)), el('span', {}, x.subject || ''))), l.map((a) => lpKlotz(a, p)), !l.length && !test.length && el('span', { class: 'lp-nix' }, 'Frei'))); })),
+    el('div', { class: 'lp-unten' }, el('div', {}, p.tests.length > 1 && el('div', { class: 'lp-wahl', role: 'group', 'aria-label': 'Themen von' }, p.tests.map((x) => el('button', { type: 'button', 'aria-pressed': String(x === e), onclick: () => { lpWahl = x.id; renderLernplan(); } }, p.tests.some((y) => y !== x && lpName(y) === lpName(x)) ? `${lpName(x)} ${lpDatum(x.date)}` : lpName(x)))), lpThemen(e, p)),
+      war.length > 0 && el('section', { class: 'lp-war' }, el('h2', {}, 'Schon geschafft'), el('ul', {}, war.slice(0, 12).map((a) => el('li', {}, el('button', { type: 'button', onclick: () => lpAufgabeAuf(a, p) }, el('b', {}, lpTitel(a)), el('span', {}, lpAnteil(a.e.erg?.[a.id]) || lpDatum(a.tag)))))))));
 }
 
 /* ---------- Themen: was noch wackelt, steht oben ---------- */
@@ -108,12 +151,17 @@ function lpThemen(e, p) {
     el('p', {}, da ? 'So viel Prozent der Fragen hattest du zuletzt richtig.' : 'Nach der ersten Lernrunde siehst du hier, wie viel Prozent du richtig hattest.'));
 }
 
+/* ---------- Seite ---------- */
+function lpZeig(k) { lpAnsicht = k; lpAb = 0; renderLernplan(); scrollTo(0, 0); }
+// Bei mehreren Tests erst fragen, welcher Plan gemeint ist
+function lpAendern(p) {
+  if (p.tests.length < 2) { lpnAendern(p.tests[0]); return; }
+  const dlg = npDialog('Welchen Plan ändern?', 'np-lernplan', el('div', { class: 'np-in lpn-menue' }, p.tests.map((e) => el('button', { type: 'button', class: 'ui-row', onclick: () => { dlg.close(); lpnAendern(e); } }, el('span', { class: 'lpn-z' }, el('b', {}, lpName(e)), el('small', {}, `${lpWas(e)} am ${lpDatum(e.date)}`)), uiIcon('chevron-right')))));
+}
 function lpInhalt(p) {
-  const e = p.tests.find((x) => x.id === lpWahl) || p.tests[0], doppelt = (x) => p.tests.some((y) => y !== x && lpName(y) === lpName(x));
-  return el('div', { class: 'lp' },
-    el('div', { class: 'lp-wahl' }, el('div', { role: 'group', 'aria-label': 'Deine Tests' }, p.tests.length > 1 && p.tests.map((x) => el('button', { type: 'button', 'aria-pressed': String(x === e), onclick: () => { lpWahl = x.id; renderLernplan(); } }, doppelt(x) ? `${lpName(x)} ${parseIso(x.date).getDate()}.${parseIso(x.date).getMonth() + 1}.` : lpName(x)))),
-      el('button', { type: 'button', onclick: () => lpnAendern(e) }, 'Plan ändern'), el('button', { type: 'button', onclick: () => lpNeuAuf() }, 'Neuer Test')),
-    lpKopf(e, p), el('div', { class: 'lp-spalten' }, lpPlanTeil(e, p), lpThemen(e, p)));
+  const reiter = (k, t) => el('button', { type: 'button', 'aria-pressed': String(lpAnsicht === k), onclick: () => lpZeig(k) }, t);
+  return el('div', { class: 'lp' }, el('div', { class: 'lp-wahl' }, el('div', { role: 'group', 'aria-label': 'Ansicht' }, reiter('heute', 'Heute'), reiter('woche', 'Woche')), el('button', { type: 'button', onclick: () => lpAendern(p) }, 'Plan ändern'), el('button', { type: 'button', onclick: () => lpNeuAuf() }, 'Neuer Test')),
+    lpAnsicht === 'woche' ? lpWoche(p) : el('div', { class: 'lp-heute' }, lpBlatt(p), lpRand(p)));
 }
 function renderLernplan() {
   const box = $('#lernplan-main');
