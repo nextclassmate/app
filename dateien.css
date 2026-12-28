@@ -1,0 +1,16 @@
+/* Meine Dateien (dateien.js) und der Scanner für Arbeitsblätter (blatt.js) */
+.da-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 520px; margin-bottom: var(--a5); } .da-knoepfe .btn { min-height: 50px; padding: 0 10px; white-space: nowrap; }
+#dateien-main .nc-chips { margin-bottom: var(--a4); }
+.da-zeile { min-height: 76px; } .da-mini { flex: none; display: grid; place-items: center; width: 44px; height: 56px; overflow: hidden; border-radius: 5px; background: var(--fill); color: var(--muted); } .da-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.da-zeile .ui-row-t { min-width: 0; } .da-zeile b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-hinweis { max-width: 62ch; line-height: 1.45; } .da-ohne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--a4); } .da-ohne p { flex: 1 1 220px; margin: 0; }
+.da-felder { display: grid; gap: 14px; }
+
+/* Ganzes Fenster wie beim Scannen */
+dialog.da-voll { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: var(--bg); color: var(--text); } .da-voll[open] { display: flex; flex-direction: column; } .da-voll:focus { outline: none; } .da-voll::backdrop { background: rgb(8 16 52 / .62); }
+@media (min-width: 760px) { dialog.da-voll { margin: auto; width: min(860px, 94vw); height: 94dvh; border-radius: var(--r-xl); } } @media (max-width: 759px) { dialog.da-voll { border-radius: 0; } }
+.da-voll .sc-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.da-blatt { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; } .da-blatt > :is(img, .da-pdf) { flex: none; display: block; width: 100%; height: auto; border-radius: 4px; background: #fff; } .da-pdf canvas { display: block; width: 100%; height: 100%; border-radius: 4px; }
+
+.bl-seite { flex: 1; min-height: 200px; display: grid; place-items: center; container-type: size; } .bl-seite canvas { display: block; width: min(100cqw, calc(100cqh * var(--ar))); height: auto; border-radius: 4px; }
+.bl-sichern { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 420px; margin: 0 auto; } .bl-sichern img { max-height: 30dvh; border-radius: 4px; } .bl-sichern p { margin: 0; } .bl-sichern .da-felder { width: 100%; }

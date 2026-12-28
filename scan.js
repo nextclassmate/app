@@ -642,6 +642,8 @@ dlgScan.addEventListener('close', () => {
   if (scanJob && scanJob.busy && ocrWorker) { const w = ocrWorker; ocrWorker = null; ocrWorkerLangs = ''; w.terminate().catch(() => {}); }
   scanJob = null; dlgScan.replaceChildren();
 });
+dlgScan.addEventListener('cancel', (e) => { if (scanJob?.zu) { e.preventDefault(); scanJob.zu(); } });
+// Ohne weiter wird nach dem Zuschneiden gelesen (read, done). weiter und zu nutzt blatt.js
 function openScan(opts) {
   scanJob = { ...opts, canvas: null, quad: null, busy: false };
   scanPick();
@@ -649,7 +651,7 @@ function openScan(opts) {
 }
 function scanFrame(body, foot) {
   dlgScan.replaceChildren(
-    el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => dlgScan.close() }, uiIcon('x')), el('b', {}, scanJob.title)),
+    el('header', { class: 'sc-top' }, el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Schließen', onclick: () => (scanJob.zu ? scanJob.zu() : dlgScan.close()) }, uiIcon('x')), el('b', {}, scanJob.title)),
     el('div', { class: 'sc-body' }, body), ...(foot ? [el('footer', { class: 'sc-foot' }, foot)] : []));
 }
 function scanPick(error) {
@@ -736,7 +738,7 @@ function scanCrop(error) {
       el('button', { type: 'button', class: 'btn', onclick: () => { q.forEach((p, i) => { p.x = i === 0 || i === 3 ? 0 : c.width - 1; p.y = i < 2 ? 0 : c.height - 1; }); draw(); } }, 'Ganzes Bild'),
       el('button', { type: 'button', class: 'btn', onclick: () => scanPick() }, 'Neues Foto')),
     job.lang && el('label', { class: 'sc-lang' }, 'Sprache', el('select', { onchange: (e) => { job.lang = e.target.value; job.onLang?.(job.lang); } }, Object.entries(langs).map(([k, n]) => el('option', { value: k, selected: k === job.lang }, n)))),
-    el('button', { type: 'button', class: 'btn primary', onclick: () => scanRun() }, uiIcon('scan-text'), ` ${job.action}`),
+    el('button', { type: 'button', class: 'btn primary', onclick: () => (job.weiter ? job.weiter() : scanRun()) }, uiIcon(job.icon || 'scan-text'), ` ${job.action}`),
   ]);
 }
 async function scanRun() {
