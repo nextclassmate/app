@@ -55,3 +55,29 @@ dialog.da-voll { width: 100vw; height: 100dvh; max-width: none; max-height: none
 @keyframes bl-licht { from { top: 9%; } to { top: 89%; } } @media (prefers-reduced-motion: reduce) { .bl-szene-blatt i { animation: none; } }
 @media (max-height: 640px), (max-width: 340px) and (max-height: 700px) { .bl-szene { display: none; } } /* Der Hinweis muss immer ganz zu lesen sein */
 .da-geraet { max-width: 640px; } .da-geraet h3 { margin: 0 0 6px; font-size: var(--s-text); } .da-geraet p { margin: 0; color: var(--muted); font-size: var(--s-neben); line-height: 1.5; } .da-geraet p + p { margin-top: 8px; }
+
+/* ---------- Aufs Blatt schreiben (aufsblatt.js) ---------- */
+.da-zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; } .da-zwei .btn { padding-inline: 8px; }
+.sc-foot .nc-link { align-self: center; min-height: 40px; }
+.da-drauf { position: relative; flex: none; } .da-drauf img { display: block; width: 100%; height: auto; border-radius: 4px; background: #fff; } .da-pdf { position: relative; }
+:is(.da-drauf, .da-pdf) > .au-folie { position: absolute; inset: 0; width: 100%; height: 100%; }
+.au .sc-top .btn { min-height: 40px; padding: 0 18px; } .au .sc-x:disabled { opacity: .35; }
+.au-rolle { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: var(--fill); cursor: crosshair; }
+.au-stapel { display: grid; gap: 14px; width: 100%; box-sizing: border-box; padding: 10px; }
+.au-seite { position: relative; width: 100%; background: #fff; border-radius: 4px; } .au-seite > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; pointer-events: none; }
+.au-text { position: absolute; z-index: 2; box-sizing: border-box; min-height: 28px; border: 2px dashed #14286e; border-radius: 6px; background: rgb(20 40 110 / .06); cursor: move; touch-action: none; }
+.au-text-k { position: absolute; left: -2px; bottom: calc(100% + 6px); display: flex; gap: 6px; } .au-text.unten .au-text-k { bottom: auto; top: calc(100% + 6px); } .au-text-k .sc-x { background: #14286e; color: #fff; }
+.au-leiste { flex: none; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); } .au-unter { display: grid; place-items: center; min-height: 44px; } .au-unter p { margin: 0; color: var(--muted); font-size: var(--s-neben); text-align: center; }
+.au-zeug { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 520px; margin: 0 auto; }
+.au-zeug button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 2px; border: 0; border-radius: var(--r-md); background: none; color: var(--muted); font: inherit; font-size: var(--s-klein); cursor: pointer; } .au-zeug button[aria-pressed="true"] { background: var(--fill); color: var(--text); } .au-zeug .ui-i { width: 22px; height: 22px; }
+.au-farben { display: flex; justify-content: center; gap: 6px; } .au-farben button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .au-farben button::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--f); box-shadow: 0 0 0 2px #fff; } .au-farben button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--text); }
+
+/* ---------- Mit dem Blatt lernen (lernblatt.js) ---------- */
+.da-drei { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .da-drei .btn { min-width: 0; padding-inline: 6px; } @media (max-width: 420px) { .da-drei .btn { display: grid; justify-items: center; gap: 3px; font-size: var(--s-neben); } }
+.au-rolle.lesen { touch-action: pan-x pan-y; cursor: default; } .lb-links { display: flex; min-width: 44px; }
+.lb-rahmen { position: absolute; z-index: 3; box-sizing: border-box; outline: 2px solid #14286e; outline-offset: 1px; border-radius: 4px; background: rgb(20 40 110 / .1); pointer-events: none; }
+.lb-frage span { position: absolute; left: -3px; bottom: calc(100% + 1px); padding: 2px 8px; border-radius: 5px 5px 0 0; background: #14286e; color: #fff; font: 600 12px/1.4 var(--font); font-style: normal; }
+.lb-decke { position: absolute; z-index: 2; box-sizing: border-box; padding: 0; border: 0; border-radius: 4px; background: #14286e; cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+.lb-decke::after { content: ''; position: absolute; inset: -5px; } /* mit dem Finger leichter zu treffen */ .au-rolle:not(.lesen) .lb-decke { background: rgb(20 40 110 / .55); } .lb-decke.auf { background: none; outline: 1.5px dashed #14286e; outline-offset: 2px; } .lb-decke:focus-visible { outline: 3px solid #6cb8ff; outline-offset: 2px; }
+.lb-art { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; margin: 0 auto; } .lb-art button { min-height: 44px; } .lb-art button:disabled { opacity: .45; }
+.lb-knoepfe { display: flex; justify-content: center; gap: 8px; min-height: 46px; } .lb-bild canvas { display: block; max-width: 100%; max-height: 110px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
