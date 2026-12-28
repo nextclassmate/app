@@ -11,7 +11,7 @@ const lpArt = (a) => (a.von > 1 ? `${a.runde}. Mal üben` : LP_ART[a.art]);
 const lpEigene = (e, t) => e.karten?.[t] || [];
 // Gibt es zum Thema einen Lernweg (lernweg.js), ist beim Lernen und Üben auch eine Station daraus dabei
 const lpLernweg = (a) => (a.z && typeof lwZu === 'function' && lwZu(`${a.z.f}/${a.z.i}`)) || null;
-const lpModus = (a) => (a.art === 'wdh' ? 'Großes Quiz' : a.art === 'lernen' ? (a.z ? 'Lesen' : 'Nachlesen') : a.z ? `${lpLernweg(a) ? 'Spiel und ' : ''}${a.runde % 2 ? 'Quiz' : 'Aufgaben'}` : lpEigene(a.e, a.t).length ? 'Abfragen' : 'Üben');
+const lpModus = (a) => (a.probe ? 'Generalprobe' : a.art === 'wdh' ? 'Großes Quiz' : a.art === 'lernen' ? (a.z ? 'Lesen' : 'Nachlesen') : a.z ? `${lpLernweg(a) ? 'Spiel und ' : ''}${a.runde % 2 ? 'Quiz' : 'Aufgaben'}` : lpEigene(a.e, a.t).length ? 'Abfragen' : 'Üben');
 const lpTitel = (a) => `${lpModus(a)}: ${a.t}`;
 const lpWas = (e) => EVENT_TYPES[e.type] || 'Test';
 const lpName = (e) => e.subject || e.title || lpWas(e);
@@ -44,6 +44,7 @@ const lpAnteil = (x) => (x?.[1] ? `${Math.round(100 * x[0] / x[1])} %` : '');
 // Die Schritte der nächsten Runde stehen schon vorher fest. So zeigt die Seite genau das, was danach kommt (lprSchritte in lernplan-runde.js)
 const lpVor = new Map();
 function lpSchritte(a) {
+  if (a.probe) return null; // die Generalprobe stellt ihre Fragen selbst zusammen
   if (lprPause?.id === a.id && lprPause.tag === todayIso()) return lprPause.l.slice(lprPause.n);
   const alt = lpVor.get(a.id), gilt = [todayIso(), a.min, a.e.fragen, a.e.karten, ltTyp()];
   if (alt && gilt.every((x, i) => x === alt.gilt[i])) return alt.l;
@@ -80,7 +81,7 @@ function lpBlatt(p) {
     const n = lpNaechster(p), v = n && p.tage[n].find((x) => !x.fertig);
     return el('section', { class: 'lp-blatt frei' }, el('div', {}, el('h2', {}, da.length ? 'Für heute geschafft' : 'Heute hast du frei'), el('p', {}, n ? `Weiter geht es ${lpAm(n, p)} mit ${lpTitel(v)}.` : 'Dein Plan ist abgearbeitet. Viel Erfolg!'), v && el('button', { type: 'button', class: 'lp-los', onclick: () => lprAuf(v) }, 'Schon vorarbeiten')), nicoBild(da.length ? 'jubelt' : 'daumen', { gross: true }));
   }
-  const l = offen.length === 1 ? lpSchritte(a) : null, zeilen = offen.length > 1 ? offen.map((x) => ({ name: lpModus(x), was: `${x.t}${p.tests.length > 1 ? `, ${lpName(x.e)}` : ''}`, min: x.min, auf: () => lprAuf(x) })) : (l?.length ? lpZeilen(a, l) : [{ name: lpModus(a), was: a.t, min: a.min }]).map((x) => ({ ...x, auf: () => lprAuf(a, x.k) }));
+  const l = offen.length === 1 ? lpSchritte(a) : null, zeilen = offen.length > 1 ? offen.map((x) => ({ name: lpModus(x), was: `${x.t}${p.tests.length > 1 ? `, ${lpName(x.e)}` : ''}`, min: x.min, auf: () => lprAuf(x) })) : (l?.length ? lpZeilen(a, l) : [{ name: lpModus(a), was: a.probe ? 'Mit Zeit und ohne Lösungen, danach übst du nur, was falsch war' : a.t, min: a.min }]).map((x) => ({ ...x, auf: () => lprAuf(a, x.k) }));
   const min = zeilen.reduce((s, x) => s + x.min, 0), wofuer = [...new Set(offen.map((x) => x.e))].map((e) => `${lpWas(e)} ${e.subject || ''}`.trim()).join(' und '), pause = lprPause?.id === a.id && lprPause.tag === p.heute;
   const schon = pause ? [...new Set(lprPause.l.slice(0, lprPause.n).map(lpGruppe))].filter((k) => !l?.some((x) => lpGruppe(x) === k)).map((k) => LP_ZEILE[k](lprPause.l.filter((x) => lpGruppe(x) === k))[0]) : [];
   return el('section', { class: 'lp-blatt' }, el('h2', {}, 'Heute ', el('span', { class: 'lp-min' }, min), ' Minuten'), el('p', { class: 'lp-fuer' }, offen.length > 1 ? wofuer : `${a.t}, ${wofuer}`), a.z && ltTyp() && (ltTyp() !== 'verteilen' || l?.some((x) => x.zurueck)) && el('button', { type: 'button', class: 'lp-typ', onclick: () => showView('lerntyp') }, `Angepasst an dich als ${LT_TYPEN[ltTyp()].n}`),
@@ -158,8 +159,9 @@ function lpRand(p) {
   return el('aside', { class: 'lp-rand' },
     p.tests.length > 1 ? el('section', {}, el('h3', {}, 'Deine Tests'), el('ul', {}, p.tests.map((x) => { const y = lpProzent(x); return el('li', {}, el('button', { type: 'button', onclick: () => lpnAendern(x) }, el('b', {}, lpName(x)), el('span', {}, `${tage(x)}${y == null ? '' : `, ${y} %`}`))); })), p.tests.some((x) => lpProzent(x) != null) && el('p', {}, 'Prozent der Fragen, die du zuletzt richtig hattest.'))
       : el('section', {}, zahl(...tage(e).split(' ').map((x, i) => (i ? ` ${x}` : x)), `bis ${lpName(e)} am ${parseIso(e.date).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`), q != null && zahl(q, ' %', 'der Fragen hattest du zuletzt richtig')),
+    lpcHat(e) && !lpProbeHeute(e, p) && (e.probe || tage(e) === '1 Tag' || daysBetween(p.heute, e.date) <= 3) && el('section', {}, el('h3', {}, 'Generalprobe'), el('p', { class: 'lp-hin' }, e.probe ? `Zuletzt ${lpAnteil(e.probe)} richtig.${lpWackelt(e) ? ` ${wPl(lpWackelt(e), 'Frage wackelt', 'Fragen wackeln')} noch.` : ''}` : 'Teste dich mit Zeit, wie in der echten Arbeit.'), e.probe && lpWackelt(e) ? el('button', { type: 'button', class: 'lp-link', onclick: () => lpFalschesUeben(e) }, 'Nur Falsches üben') : el('button', { type: 'button', class: 'lp-link', onclick: () => lpProbeAuf(e) }, e.probe ? 'Noch einmal machen' : 'Generalprobe machen')),
     eng && el('section', {}, el('p', { class: 'lp-hin' }, 'Heute ist es mehr als geplant, weil etwas liegen geblieben ist.'), el('button', { type: 'button', class: 'lp-link', onclick: () => lpNeuAuf(eng, 'tage') }, 'Lerntage ändern')),
-    danach.length > 0 && el('section', {}, el('h3', {}, 'Danach'), el('dl', {}, danach.map((t) => { const l = p.tage[t].filter((a) => !a.fertig); return el('div', {}, el('dt', {}, daysBetween(p.heute, t) < 7 ? lpTagName(t, p.heute) : lpDatum(t)), el('dd', {}, l.length > 1 ? `${l[0].t} und ${l.length - 1} mehr` : l[0].art === 'wdh' ? 'Großes Quiz' : l[0].t)); })), el('button', { type: 'button', class: 'lp-link', onclick: () => lpZeig('woche') }, 'Ganze Woche ansehen')),
+    danach.length > 0 && el('section', {}, el('h3', {}, 'Danach'), el('dl', {}, danach.map((t) => { const l = p.tage[t].filter((a) => !a.fertig); return el('div', {}, el('dt', {}, daysBetween(p.heute, t) < 7 ? lpTagName(t, p.heute) : lpDatum(t)), el('dd', {}, l.length > 1 ? `${l[0].t} und ${l.length - 1} mehr` : l[0].art === 'wdh' ? lpModus(l[0]) : l[0].t)); })), el('button', { type: 'button', class: 'lp-link', onclick: () => lpZeig('woche') }, 'Ganze Woche ansehen')),
     ohne && el('section', {}, el('p', { class: 'lp-hin' }, `Für ${lpName(ohne)} fehlen noch deine Lerntage.`), el('button', { type: 'button', class: 'lp-link', onclick: () => lpNeuAuf(ohne) }, 'Plan einstellen')));
 }
 
@@ -196,7 +198,7 @@ function lpZiehen(k, a, p) {
 }
 function lpKlotz(a, p) {
   const q = a.fertig && lpAnteil(a.e.erg?.[a.id]);
-  const k = el('button', { type: 'button', class: `lp-klotz papier ${a.fertig ? 'fertig' : ''}`, 'data-id': a.id, style: `--f:${subjectColor(a.e.subject)};--m:${a.min}` }, el('b', {}, a.art === 'wdh' ? 'Großes Quiz' : a.t), el('span', {}, a.art === 'wdh' ? lpName(a.e) : `${lpModus(a)}${p.tests.length > 1 ? `, ${lpName(a.e)}` : ''}`), el('small', {}, a.fertig ? [uiIcon('check'), q ? `${q} richtig` : 'Geschafft'] : `${a.min} Min.`));
+  const k = el('button', { type: 'button', class: `lp-klotz papier ${a.fertig ? 'fertig' : ''}`, 'data-id': a.id, style: `--f:${subjectColor(a.e.subject)};--m:${a.min}` }, el('b', {}, a.art === 'wdh' ? lpModus(a) : a.t), el('span', {}, a.art === 'wdh' ? lpName(a.e) : `${lpModus(a)}${p.tests.length > 1 ? `, ${lpName(a.e)}` : ''}`), el('small', {}, a.fertig ? [uiIcon('check'), q ? `${q} richtig` : 'Geschafft'] : `${a.min} Min.`));
   if (a.fertig) k.addEventListener('click', () => lpAufgabeAuf(a, p)); else lpZiehen(k, a, p);
   return k;
 }
@@ -218,7 +220,8 @@ function lpThemen(e, p) {
   if (!e.lerntage?.length) return el('section', { class: 'lp-karten' }, el('h2', {}, 'Mach einen richtigen Plan daraus'), el('p', {}, themen.length ? 'Sag, an wie vielen Tagen du lernen willst, dann passt er zu dir.' : 'Sag, was drankommt und an wie vielen Tagen du lernen willst.'), el('button', { type: 'button', class: 'btn primary', onclick: () => lpNeuAuf(e) }, 'Plan einstellen'));
   const l = themen.map((t) => ({ t, q: lpProzent(e, t), z: lpZettel(e, t) })).sort((a, b) => (a.q ?? 101) - (b.q ?? 101)), da = l.some((x) => x.q != null);
   return el('section', { class: 'lp-karten papier' }, el('h2', {}, 'Themen'), el('p', {}, 'Tippe auf ein Thema und sag, wie gut du es kannst. Der Plan passt sich sofort an.'), el('ul', {}, l.map(({ t, q, z }) => { const auf = lpOffen === `${e.id}|${t}`; return el('li', { class: auf ? 'auf' : '' }, el('button', { type: 'button', 'aria-expanded': String(auf), onclick: () => { lpOffen = auf ? '' : `${e.id}|${t}`; renderLernplan(); lpThemaFokus(t); } }, el('b', {}, t), el('span', {}, q == null ? 'offen' : `${q} %`), uiIcon('chevron-down'), q != null && el('i', { 'aria-hidden': 'true' }, el('i', { style: `width:${q}%` }))), auf && lpThemaAuf(e, t, z, p)); })),
-    el('p', {}, da ? 'So viel Prozent der Fragen hattest du zuletzt richtig.' : 'Nach der ersten Lernrunde siehst du hier, wie viel Prozent du richtig hattest.'));
+    el('p', {}, da ? 'So viel Prozent der Fragen hattest du zuletzt richtig.' : 'Nach der ersten Lernrunde siehst du hier, wie viel Prozent du richtig hattest.'),
+    lpcHat(e) && el('div', { class: 'lp-tun' }, el('button', { type: 'button', class: 'btn', onclick: () => lpCheckPlan(e) }, 'Start-Check'), el('button', { type: 'button', class: 'btn', onclick: () => lpProbeAuf(e) }, 'Generalprobe')));
 }
 let lpOffen = ''; // aufgeklapptes Thema („Test|Thema“)
 const lpThemaFokus = (t) => [...$$('.lp-karten li > button')].find((x) => $('b', x).textContent === t)?.focus({ preventScroll: true });
@@ -229,9 +232,9 @@ function lpThemaAuf(e, t, z, p) {
     el('div', { class: 'lp-tun' }, offen.length > 0 && el('button', { type: 'button', class: 'btn primary', onclick: () => lprAuf(offen[0]) }, 'Jetzt üben'), z && el('button', { type: 'button', class: 'btn', onclick: () => themaAuf(z) }, 'Lernzettel lesen')));
 }
 // Selbst eingeschätzt: Noch nicht geübte Runden verteilen sich neu, selbst verschobene bleiben
+function lpStandSetzen(e, t, k) { e.stand = { ...e.stand, [t]: k }; const d = lpDaten(); for (const id of Object.keys(d.tage)) if (id.startsWith(`${e.id}|${t}|u`) && !d.fertig[id] && !d.fest[id]) delete d.tage[id]; }
 function lpStand(e, t, k) {
-  e.stand = { ...e.stand, [t]: k }; const d = lpDaten(); for (const id of Object.keys(d.tage)) if (id.startsWith(`${e.id}|${t}|u`) && !d.fertig[id] && !d.fest[id]) delete d.tage[id];
-  save(); lpGleiten(renderLernplan); $('.lp-auf [aria-pressed="true"]')?.focus({ preventScroll: true });
+  lpStandSetzen(e, t, k); save(); lpGleiten(renderLernplan); $('.lp-auf [aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 
 /* ---------- Seite ---------- */
@@ -250,12 +253,12 @@ function renderLernplan() {
   const box = $('#lernplan-main');
   if (!wk.index && !wk.fail) { box.replaceChildren(wSkeleton()); wIndex().catch(() => {}).then(() => currentView === 'lernplan' && renderLernplan()); return; }
   const p = lpPlan();
-  box.replaceChildren(p.tests.length ? lpInhalt(p) : el('div', { class: 'lp-leer' }, el('div', {}, el('h2', {}, 'Wann schreibst du?'), el('p', {}, 'Sag, was drankommt und an wie vielen Tagen du lernen willst. Der Plan verteilt alles und rückt nach, wenn du mal nicht dazu kommst.'), el('button', { type: 'button', class: 'btn', onclick: () => lpNeuAuf() }, lpnMerk ? 'Weiter eingeben' : 'Lernplan erstellen')), nicoBild('zeigt')), !p.tests.length ? lpProbe() : '');
+  box.replaceChildren(lpRueckKarte() || '', p.tests.length ? lpInhalt(p) : el('div', { class: 'lp-leer' }, el('div', {}, el('h2', {}, 'Wann schreibst du?'), el('p', {}, 'Sag, was drankommt und an wie vielen Tagen du lernen willst. Der Plan verteilt alles und rückt nach, wenn du mal nicht dazu kommst.'), el('button', { type: 'button', class: 'btn', onclick: () => lpNeuAuf() }, lpnMerk ? 'Weiter eingeben' : 'Lernplan erstellen')), nicoBild('zeigt')), !p.tests.length ? lpProbe() : '');
 }
 
 /* ---------- Vorschau, solange es noch keinen Plan gibt: ein Quiz und ein Plan zum Ausprobieren ---------- */
 const LP_PROBE = [['Was brauchen Pflanzen für die Fotosynthese?', 'Licht, Wasser und Kohlenstoffdioxid', 'Sauerstoff und Traubenzucker', 'Nur Erde und Dünger'], ['Was entsteht bei der Fotosynthese?', 'Traubenzucker und Sauerstoff', 'Kohlenstoffdioxid und Wasser', 'Stickstoff und Licht'], ['Wo läuft die Fotosynthese ab?', 'In den Chloroplasten', 'Im Zellkern', 'In den Wurzelhaaren']];
-const LP_PROBE_TAGE = [['Mo', 'l', 'Lesen: Fotosynthese', 0], ['Di', 'u', 'Quiz: Fotosynthese', 0], ['Mi', 'u', 'Aufgaben: Fotosynthese', 1], ['Do', 'u', 'Quiz: Fotosynthese', 2], ['Fr', 'w', 'Großes Quiz: Alle Themen', 0]]; // letzter Wert: ab wann der Tag dabei ist (0 immer, 1 außer bei „Kann ich“, 2 nur bei „Schwer“)
+const LP_PROBE_TAGE = [['Mo', 'l', 'Lesen: Fotosynthese', 0], ['Di', 'u', 'Quiz: Fotosynthese', 0], ['Mi', 'u', 'Aufgaben: Fotosynthese', 1], ['Do', 'u', 'Quiz: Fotosynthese', 2], ['Fr', 'w', 'Generalprobe: Alle Themen', 0]]; // letzter Wert: ab wann der Tag dabei ist (0 immer, 1 außer bei „Kann ich“, 2 nur bei „Schwer“)
 function lpProbe() {
   let n = 0; const quiz = el('div', { class: 'lp-pq' }), liste = el('ol', { class: 'lp-pl' }), satz = el('p', { role: 'status' }), wahl = el('div', { class: 'lpr-wie', role: 'group', 'aria-label': 'Wie gut kannst du das?' });
   const frage = () => {

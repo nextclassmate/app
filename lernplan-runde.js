@@ -38,25 +38,32 @@ async function lprGrund(b) {
   return [...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
 }
 
-// ab: damit anfangen (Gruppe aus lpZeilen), der Rest kommt danach
-async function lprAuf(b, ab) {
-  if ($('.lpr') || !b) return;
-  let l = [], n = 0, erg = [], sek = 0, tipp = Date.now(), laeuft = true; const davor = document.activeElement;
-  const ball = el('i', { class: 'lpr-ball' }), bahn = el('div', { class: 'lpr-bahn', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': 0 }, el('i'), ball, uiIcon('flag')), kopf = el('b'), art = el('span'), mitte = el('div', { class: 'lpr-mitte' }), fuss = el('footer', { class: 'lpr-fuss' });
-  const box = el('div', { class: 'lpr', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lernrunde' }, el('header', { class: 'lpr-oben' }, el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Runde unterbrechen', onclick: () => zu(true) }, uiIcon('x')), el('div', {}, el('p', {}, kopf, art), bahn)), mitte, fuss);
-  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); zu(true); } };
+// Der Rahmen über der ganzen Seite: oben Name und Fortschritt, in der Mitte der Inhalt, unten die Knöpfe. Auch für lernplan-check.js
+function lprRahmen(name, schliessen) {
+  const davor = document.activeElement, offen = document.body.classList.contains('lpn-offen'), ball = el('i', { class: 'lpr-ball' }), bahn = el('div', { class: 'lpr-bahn', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': 0 }, el('i'), ball, uiIcon('flag')), kopf = el('b'), art = el('span'), mitte = el('div', { class: 'lpr-mitte' }), fuss = el('footer', { class: 'lpr-fuss' });
+  const box = el('div', { class: 'lpr', role: 'dialog', 'aria-modal': 'true', 'aria-label': name }, el('header', { class: 'lpr-oben' }, el('button', { type: 'button', class: 'nc-icon', 'aria-label': `${name} schließen`, onclick: () => schliessen() }, uiIcon('x')), el('div', {}, el('p', {}, kopf, art), bahn)), mitte, fuss);
+  const draussen = [...document.body.children].filter((x) => !x.inert && x.id !== 'toast' && !/^(SCRIPT|STYLE)$/.test(x.nodeName)), taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); schliessen(); } };
+  document.body.classList.add('lpn-offen'); draussen.forEach((x) => { x.inert = true; }); addEventListener('keydown', taste); document.body.append(box); let da = true;
+  return { box, kopf, art, mitte, fuss, offen: () => da,
+    stand: (n, von) => { bahn.style.setProperty('--p', von ? n / von : 0); bahn.setAttribute('aria-valuemax', von); bahn.setAttribute('aria-valuenow', n); },
+    zeig: (cls, inhalt, knoepfe) => { box.dataset.art = cls; mitte.replaceChildren(...inhalt.filter(Boolean)); fuss.replaceChildren(...knoepfe.filter(Boolean)); mitte.scrollTop = 0; const h = $('h1, h2', mitte); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); },
+    weg: (sofort) => { if (!da) return; da = false; if (!offen) document.body.classList.remove('lpn-offen'); draussen.forEach((x) => { x.inert = false; }); removeEventListener('keydown', taste); box.classList.add('zu'); if (sofort) box.remove(); else { setTimeout(() => box.remove(), 260); setTimeout(() => { if (!$('.lpr:not(.zu)') && davor?.isConnected) davor.focus({ preventScroll: true }); }); } } };
+}
+
+// ab: damit anfangen (Gruppe aus lpZeilen), der Rest kommt danach. fest: genau diese Schritte
+async function lprAuf(b, ab, fest) {
+  if ($('.lpr:not(.zu)') || !b) return; if (b.probe && !fest) { lpProbeAuf(b.e, b); return; }
+  let l = [], n = 0, erg = [], sek = 0, tipp = Date.now(), laeuft = true;
+  const { box, kopf, art, mitte, fuss, stand: fort, zeig, weg } = lprRahmen('Lernrunde', () => zu(true));
   for (const k of ['pointerdown', 'keydown', 'wheel', 'touchmove']) box.addEventListener(k, () => { tipp = Date.now(); }, { passive: true });
   const uhr = setInterval(() => { if (!document.hidden && Date.now() - tipp < 90000) sek++; }, 1000);
-  document.body.classList.add('lpn-offen'); draussen.forEach((x) => { x.inert = true; }); addEventListener('keydown', taste); document.body.append(box);
   const zeit = () => { const m = Math.floor(sek / 60); if (m) { track('focusMin', m); sek -= m * 60; save(); } return m; };
   function zu(merken) {
-    if (!laeuft) return; laeuft = false; clearInterval(uhr); if (!zeit()) save(); if (merken && n > 0 && n < l.length) lprPause = { id: b.id, tag: todayIso(), l, n, erg };
-    document.body.classList.remove('lpn-offen'); draussen.forEach((x) => { x.inert = false; }); removeEventListener('keydown', taste); box.classList.add('zu'); setTimeout(() => box.remove(), 260);
-    render(); if (davor?.isConnected) davor.focus({ preventScroll: true });
+    if (!laeuft) return; laeuft = false; clearInterval(uhr); if (!zeit()) save(); if (merken && !b.frei && n > 0 && n < l.length) lprPause = { id: b.id, tag: todayIso(), l, n, erg };
+    weg(); render();
   }
   const knopf = (t, tun, cls = 'primary') => el('button', { type: 'button', class: `btn ${cls}`, onclick: tun }, t);
-  const zeig = (cls, inhalt, knoepfe) => { box.dataset.art = cls; mitte.replaceChildren(...inhalt.filter(Boolean)); fuss.replaceChildren(...knoepfe.filter(Boolean)); mitte.scrollTop = 0; const h = $('h1, h2', mitte); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); };
-  const stand = () => { const p = l.length ? n / l.length : 0; bahn.style.setProperty('--p', p); bahn.setAttribute('aria-valuemax', l.length); bahn.setAttribute('aria-valuenow', n); kopf.textContent = b.t; art.textContent = { lesen: 'Lesen', quiz: 'Quiz', aufgabe: l[n]?.karte || l[n]?.eigen ? 'Abfragen' : 'Aufgaben', spiel: 'Spiel', karten: 'Eigene Fragen', eigen: 'Heft und Buch', typ: 'Für dich' }[l[n]?.art] || ''; };
+  const stand = () => { fort(n, l.length); kopf.textContent = b.t; art.textContent = { lesen: 'Lesen', quiz: 'Quiz', aufgabe: l[n]?.karte || l[n]?.eigen ? 'Abfragen' : 'Aufgaben', spiel: 'Spiel', karten: 'Eigene Fragen', eigen: 'Heft und Buch', typ: 'Für dich' }[l[n]?.art] || ''; };
   const weiter = () => { n++; stand(); if (n >= l.length) ende(); else schritt(); };
   const merk = (x, gut) => { if (x.nochmal) return; if (!x.zurueck) erg.push({ x, gut }); b.e.fragen = { ...b.e.fragen, [x.id]: [gut ? 1 : 0, todayIso()] }; if (!gut) l.push({ ...x, w: x.w && shuffle(x.w.slice()), nochmal: true }); };
 
@@ -100,8 +107,8 @@ async function lprAuf(b, ab) {
   /* Wie lief es? Der Plan passt sich gleich an */
   function ende() {
     lprPause = null; const gut = erg.filter((x) => x.gut).length, q = erg.length ? gut / erg.length : 0.6, vorher = letztes();
-    if (erg.length) b.e.erg = { ...b.e.erg, [b.id]: [gut, erg.length, todayIso()] }; const eigene = erg.filter((x) => !x.spiel).length; if (eigene) track('quiz', eigene); // das Spiel zählt seine Fragen selbst
-    if (!lpDaten().fertig[b.id]) lpHaken(b);
+    if (erg.length && !b.frei) b.e.erg = { ...b.e.erg, [b.id]: [gut, erg.length, todayIso()] }; const eigene = erg.filter((x) => !x.spiel).length; if (eigene) track('quiz', eigene); // das Spiel zählt seine Fragen selbst
+    if (!b.frei && !lpDaten().fertig[b.id]) lpHaken(b);
     if (b.art === 'wdh') return fertig(gut);
     const e = b.e, t = b.t, alt = { stand: { ...e.stand }, mehr: { ...e.mehr } }; let wahl = q >= 0.9 ? 2 : q >= 0.6 ? 1 : 0;
     const satz = el('p', { class: 'lpr-folge', role: 'status' }), reihe = el('div', { class: 'lpr-wie', role: 'group', 'aria-label': 'Wie gut kannst du das jetzt?' });
@@ -121,11 +128,12 @@ async function lprAuf(b, ab) {
   function fertig(gut) {
     const p = lpPlan(), offen = (p.tage[p.heute] || []).filter((x) => !x.fertig), e = p.tests.find((x) => x.id === b.e.id) || b.e, danach = Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((x) => !x.fertig)).sort()[0], heute = (p.tage[p.heute] || []).filter((x) => x.fertig);
     kopf.textContent = lpName(e); art.textContent = '';
-    if (offen.length) return zeig('weiter', [el('div', { class: 'lpr-naechste' }, el('p', { class: 'lpr-was' }, `Noch ${lpSumme(offen)} Minuten für heute`), el('h1', {}, lpTitel(offen[0])), el('p', {}, lpName(offen[0].e)))], [knopf('Später', () => zu(), ''), knopf('Gleich weiter', () => start(offen[0]))]);
-    zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, 'Für heute geschafft.'), el('p', {}, `${wPl(heute.length, 'Aufgabe', 'Aufgaben')} erledigt. ${b.art === 'wdh' && erg.length ? `${gut} von ${erg.length} richtig, das sind ${Math.round(100 * gut / erg.length)} %. ` : ''}${danach ? `Weiter geht es ${lpTagName(danach, p.heute) === 'Morgen' ? 'morgen' : `am ${lpTagName(danach, p.heute)}`}.` : 'Du bist mit deinem Plan durch. Viel Erfolg!'}`)), nicoBild('jubelt', { gross: true })), lpWeg(e, p)], [knopf('Fertig', () => zu())]);
+    if (offen.length) return zeig('weiter', [el('div', { class: 'lpr-naechste' }, el('p', { class: 'lpr-was' }, `Noch ${lpSumme(offen)} Minuten für heute`), el('h1', {}, lpTitel(offen[0])), el('p', {}, lpName(offen[0].e)))], [knopf('Später', () => zu(), ''), knopf('Gleich weiter', () => { if (offen[0].probe) { zu(); lprAuf(offen[0]); } else start(offen[0]); })]);
+    zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, b.frei && !heute.length ? 'Gut geübt.' : 'Für heute geschafft.'), el('p', {}, `${heute.length ? `${wPl(heute.length, 'Aufgabe', 'Aufgaben')} erledigt. ` : ''}${b.art === 'wdh' && erg.length ? `${gut} von ${erg.length} richtig, das sind ${Math.round(100 * gut / erg.length)} %. ` : ''}${danach ? `Weiter geht es ${lpTagName(danach, p.heute) === 'Morgen' ? 'morgen' : `am ${lpTagName(danach, p.heute)}`}.` : 'Du bist mit deinem Plan durch. Viel Erfolg!'}`)), nicoBild('jubelt', { gross: true })), lpWeg(e, p)], [knopf('Fertig', () => zu())]);
     confetti(44); if (typeof sfx === 'function') sfx('win');
   }
   async function start(neu) {
+    if (fest) { b = neu; l = fest; fest = null; n = 0; erg = []; stand(); schritt(); return; }
     b = neu; const alt = lprPause?.id === b.id && lprPause.tag === todayIso() ? lprPause : null; lprPause = null; n = alt?.n || 0; erg = alt?.erg || []; l = alt?.l || [];
     stand(); if (!alt) { zeig('laden', [wSkeleton()], []); try { l = (lpSchritte(b) || await lprSchritte(b)).slice(); } catch (err) { if (laeuft) zeig('laden', [netzHinweis({ was: 'Das Thema', nochmal: () => start(b) })], []); return; } }
     if (ab) { const fest = l.slice(0, n), rest = l.slice(n); l = [...fest, ...rest.filter((x) => lpGruppe(x) === ab), ...rest.filter((x) => lpGruppe(x) !== ab)]; ab = ''; }

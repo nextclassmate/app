@@ -15,7 +15,7 @@ const lpnTagN = (n) => iso(addDays(parseIso(todayIso()), n));
 function lpnStreuen(k, n) { return k <= 1 ? [lpnTagN(n - 1)] : Array.from({ length: k }, (_, i) => lpnTagN(Math.round(i * (n - 1) / (k - 1)))); }
 function lpnTest(a) {
   return { ...a.e, id: a.id, type: a.type || 'test', subject: a.subject, date: a.date, note: a.themen.join('\n'), stand: Object.fromEntries(a.themen.filter((t) => a.stand[t] === 0 || a.stand[t] === 2).map((t) => [t, a.stand[t]])),
-    plan: a.e?.plan || todayIso(), min: a.min || 30, lerntage: [...(a.e?.lerntage || []).filter((t) => t < todayIso()), ...a.tage].sort() };
+    ...(a.fragen && { fragen: { ...a.e?.fragen, ...a.fragen }, check: todayIso() }), plan: a.e?.plan || todayIso(), min: a.min || 30, lerntage: [...(a.e?.lerntage || []).filter((t) => t < todayIso()), ...a.tage].sort() };
 }
 // Der Plan mit diesem Entwurf. Geübt wird so oft, dass jeder Lerntag etwas hat, ohne dass es an einem Tag zu viel wird
 function lpnVorschau(a) {
@@ -70,7 +70,7 @@ function lpNeuAuf(e = null, ab = '') {
   const kurz = Boolean(e?.lerntage?.length && ab); // nur eine Angabe ändern
   const merk = !e && lpnMerk?.heute === heute ? lpnMerk : null;
   const a = merk?.a || { e, id: e?.id || uid(), type: DR_TESTS.includes(e?.type) ? e.type : '', subject: e?.subject || '', date: e?.date || '', themen: e ? [...new Set(topicsOf(e))] : [], stand: { ...e?.stand }, tage: (e?.lerntage || []).filter((t) => t >= heute && t < e.date), min: e?.min || 0 };
-  const nTage = () => daysBetween(heute, a.date);
+  const nTage = () => daysBetween(heute, a.date), rueck = () => lpRueckVon(a.subject, a.id); // was beim letzten Test im Fach schwer war (lernplan-check.js)
 
   /* Rechenhilfen */
   const klemm = (x, u = 0, o = 1) => Math.min(o, Math.max(u, x)), von = (t, x, y) => klemm((t - x) / (y - x)), misch = (x, y, p) => x + (y - x) * p;
@@ -174,23 +174,23 @@ function lpNeuAuf(e = null, ab = '') {
     },
     art: () => [['Was schreibst du?', wahl(LPN_ARTEN, a.type, '', (x) => { a.type = x; gewaehlt(); })], []],
     themen: () => {
-      const knopf = weiter(), liste = el('div', { class: 'lpn-themen', role: 'group', 'aria-label': 'Themen' }), fach = fachOf(a.subject), alle = (wk.index || []).filter((x) => x.f === fach); let q = '', ganz = false;
-      const um = (t) => { t = t.replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return; if (a.themen.includes(t)) { a.themen = a.themen.filter((x) => x !== t); delete a.stand[t]; } else if (a.themen.length >= LPN_THEMEN) { hinweis.textContent = `Höchstens ${LPN_THEMEN} Themen. Fass ein paar zusammen.`; return; } else { a.themen.push(t); gefallen[t] = jetzt(); buzz(6); } hinweis.textContent = ''; wach(); };
+      const knopf = weiter(), liste = el('div', { class: 'lpn-themen', role: 'group', 'aria-label': 'Themen' }), fach = fachOf(a.subject), alle = (wk.index || []).filter((x) => x.f === fach), hart = Object.entries(rueck()?.schwer || {}).filter(([, k]) => k === 0).map(([t]) => t); let q = '', ganz = false;
+      const um = (t) => { t = t.replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return; if (a.themen.includes(t)) { a.themen = a.themen.filter((x) => x !== t); delete a.stand[t]; } else if (a.themen.length >= LPN_THEMEN) { hinweis.textContent = `Höchstens ${LPN_THEMEN} Themen. Fass ein paar zusammen.`; return; } else { a.themen.push(t); const w = rueck()?.schwer?.[t]; if (w === 0) a.stand[t] = 0; gefallen[t] = jetzt(); buzz(6); } hinweis.textContent = ''; wach(); };
       const feldchen = eingabe({ placeholder: alle.length ? 'Thema suchen oder eintippen' : 'Thema eintippen', 'aria-label': 'Thema suchen oder selbst eintippen, mehrere mit Komma', enterkeyhint: 'done', oninput: (ev) => { q = ev.target.value; zeig(); }, onkeydown: (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (q.trim()) dazu(); else if (a.themen.length) vor(); } } });
       const hinweis = el('p', { class: 'an-fehler', role: 'status' });
       const dazu = () => { q.split(/[,;\n]/).forEach((x) => { if (x.trim() && !a.themen.includes(x.trim())) um(x); }); q = $('input', feldchen).value = ''; zeig(); };
       const zeig = () => {
         const s1 = q.trim(), mehrere = /[,;]/.test(s1), passt = s1 && !mehrere ? sucheIn(s1, { fach }) : ganz ? alle : alle.filter(wPasst), frei = fach && !mehrere ? passt.filter((x) => !a.themen.includes(x.t)).slice(0, s1 ? 8 : ganz ? 99 : 10) : [];
-        const eins = (t, an) => el('button', { type: 'button', class: 'an-o', 'aria-pressed': String(an), onclick: () => { um(t); if (s1 && !an) { q = $('input', feldchen).value = ''; } zeig(); } }, el('span', {}, t), an ? haken() : uiIcon('plus'));
+        const eins = (t, an) => el('button', { type: 'button', class: 'an-o', 'aria-pressed': String(an), onclick: () => { um(t); if (s1 && !an) { q = $('input', feldchen).value = ''; } zeig(); } }, el('span', {}, t, !an && hart.includes(t) && el('small', {}, 'War letztes Mal schwer')), an ? haken() : uiIcon('plus'));
         const oben = liste.scrollTop;
-        liste.replaceChildren(...[s1 && !frei.some((x) => x.t.toLowerCase() === s1.toLowerCase()) && el('button', { type: 'button', class: 'an-o', onclick: dazu }, el('span', {}, mehrere ? 'Alle hinzufügen' : `„${s1}“ hinzufügen`), uiIcon('plus')), ...(s1 ? [] : a.themen.map((t) => eins(t, true))), ...frei.map((x) => eins(x.t, false)),
+        liste.replaceChildren(...[s1 && !frei.some((x) => x.t.toLowerCase() === s1.toLowerCase()) && el('button', { type: 'button', class: 'an-o', onclick: dazu }, el('span', {}, mehrere ? 'Alle hinzufügen' : `„${s1}“ hinzufügen`), uiIcon('plus')), ...(s1 ? [] : [...a.themen.map((t) => eins(t, true)), ...hart.filter((t) => !a.themen.includes(t)).map((t) => eins(t, false))]), ...frei.filter((x) => s1 || !hart.includes(x.t)).map((x) => eins(x.t, false)),
           !s1 && !ganz && fach && alle.length > frei.length + a.themen.length && el('button', { type: 'button', class: 'an-link', onclick: () => { ganz = true; zeig(); } }, `Alle ${alle.length} Themen zeigen`)].filter(Boolean));
         liste.scrollTop = oben;
         const n = a.themen.length; knopf.disabled = !n; knopf.textContent = n ? `Weiter mit ${wPl(n, 'Thema', 'Themen')}` : 'Wähl mindestens ein Thema';
       };
       zeig(); return [['Was kommt dran?', feldchen, hinweis, liste], [knopf]];
     },
-    stand: () => { S.stand.akt = 0; return [['Wie gut kannst du das schon?', el('p', {}, 'Was schwer ist, kommt öfter dran.'), el('ul', { class: 'lpn-stand' }, a.themen.map((t, i) => el('li', {}, el('b', {}, t), el('div', { role: 'group', 'aria-label': `Wie gut kannst du ${t}?` }, LP_STAND.map((n, k) => el('button', { type: 'button', class: 'an-o', 'aria-pressed': String((a.stand[t] ?? 1) === k), onclick: (ev) => { a.stand[t] = k; S.stand.akt = i; $$('button', ev.currentTarget.parentNode).forEach((b, j) => b.setAttribute('aria-pressed', String(j === k))); buzz(6); wach(); } }, n))))))], [weiter()]]; },
+    stand: () => { S.stand.akt = 0; return [['Wie gut kannst du das schon?', el('p', {}, a.zahlen ? 'So lief dein Start-Check. Du kannst es noch ändern.' : 'Was schwer ist, kommt öfter dran.'), el('ul', { class: 'lpn-stand' }, a.themen.map((t, i) => el('li', {}, el('b', {}, t, a.zahlen?.[t] && el('small', {}, `${a.zahlen[t][0]} von ${a.zahlen[t][1]} richtig`)), el('div', { role: 'group', 'aria-label': `Wie gut kannst du ${t}?` }, LP_STAND.map((n, k) => el('button', { type: 'button', class: 'an-o', 'aria-pressed': String((a.stand[t] ?? 1) === k), onclick: (ev) => { a.stand[t] = k; S.stand.akt = i; $$('button', ev.currentTarget.parentNode).forEach((b, j) => b.setAttribute('aria-pressed', String(j === k))); buzz(6); wach(); } }, n))))))], a.zahlen || !lpcHat(entwurf()) ? [weiter()] : [el('button', { type: 'button', class: 'an-btn', onclick: () => lpCheckAuf(entwurf(), (x) => { a.stand = { ...a.stand, ...x.stand }; a.fragen = { ...a.fragen, ...x.fragen }; a.zahlen = x.zahlen; geh('stand'); }) }, 'Start-Check machen'), link('Weiter ohne Check', () => naechste())]]; },
     datum: () => {
       const knopf = weiter('Weiter', { disabled: !a.date }), raus = el('output', {}), hin = el('p', { class: 'an-fehler', role: 'status' }), pfeil = (d, icon, name) => el('button', { type: 'button', class: 'an-o', 'aria-label': name, onclick: () => nimm(a.date ? iso(addDays(parseIso(a.date), d)) : lpnTagN(1)) }, uiIcon(icon)), minus = pfeil(-1, 'chevron-left', 'Einen Tag früher'), plus = pfeil(1, 'chevron-right', 'Einen Tag später');
       const zeig = () => { raus.className = a.date ? 'da' : ''; knopf.disabled = !a.date; minus.disabled = !a.date || nTage() <= 1; plus.disabled = a.date && nTage() >= LP_WEIT; const hol = a.date && holidayOn(a.date);
@@ -201,11 +201,11 @@ function lpNeuAuf(e = null, ab = '') {
       zeig(); return [[a.type === 'referat' ? 'Wann hältst du es?' : `Wann schreibst du ${a.subject}?`, el('div', { class: 'an-tag' }, minus, raus, plus), hin], [knopf]];
     },
     tage: () => {
-      if (!a.tage.length) neueTage(Math.min(a.themen.length + 2, 10));
+      if (!a.tage.length) neueTage(Math.max(1, Math.min(a.themen.length + 2, 10) + ({ 0: 2, 2: -1 }[rueck()?.zeit] || 0)));
       const raus = el('output', { 'aria-live': 'polite' }), k = (d, icon, name) => el('button', { type: 'button', class: 'an-o', 'aria-label': name, onclick: () => { neueTage(a.tage.length + d); buzz(6); zeig(); } }, uiIcon(icon)), minus = k(-1, 'minus', 'Einen Lerntag weniger'), plus = k(1, 'plus', 'Einen Lerntag mehr');
       const tausch = (tag) => { const da = a.tage.includes(tag); if (da && a.tage.length === 1) { hin.textContent = 'Ein Lerntag muss bleiben.'; return; } a.tage = da ? a.tage.filter((x) => x !== tag) : [...a.tage, tag].sort(); buzz(6); zeig(); };
       const hin = el('p', { role: 'status' }), einzeln = el('div', { class: 'an-wahl zwei viele', role: 'group', 'aria-label': 'Lerntage einzeln', hidden: true });
-      const zeig = () => { const n = a.tage.length; raus.replaceChildren(el('b', {}, n), el('span', {}, n === 1 ? 'Lerntag' : 'Lerntage')); minus.disabled = n <= 1; plus.disabled = n >= nTage(); hin.textContent = nTage() === 1 ? 'Bis morgen ist nur noch heute Zeit.' : 'Tippe im Bild auf einen Tag, wenn du ihn tauschen willst.'; $$('.an-o', einzeln).forEach((b) => b.setAttribute('aria-pressed', String(a.tage.includes(b.dataset.tag)))); wach(); };
+      const zeig = () => { const n = a.tage.length; raus.replaceChildren(el('b', {}, n), el('span', {}, n === 1 ? 'Lerntag' : 'Lerntage')); minus.disabled = n <= 1; plus.disabled = n >= nTage(); hin.textContent = nTage() === 1 ? 'Bis morgen ist nur noch heute Zeit.' : rueck()?.zeit === 0 ? 'Letztes Mal war es zu wenig Zeit, deshalb sind es zwei Tage mehr.' : 'Tippe im Bild auf einen Tag, wenn du ihn tauschen willst.'; $$('.an-o', einzeln).forEach((b) => b.setAttribute('aria-pressed', String(a.tage.includes(b.dataset.tag)))); wach(); };
       einzeln.append(...Array.from({ length: nTage() }, (_, i) => { const t = lpnTagN(i); return el('button', { type: 'button', class: 'an-o', 'data-tag': t, 'aria-label': datumLang(t), onclick: () => tausch(t) }, el('span', {}, i ? parseIso(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) : 'Heute'), haken()); }));
       s.tipp = (x, y) => { const f = feld(); for (let i = 0; i < f.n - 1; i++) { const o = f.ort(i); if (Math.hypot(x - o[0], y - o[1]) < f.r * 1.2) return tausch(lpnTagN(i)); } };
       zeig(); return [['An wie vielen Tagen willst du lernen?', hin, el('div', { class: 'an-tag lpn-anzahl' }, minus, raus, plus), einzeln], [weiter(), nTage() > 1 && link('Tage als Liste', (ev) => { einzeln.hidden = false; ev.currentTarget.remove(); })].filter(Boolean)];
@@ -242,7 +242,8 @@ function lpNeuAuf(e = null, ab = '') {
     if (farbe) farbe.setAttribute('content', farbeAlt); if (davor?.isConnected) davor.focus({ preventScroll: true });
     setTimeout(() => { cancelAnimationFrame(raf); raf = -1; box.remove(); for (const k of ['resize', 'scroll']) window.visualViewport?.removeEventListener(k, tastatur); if (RUHIG) removeEventListener('resize', wach); }, RUHIG ? 30 : 760);
   }
-  const taste = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); schliessen(); } };
+  const entwurf = () => ({ id: a.id, subject: a.subject, note: a.themen.join('\n') }); // reicht für den Start-Check
+  const taste = (ev) => { if (ev.key === 'Escape' && !ev.defaultPrevented && !$('.lpr:not(.zu)')) { ev.preventDefault(); schliessen(); } };
 
   function geh(k) {
     if (!k) return; clearTimeout(warte); const start = !box.isConnected;
