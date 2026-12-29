@@ -3,7 +3,18 @@
    Neue Folge: Datei ablegen und hier mit ihrer Länge in Sekunden eintragen. */
 'use strict';
 
-const POD = {'bio/zelle': 251};
+const POD = {
+  'bio/zelle': 251,
+  'bio/fotosynthese': 215,
+  'chemie/atombau-periodensystem': 215,
+  'deutsch/inhaltsangabe': 226,
+  'geo/plattentektonik': 221,
+  'geschichte/franzoesische-revolution': 227,
+  'geschichte/weimarer-republik': 221,
+  'lernen/vergessen': 205,
+  'physik/stromkreis-widerstand': 230,
+  'politik/gesetzgebung': 212,
+};
 const POD_TEMPO = [1, 1.25, 1.5, 0.8];
 const podZeit = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pod = { ton: null, id: null, tempo: 1, stelle: {} };
