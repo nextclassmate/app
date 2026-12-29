@@ -195,7 +195,7 @@ async function wArtikel(box, key) {
       el('div', { class: 'w-metarow' }, el('span', { class: 'w-meta' }, `${wLevel(I)}, etwa ${I.w} Minuten`), mark,
         el('button', { class: 'nc-icon', 'aria-label': 'Drucken oder als PDF sichern', title: 'Drucken oder als PDF sichern', onclick: () => print() }, uiIcon('printer')),
         el('button', { class: 'nc-icon', 'aria-label': 'Spickzettel', title: 'Spickzettel auf einer Seite', onclick: () => spickAuf(id) }, uiIcon('scissors')))),
-    typeof lwEinstieg === 'function' && lwEinstieg(id), S.length > 1 && leiste, S.map(([k]) => F[k]),
+    typeof lwEinstieg === 'function' && lwEinstieg(id), typeof podEinstieg === 'function' && podEinstieg(id), S.length > 1 && leiste, S.map(([k]) => F[k]),
     rel.length > 0 && el('section', { class: 'w-rel' }, el('h2', {}, 'Verwandte Themen'), el('div', { class: 'w-list' }, rel.slice(0, 4).map((x) => wRow(x, { fach: x.f !== a.fach })))),
     el('p', { class: 'w-druck' }, `© ${new Date().getFullYear()} NextClassmate, nur zum eigenen Lernen · nextclassmate.de`)));
   gehe(wk.schritt?.id === id ? wk.schritt.k : 'lernen');
