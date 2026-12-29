@@ -48,3 +48,17 @@
 .fo-blatt { gap: 24px; } .fo-blatt > .btn { flex: none; align-self: flex-start; } .fo-thema { flex: none; } .fo-thema h2 { margin: 0 0 4px; font-size: var(--s-mittel); } .fo-thema h2 .nc-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; font: inherit; font-weight: 650; text-align: left; }
 .fo-karte { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); } .fo-karte > div { flex: 1; min-width: 0; } .fo-karte small { color: var(--muted); font-size: var(--s-neben); } .fo-karte .w-math { margin: 4px 0 0; }
 @media print { .fo-merk, .w-body > .fo-tipp { display: none !important; } .fo-klein { border: 0; background: none !important; color: inherit !important; } }
+
+/* Podcast zum Lernzettel (podcast.js) */
+.pod { margin: 0 0 20px; border-radius: var(--r-lg); background: var(--fill); }
+.pod-an { display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 16px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .pod-an > span { flex: 1; min-width: 0; } .pod-an > svg { flex: none; width: 24px; height: 24px; color: var(--accent); }
+.pod :is(b, small) { display: block; } .pod b { font-size: var(--s-mittel); line-height: 1.3; } .pod small, .pod-zeit { color: var(--muted); font-size: var(--s-neben); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.pod:has(.pod-kopf) { padding: 14px 16px 10px; } .pod-kopf { display: flex; align-items: center; gap: 14px; } .pod-kopf > div { flex: 1; min-width: 0; }
+.pod-play { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--taste); color: var(--taste-text); cursor: pointer; } .pod-play svg { width: 22px; height: 22px; }
+.pod-klein { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: none; color: var(--accent); font: 650 var(--s-neben)/1 var(--font); cursor: pointer; }
+.pod input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 6px 0 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.pod input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line-2) var(--p, 0%)); } .pod input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line-2) var(--p, 0%)); }
+.pod input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--accent); } .pod input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); }
+.pod-fuss { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .pod-fuss small { text-align: center; }
+.pod :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media print { .pod { display: none; } }

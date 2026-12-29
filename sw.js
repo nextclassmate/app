@@ -402,6 +402,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // fremde Dienste (z. B. Wetter) nicht anfassen
+  if (url.pathname.includes('/podcast/')) return; // Podcasts lädt der Browser selbst in Stücken, sie bleiben nicht im Speicher
   if (req.mode === 'navigate') {
     const base = new URL('./', self.location).pathname;
     // Andere Seiten (info/ …) lädt der Browser selbst. Hier darf nie die App dafür einspringen,
