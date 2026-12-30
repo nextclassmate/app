@@ -105,7 +105,8 @@ ncDanach(() => { if (typeof earnTrophy !== 'function') return; const orig = earn
 function ncBusy() { return currentView === 'schnell' || document.querySelector('dialog[open]') || !document.getElementById('tutorial')?.hidden || document.body.classList.contains('logged-out') || (typeof sp !== 'undefined' && ((sp.game && !sp.game.over) || (sp.cool?.id && !sp.cool.over))); }
 
 /* ---------- Sternebewertung: nach fünf Minuten in der App, nur für uns (steht im Admin-Board unter „Feedback“) ----------
-   Gemerkt wird unter schulplaner.sterne: „ja“ = abgestimmt, „nein“ = zweimal weggeklickt, sonst der Tag, ab dem wir noch einmal fragen dürfen.
+   Auf dem Gerät gemerkt wird nur, was jemand selbst antippt (§ 25 Abs. 2 Nr. 2 TDDDG), unter schulplaner.sterne: „ja“ = abgeschickt,
+   „nein“ = „Nicht mehr fragen“, ein Tag = „In einer Woche fragen“. Wer das Fenster nur schließt, hinterlässt nichts und wird beim nächsten Besuch gefragt.
    Verschickt wird sie als Feedback mit dem Anfang „sterne4: “, das liest admin/admin.js wieder aus.
    Unter 16 kommt die Frage nie, denn dort schickt die App nichts an den Server. */
 const STERNE_KEY = 'schulplaner.sterne', STERNE_NACH = 5 * 60, STERNE_WORT = ['', 'Gar nicht gut', 'Nicht so gut', 'Ganz okay', 'Gut', 'Richtig gut'];
@@ -126,7 +127,8 @@ const ncSterneUhr = setInterval(() => {
 function ncAskSterne() {
   ncGefragt = true;
   const dlg = el('dialog', { class: 'nc-sheet', 'aria-labelledby': 'nc-st-titel' });
-  let wert = 0, fertig = false;
+  let wert = 0;
+  const merken = (was) => { localStorage.setItem(STERNE_KEY, was); dlg.close(); };
   const wort = el('p', { class: 'nc-st-wort', 'aria-hidden': 'true' }, 'Tipp auf einen Stern');
   const reihe = el('div', { class: 'nc-sterne', role: 'radiogroup', 'aria-label': 'Sterne' }, [1, 2, 3, 4, 5].map((n) => el('label', {},
     el('input', { type: 'radio', name: 'nc-stern', value: n, 'aria-label': `${n} ${n === 1 ? 'Stern' : 'Sterne'}, ${STERNE_WORT[n]}`, onchange: () => {
@@ -135,11 +137,13 @@ function ncAskSterne() {
     } }), uiIcon('star'))));
   const text = el('textarea', { rows: 3, maxlength: 280, class: 'nc-ta', id: 'nc-st-text', placeholder: 'Zum Beispiel: Mir fehlt …' });
   const mehr = el('div', { class: 'nc-st-mehr', hidden: true }, el('label', { for: 'nc-st-text' }, 'Was sollen wir verbessern? ', el('span', { class: 'muted' }, '(freiwillig)')), text,
-    el('p', { class: 'muted small' }, 'Bitte schreib keine Namen und nichts Privates hinein.'));
+    el('p', { class: 'muted small' }, 'Bitte nichts Privates: keine Namen, keine Kontaktdaten, nichts über Gesundheit, Familie oder andere Leute.'));
   const senden = el('button', { class: 'btn primary wide-btn', disabled: true, onclick: async () => {
-    senden.disabled = true; senden.textContent = 'Wird gesendet …';
+    const privat = ncPrivat(text.value);
+    if (privat) { fehler.textContent = ncPrivatText(privat); text.focus(); return; }
+    fehler.textContent = ''; senden.disabled = true; senden.textContent = 'Wird gesendet …';
     const ok = await ncFeedbackSenden(`sterne${wert}: ${text.value.trim()}`);
-    if (ok) { fertig = true; localStorage.setItem(STERNE_KEY, 'ja'); dlg.close(); toast('Danke! Deine Bewertung ist angekommen.'); return; }
+    if (ok) { merken('ja'); toast('Danke! Deine Bewertung ist angekommen.'); return; }
     senden.disabled = false; senden.textContent = 'Abschicken';
     fehler.textContent = 'Das hat nicht geklappt. Versuch es gleich nochmal.';
   } }, 'Abschicken');
@@ -147,17 +151,18 @@ function ncAskSterne() {
   dlg.append(el('div', { class: 'nc-sheet-in' },
     el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('h2', { id: 'nc-st-titel', tabindex: '-1', autofocus: '', style: 'outline:0' }, 'Wie findest du NextClassmate?'),
     reihe, wort, mehr, fehler, senden,
-    el('button', { class: 'btn nc-later', onclick: () => dlg.close() }, 'Jetzt nicht'),
-    el('p', { class: 'muted small' }, 'Freiwillig und ohne deinen Namen. Nur wir sehen deine Bewertung. ', el('a', { href: 'rechtliches.html#sterne', target: '_blank', rel: 'noopener' }, 'Mehr dazu'))));
-  dlg.addEventListener('close', () => {
-    // Weggeklickt: in einer Woche noch einmal, danach nie wieder
-    if (!fertig) { const d = new Date(); d.setDate(d.getDate() + 7); localStorage.setItem(STERNE_KEY, localStorage.getItem(STERNE_KEY) ? 'nein' : iso(d)); }
-    setTimeout(() => dlg.remove(), 300);
-  });
+    el('div', { class: 'row gap' },
+      el('button', { class: 'btn nc-later grow', onclick: () => { const d = new Date(); d.setDate(d.getDate() + 7); merken(iso(d)); } }, 'In einer Woche fragen'),
+      el('button', { class: 'btn nc-later grow', onclick: () => merken('nein') }, 'Nicht mehr fragen')),
+    el('p', { class: 'muted small' }, 'Freiwillig und ohne deinen Namen. Nur wir sehen deine Bewertung. Damit wir nicht noch einmal fragen, merkt sich die App deine Wahl auf diesem Gerät. ', el('a', { href: 'rechtliches.html#sterne', target: '_blank', rel: 'noopener' }, 'Mehr dazu'))));
+  dlg.addEventListener('close', () => setTimeout(() => dlg.remove(), 300));
   document.body.append(dlg); dlg.showModal();
 }
 
 /* ---------- Feedback in der App (anonym), E-Mail bleibt als Alternative ---------- */
+// Kontaktdaten und eigene Namen gehören nicht ins anonyme Feedback. Geprüft wird nur auf dem Gerät, vor dem Abschicken
+const ncPrivat = (t) => (/\S+@\S+\.\w{2,}/.test(t) ? 'eine E-Mail-Adresse' : /(^|\s)@[\w.]{3,}/.test(t) ? 'einen Profilnamen' : /(^|[^\d.,])(\+|0)\d[\d\s/().-]{5,}\d/.test(t.replace(/\b\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?/g, '')) ? 'eine Telefonnummer' : /\b(ich hei(ß|ss)e|mein name ist)\s+\S/i.test(t) ? 'deinen Namen' : '');
+const ncPrivatText = (was) => `Dein Text enthält wohl ${was}. Lösch das bitte, dann kannst du ihn abschicken.`;
 const ncCanSend = () => !ncOff && typeof accountsOn === 'function' && accountsOn();
 function ncFeedbackForm(dlg, mood, onDone) {
   const ta = el('textarea', { rows: 4, maxlength: 280, placeholder: mood === 'bug' ? 'Was ist passiert? Wo hast du getippt?' : 'Was sollen wir besser machen? Was fehlt dir?', class: 'nc-ta' });
@@ -169,6 +174,7 @@ function ncFeedbackForm(dlg, mood, onDone) {
     el('div', { class: 'row gap' },
       ncCanSend() && el('button', { class: 'btn primary grow', onclick: async (ev) => {
         const knopf = ev.currentTarget, txt = ta.value.trim(); if (!txt) { ta.focus(); toast?.('Schreib kurz, was dir auffällt 🙂'); return; }
+        if (ncPrivat(txt)) { ta.focus(); toast?.(ncPrivatText(ncPrivat(txt))); return; }
         let crash = ''; if (withCrash.checked) { try { const c = (JSON.parse(localStorage.getItem('schulplaner.crashes')) || [])[0]; if (c) crash = ` | Fehler: ${c.msg} @ ${c.src}`; } catch (e) { /* egal */ } }
         knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
         const ok = await ncFeedbackSenden(`${mood}: ${txt}${crash}`); knopf.disabled = false; knopf.textContent = 'Abschicken';
