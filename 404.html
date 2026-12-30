@@ -2,19 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14286e">
 <title>Seite nicht gefunden | NextClassmate</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icons/blau-favicon-48.png?v=navy" type="image/png">
-<script>
-// Vertippte Adressen (große Buchstaben, fehlender Bindestrich) auf die richtige Seite leiten
-(function () {
-  var w = location.pathname.toLowerCase().replace(/[^a-z]/g, ''), ziel = '';
-  if (/^\/info/i.test(location.pathname)) ziel = '/info/';
-  if (ziel && location.pathname !== ziel) location.replace(ziel);
-})();
-</script>
+<script src="/404.js?v=1"></script>
 <style>
 @font-face{font-family:"Schibsted Grotesk";src:url(/vendor/fonts/schibsted-grotesk.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{color-scheme:dark;--bg:#14286e;--ink:#fff;--soft:#c3d0f3;--line:#4a64b4;--accent:#fff;--on:#14286e}

@@ -39,6 +39,9 @@ with tabellen as (
   select 'Sperre', 'Neue Härtung', case when x.da then 'haertung.sql ist aktiv' else 'haertung.sql ist noch nicht ausgeführt' end, x.da
     from (select exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'reset_password_with_code' and prosrc like '%auth.sessions%') as da) x
   union all
+  select 'Sperre', 'Sicherheits-Update', case when x.da then 'sicherheits-update.sql ist aktiv' else 'sicherheits-update.sql ist noch nicht ausgeführt' end, x.da
+    from (select not has_column_privilege('authenticated', 'public.profiles', 'recovery_hash', 'update') and exists (select 1 from pg_trigger where tgname = 'konto_schutz') as da) x
+  union all
   select 'Löschfristen', 'pg_cron', case when x.da then 'eingeschaltet' else 'FEHLT: datenschutz.sql ausführen' end, x.da
     from (select exists (select 1 from pg_extension where extname = 'pg_cron') as da) x
 )

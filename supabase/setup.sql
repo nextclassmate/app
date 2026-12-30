@@ -1,5 +1,5 @@
 -- NextClassmate: Konten + Sync (einmal komplett im Supabase "SQL Editor" ausführen)
--- ACHTUNG: Danach immer sicherheit.sql und haertung.sql noch einmal ausführen. Diese Datei setzt sonst
+-- ACHTUNG: Danach immer sicherheit.sql, haertung.sql und sicherheits-update.sql noch einmal ausführen. Diese Datei setzt sonst
 -- Funktionen auf den alten Stand ohne Sperren gegen Durchprobieren zurück.
 
 create extension if not exists pgcrypto with schema extensions;
