@@ -527,8 +527,12 @@ setInterval(() => { if (daten && !document.hidden) ticken(); }, 1000);
 setInterval(() => { if (daten && !document.hidden && document.activeElement?.id !== 'suche') laden(); }, TAKT);
 // Nach zwei Minuten ohne Maus, Tippen oder Tasten werden Namen und Texte geschwärzt, damit im Raum niemand mitliest.
 // Am großen Bildschirm kommt dann auch das Ruhebild.
-let ruhe = 0;
-function wach() {
+// Von 0 bis 6 Uhr ist der große Bildschirm dunkler. Wer die Maus bewegt, hat ihn eine Minute lang hell.
+let ruhe = 0, bewegt = -Infinity;
+const nacht = () => document.documentElement.classList.toggle('nacht', new Date().getHours() < 6 && performance.now() - bewegt > 60000);
+nacht(); setInterval(nacht, 1000);
+function wach(e) {
+  if (e) { bewegt = performance.now(); nacht(); } // der Aufruf beim Laden ist keine Bewegung
   document.body.classList.remove('verdeckt');
   clearTimeout(ruhe);
   ruhe = setTimeout(() => { tipp(); document.body.classList.add('verdeckt'); if (grosserBildschirm.matches) Ruhebild.zeigen(); }, 120000);

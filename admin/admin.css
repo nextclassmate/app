@@ -229,6 +229,12 @@ ul{list-style:none}
   .mitte{margin:.4rem 0 1rem}.reihen{gap:.6rem}
 }
 
+/* Nachts liegt ein schwarzer Schleier über allem. 62 % Schwarz, damit es zur Tafel auf dem Monitor darunter passt */
+@media(min-width:1200px) and (min-height:640px){
+  html::after{content:"";position:fixed;inset:0;z-index:99;background:#000;opacity:0;pointer-events:none;transition:opacity 1.5s}
+  .nacht::after{opacity:.62}
+}
+
 /* Ruhebild: füllt alles, liegt über dem Board */
 .raster{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#000;cursor:pointer;outline:0;animation:kommt .35s;user-select:none;-webkit-user-select:none}
 .raster.geht{background:none;pointer-events:none}
