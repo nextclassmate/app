@@ -469,6 +469,37 @@ function zeichnen() {
 }
 const markiere = (n) => [...$('zeitraum').children].forEach((b, i) => b.setAttribute('aria-pressed', String([7, 30, 90, 365][i] === n)));
 
+/* ---------- Farbe ----------
+   Gewählt wird nur der Farbton (0 bis 360) oder „weiss“. Buntheit und Helligkeit kommen aus der Tabelle,
+   damit jede Wahl auf dem dunklen Grund gut lesbar bleibt. Gemerkt wird sie nur in diesem Browser. */
+const FARBE = 'schulplaner.admin-farbe';
+const FARBEN = [['Eisblau', 220], ['Blau', 258], ['Violett', 300], ['Pink', 350], ['Rot', 25], ['Gold', 85], ['Grün', 150], ['Weiß', 'weiss']];
+const STUFEN = [[0, .74, .17], [25, .71, .18], [50, .77, .15], [85, .85, .15], [150, .84, .18], [190, .85, .12], [220, .84, .115], [258, .75, .135], [300, .75, .15], [350, .75, .17], [360, .74, .17]];
+function ton(h) {
+  if (h === 'weiss') return { h: 220, l: .95, c: 0 };
+  const i = Math.max(1, STUFEN.findIndex((s) => s[0] >= h)), [a, b] = [STUFEN[i - 1], STUFEN[i]], t = (h - a[0]) / (b[0] - a[0]);
+  return { h, l: a[1] + (b[1] - a[1]) * t, c: a[2] + (b[2] - a[2]) * t };
+}
+let farbton = (() => { const f = localStorage.getItem(FARBE), n = parseFloat(f); return f === 'weiss' ? f : n >= 0 && n <= 360 ? n : 220; })();
+function faerben(h, sichern) {
+  farbton = h;
+  const t = ton(h), w = document.documentElement.style;
+  w.setProperty('--h', t.h); w.setProperty('--l', t.l); w.setProperty('--c', t.c);
+  // Bei Gold wäre Bernstein nicht mehr zu unterscheiden, dann warnt ein Korallenrot
+  w.setProperty('--warn', h !== 'weiss' && h > 45 && h < 115 ? '#ff7a66' : '#ffb545');
+  for (const b of $('farbwahl').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ton === String(h)));
+  const regler = $('farbton'); if (regler && h !== 'weiss') regler.value = h;
+  if (sichern) try { localStorage.setItem(FARBE, h); } catch (e) { /* dann gilt sie bis zum Neuladen */ }
+}
+$('farbwahl').append(el('div', {}, FARBEN.map(([name, h]) => { const t = ton(h); return el('button', { 'data-ton': h, onclick: () => faerben(h, true) }, el('i', { style: `--f:oklch(${t.l} ${t.c} ${t.h})` }), name); })),
+  el('label', { for: 'farbton' }, 'Oder stell deine eigene Farbe ein', el('input', { id: 'farbton', type: 'range', min: 0, max: 360, step: 1, oninput: (e) => faerben(Number(e.target.value), true) })));
+faerben(farbton);
+function farbwahl(auf) { $('farbwahl').hidden = !auf; $('farbe').setAttribute('aria-expanded', String(auf)); }
+$('farbe').append(uiIcon('palette'));
+$('farbe').addEventListener('click', () => farbwahl($('farbwahl').hidden));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.knoepfe')) farbwahl(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('farbwahl').hidden) { farbwahl(false); $('farbe').focus(); } });
+
 $('neu-laden').append(uiIcon('refresh-cw')); $('abmelden').append(uiIcon('log-out'));
 $('neu-laden').addEventListener('click', () => laden());
 $('abmelden').addEventListener('click', () => abmelden());
