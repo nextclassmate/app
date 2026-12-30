@@ -1,17 +1,22 @@
 /* NextClassmate – Admin-Board als Kommandozentrale.
-   Eine Lichtfarbe (Eisblau) für alle Zahlen, Bernstein nur für das, was auf dich wartet.
+   Eine Lichtfarbe für alle Zahlen (wählbar, Standard Eisblau), Bernstein nur für das, was auf dich wartet.
+   Alle Töne entstehen aus Farbton --h, Buntheit --c und Helligkeit --l. admin.js setzt sie, darum hier nie feste Farben eintragen.
    Gebaut für 1680 × 1050 im Vollbild: Dort passt die Übersicht ohne Scrollen, und 1rem wächst mit dem Bildschirm. */
 @font-face{font-family:"Schibsted Grotesk";src:url(../vendor/fonts/schibsted-grotesk.woff2) format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:"Chakra Petch";src:url(schrift/chakra-petch-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Chakra Petch";src:url(schrift/chakra-petch-600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Chakra Petch";src:url(schrift/chakra-petch-700.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{color-scheme:dark;--grund:#03090e;--feld:#071821;--spur:#123444;--linie:#1d4c60;--licht:#6fdcff;--hell:#eefaff;--leise:#a5cad8;--warn:#ffb545;
+:root{color-scheme:dark;--h:220;--c:.115;--l:.84;--n:min(1,var(--c)*20); /* --n: 0 bei Weiß, sonst 1 */
+  --licht:oklch(var(--l) var(--c) var(--h));
+  --grund:oklch(.13 calc(.018*var(--n)) var(--h));--feld:oklch(.2 calc(.03*var(--n)) var(--h));--pult:oklch(.17 calc(.024*var(--n)) var(--h));
+  --spur:oklch(.31 calc(.048*var(--n)) var(--h));--linie:oklch(.4 calc(.062*var(--n)) var(--h));--raum:oklch(.27 calc(.048*var(--n)) var(--h));
+  --hell:oklch(.98 calc(.013*var(--n)) var(--h));--leise:oklch(.82 calc(.04*var(--n)) var(--h));--warn:#ffb545;
   --technik:"Chakra Petch","Schibsted Grotesk",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--grund);font-size:16px}
 body{margin:0;min-height:100dvh;font:500 1rem/1.4 "Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;color:var(--hell);-webkit-text-size-adjust:100%;
-  background:radial-gradient(60% 60% at 50% 42%,#0a2938,transparent 75%),var(--grund);background-attachment:fixed}
+  background:radial-gradient(60% 60% at 50% 42%,var(--raum),transparent 75%),var(--grund);background-attachment:fixed}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--licht);outline-offset:2px}
@@ -27,7 +32,7 @@ ul{list-style:none}
 .tor-karte p{color:var(--leise)}
 .tor-karte label{margin-top:.6rem;font-size:.9rem}
 .tor-karte input,.suche{width:100%;font-size:max(16px,1rem);padding:.75rem .9rem;border-radius:3px;border:1px solid var(--linie);background:var(--grund)}
-.tor-karte button{margin-top:.5rem;padding:.8rem;border-radius:3px;background:var(--licht);color:#03151d;font-weight:700}
+.tor-karte button{margin-top:.5rem;padding:.8rem;border-radius:3px;background:var(--licht);color:var(--grund);font-weight:700}
 .tor-karte button:disabled{opacity:.6}
 .tor-karte .tor-fehler{color:var(--warn);min-height:1.4em}
 
@@ -37,7 +42,7 @@ ul{list-style:none}
 .ansage h1{font:600 1.5rem/1.2 var(--technik)}
 .ansage p{color:var(--leise);margin-top:.2rem}
 .zeit{display:none}
-.knoepfe{display:flex;gap:.5rem;align-self:start}
+.knoepfe{position:relative;display:flex;gap:.5rem;align-self:start}
 .rund{width:2.75rem;height:2.75rem;display:grid;place-items:center;border:1px solid var(--linie);border-radius:50%;color:var(--leise)}
 .rund:hover{color:var(--hell);border-color:var(--licht)}
 .rund.dreht .ui-i{animation:dreh .8s linear infinite}
@@ -45,11 +50,24 @@ ul{list-style:none}
 .zeitraum{grid-column:1/-1;order:1;display:flex;border:1px solid var(--linie);border-radius:3px}
 .zeitraum button{flex:auto;min-height:2.6rem;padding:0 .2rem;color:var(--leise);white-space:nowrap;font-family:var(--technik)}
 .zeitraum button+button{border-left:1px solid var(--linie)}
-.zeitraum [aria-pressed=true]{background:var(--licht);color:#03151d;font-weight:700}
+.zeitraum [aria-pressed=true]{background:var(--licht);color:var(--grund);font-weight:700}
 .meldung{border:1px solid var(--warn);color:var(--warn);border-radius:3px;padding:.6rem .9rem;margin-bottom:.9rem}
 
+/* Farbauswahl */
+.farbwahl{position:absolute;z-index:8;top:calc(100% + .6rem);right:0;width:min(21rem,calc(100vw - 24px));background:var(--feld);border:1px solid var(--licht);border-radius:3px;padding:1rem;display:grid;gap:.9rem;box-shadow:0 1rem 3rem #000a}
+.farbwahl div{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+.farbwahl button{display:grid;justify-items:center;gap:.35rem;padding:.55rem .1rem;border:1px solid transparent;border-radius:3px;font-size:.88rem;color:var(--leise)}
+.farbwahl button:hover{color:var(--hell)}
+.farbwahl button i{width:1.9rem;height:1.9rem;border-radius:50%;background:var(--f)}
+.farbwahl [aria-pressed=true]{border-color:var(--licht);color:var(--hell);font-weight:700}
+.farbwahl label{display:grid;gap:.5rem;font-size:.92rem;color:var(--leise)}
+.farbwahl input{appearance:none;-webkit-appearance:none;width:100%;height:1.5rem;margin:0;border-radius:3px;cursor:pointer;
+  background:linear-gradient(90deg in oklch longer hue,oklch(.76 .14 0),oklch(.76 .14 360))}
+.farbwahl input::-webkit-slider-thumb{-webkit-appearance:none;width:.9rem;height:2.1rem;border-radius:3px;background:#fff;border:2px solid #000}
+.farbwahl input::-moz-range-thumb{width:.7rem;height:1.9rem;border-radius:3px;background:#fff;border:2px solid #000}
+
 /* Felder: dünner Rahmen, an den vier Ecken hell */
-.k,.tor-karte{position:relative;background:#071821b3;border:1px solid var(--spur)}
+.k,.tor-karte{position:relative;background:color-mix(in srgb,var(--feld) 70%,transparent);border:1px solid var(--spur)}
 .k::before,.tor-karte::before{content:"";position:absolute;inset:-1px;pointer-events:none;
   --e:linear-gradient(var(--licht),var(--licht));
   background:var(--e) 0 0/14px 2px,var(--e) 0 0/2px 14px,var(--e) 100% 0/14px 2px,var(--e) 100% 0/2px 14px,var(--e) 0 100%/14px 2px,var(--e) 0 100%/2px 14px,var(--e) 100% 100%/14px 2px,var(--e) 100% 100%/2px 14px;background-repeat:no-repeat}
@@ -76,13 +94,13 @@ ul{list-style:none}
 .reaktor path{fill:none;stroke-width:22}
 .reaktor .spur{stroke:var(--spur)}
 .reaktor .an{stroke:var(--licht)}
-.reaktor .r1 .an{stroke:#8ee4ff}.reaktor .r2 .an{stroke:#b9efff}.reaktor .r3 .an{stroke:#fff}
+.reaktor .r1 .an{stroke:color-mix(in srgb,var(--licht) 78%,#fff)}.reaktor .r2 .an{stroke:color-mix(in srgb,var(--licht) 48%,#fff)}.reaktor .r3 .an{stroke:#fff}
 .reaktor .mitte-zahl{fill:#fff;font:700 104px var(--technik)}
 .reaktor .mitte-wort{font-size:25px}
 #takt line{stroke:var(--spur);stroke-width:3}
 #takt line.an{stroke:var(--licht)}
 .gestoert #takt line{stroke:var(--warn)}
-.schein{position:absolute;inset:27%;border-radius:50%;background:radial-gradient(closest-side,#2bbcf059,transparent);animation:puls 5s ease-in-out infinite;will-change:opacity}
+.schein{position:absolute;inset:27%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--licht) 32%,transparent),transparent);animation:puls 5s ease-in-out infinite;will-change:opacity}
 @keyframes puls{50%{opacity:.45}}
 .umlauf{position:absolute;inset:6%;border-radius:50%;border:2px solid transparent;border-top-color:var(--licht);transform:rotate(45deg);animation:umlauf 24s linear infinite;will-change:transform}
 @keyframes umlauf{from{transform:rotate(45deg)}to{transform:rotate(405deg)}}
@@ -98,7 +116,7 @@ ul{list-style:none}
 .wache strong{display:block;color:var(--hell);font-weight:650;font-size:1.08rem}
 .wache small{font-size:.88rem;color:var(--leise)}
 .wache b{font:500 1rem/1 var(--technik);white-space:nowrap}
-.wache .neu{border-color:var(--warn);background:#ffb54517}
+.wache .neu{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}
 .wache .neu>.ui-i{color:var(--warn)}
 .wache .neu b{color:var(--warn);font-size:1.35rem;font-weight:700}
 
@@ -149,7 +167,7 @@ ul{list-style:none}
 .hinweis{color:var(--leise);font-size:.92rem;max-width:75ch;margin-top:.9rem}
 .schritte{padding-left:1.4rem;margin:.8rem 0 0;display:grid;gap:.9rem;max-width:68ch}
 .schritte a{color:var(--licht)}
-.knopf{display:inline-flex;align-items:center;gap:.6rem;min-height:2.75rem;margin-top:.6rem;padding:0 1.1rem;border-radius:3px;background:var(--licht);color:#03151d;font-weight:700}
+.knopf{display:inline-flex;align-items:center;gap:.6rem;min-height:2.75rem;margin-top:.6rem;padding:0 1.1rem;border-radius:3px;background:var(--licht);color:var(--grund);font-weight:700}
 .knopf:disabled{opacity:.6}
 .knopf.still{background:var(--spur);color:var(--hell)}
 .k [role=status]:not(:empty){margin-top:.9rem}
@@ -160,13 +178,13 @@ ul{list-style:none}
 .verdeckt .geheim{background:var(--linie);border-radius:2px}
 
 /* Pult: die eine Navigation. Am Handy Symbole, am großen Bildschirm mit Namen */
-.pult{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:#051219;border-top:1px solid var(--linie);padding:0 4px env(safe-area-inset-bottom)}
+.pult{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;background:var(--pult);border-top:1px solid var(--linie);padding:0 4px env(safe-area-inset-bottom)}
 .pult button{position:relative;flex:1;min-height:60px;display:flex;align-items:center;justify-content:center;gap:.65rem;color:var(--leise)}
 .pult button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pult button:hover{color:var(--hell)}
-.pult [aria-current]{color:var(--licht);box-shadow:inset 0 3px var(--licht);background:#6fdcff14}
-.zahl{min-width:1.4rem;padding:.1rem .35rem;border-radius:3px;background:var(--warn);color:#1d1200;font:700 .85rem/1.2 var(--technik);text-align:center}
-.tipp{position:fixed;z-index:9;pointer-events:none;background:#02070b;border:1px solid var(--licht);color:#fff;border-radius:3px;padding:.45rem .7rem;font-size:.88rem;transform:translate(-50%,calc(-100% - 12px));white-space:pre;text-align:center}
+.pult [aria-current]{color:var(--licht);box-shadow:inset 0 3px var(--licht);background:color-mix(in srgb,var(--licht) 8%,transparent)}
+.zahl{min-width:1.4rem;padding:.1rem .35rem;border-radius:3px;background:var(--warn);color:#160b00;font:700 .85rem/1.2 var(--technik);text-align:center}
+.tipp{position:fixed;z-index:9;pointer-events:none;background:var(--grund);border:1px solid var(--licht);color:#fff;border-radius:3px;padding:.45rem .7rem;font-size:.88rem;transform:translate(-50%,calc(-100% - 12px));white-space:pre;text-align:center}
 
 /* Übersicht am Handy: eine Spalte, das Wichtigste zuerst */
 .inhalt{overflow-x:clip} /* der drehende Lichtbogen ragt sonst über den Rand */
