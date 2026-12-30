@@ -45,6 +45,7 @@ const ncOnce = (key, fn) => { const k = `schulplaner.once.${key}`; if (localStor
 
 /* ---------- Fehler: verständlich melden, Bericht speichern ---------- */
 function ncCrash(msg, src) {
+  if (/JSON/.test(msg)) msg = String(msg).replace(/(["'“„`]).*["'”“`]/s, '$1…$1'); // Beim Lesen kaputter Daten zitiert der Browser sie. Das darf nicht in den Bericht
   let list = []; try { list = JSON.parse(localStorage.getItem('schulplaner.crashes')) || []; } catch (e) { list = []; }
   list.unshift({ at: new Date().toISOString(), msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120), v: NC_VER, view: typeof currentView === 'string' ? currentView : '' });
   localStorage.setItem('schulplaner.crashes', JSON.stringify(list.slice(0, 20)));
@@ -53,7 +54,7 @@ function ncCrash(msg, src) {
 }
 addEventListener('error', (e) => { if (!e.message || /ResizeObserver loop/.test(e.message)) return; ncCrash(e.message, `${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && typeof r === 'object' && 'status' in r) return; if (r?.name === 'AbortError' || r?.name === 'NotAllowedError') return; ncCrash(r?.message || String(r), 'promise'); });
-addEventListener('offline', () => toast?.('📡 Du bist offline. Alles auf deinem Gerät funktioniert weiter, Klasse und Bestenliste kommen zurück, sobald du wieder Netz hast.'));
+addEventListener('offline', () => toast?.('📡 Du bist offline. Alles auf deinem Gerät funktioniert weiter. Wetter und Bestenliste kommen zurück, sobald du wieder Netz hast.'));
 addEventListener('online', () => { toast?.('✅ Wieder online'); ncFlush(); });
 
 /* ---------- Leere Seiten: mit Beispiel und klarem nächsten Schritt ---------- */
