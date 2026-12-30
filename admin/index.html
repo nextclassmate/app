@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#03090e">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NC Admin">
@@ -14,7 +14,7 @@
 <link rel="icon" href="../icons/blau-favicon-48.png?v=navy">
 <link rel="apple-touch-icon" href="../icons/blau-apple-180.png?v=navy">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 <!-- Diese Seite enthält selbst keine Daten. Zahlen und Namen liefert nur der Server,
@@ -41,19 +41,31 @@
     <div id="zeitraum" class="zeitraum" role="group" aria-label="Zeitraum"></div>
     <div class="zeit"><b id="uhr"></b><span id="tag"></span></div>
     <div class="knoepfe">
+      <button id="animation" class="rund" aria-label="Animation zeigen" title="Animation zeigen"></button>
       <button id="farbe" class="rund" aria-label="Farbe wählen" title="Farbe wählen" aria-expanded="false" aria-controls="farbwahl"></button>
       <button id="neu-laden" class="rund" aria-label="Neu laden" title="Neu laden"></button>
       <button id="abmelden" class="rund" aria-label="Abmelden" title="Abmelden"></button>
       <div id="farbwahl" class="farbwahl" role="group" aria-label="Farbe wählen" hidden></div>
     </div>
   </header>
+  <div id="takt" class="takt" aria-hidden="true"></div>
   <p id="meldung" class="meldung" role="status" hidden></p>
   <main id="inhalt" class="inhalt"></main>
   <nav id="pult" class="pult" aria-label="Bereiche"></nav>
 </div>
+<!-- Ruhebild aus Punkten. Zeigt nur Anzahlen, nie Namen oder Texte -->
+<div id="raster" class="raster" role="button" tabindex="0" aria-label="Übersicht öffnen" hidden>
+  <canvas id="raster-bild" aria-hidden="true"></canvas>
+  <div class="raster-fuss">
+    <div><b id="raster-titel"></b><span id="raster-text"></span></div>
+    <div id="raster-stand" class="raster-stand" aria-hidden="true"></div>
+    <div class="raster-rechts"><b id="raster-uhr"></b><span>Klick öffnet die Übersicht</span></div>
+  </div>
+</div>
 <div id="tipp" class="tipp" hidden></div>
 <script src="../config.js?v=1"></script>
 <script src="../icons.js?v=1"></script>
-<script src="admin.js?v=8"></script>
+<script src="raster.js?v=1"></script>
+<script src="admin.js?v=9"></script>
 </body>
 </html>
