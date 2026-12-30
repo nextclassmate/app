@@ -243,7 +243,15 @@ function sterneKachel() {
     balken([5, 4, 3, 2, 1].map((n) => { const wert = l.filter((f) => f.sterne === n).length; return { name: n === 1 ? '1 Stern' : `${n} Sterne`, wert, tipp: `${n === 1 ? '1 Stern' : `${n} Sterne`}\n${zahlwort(wert, 'Bewertung', 'Bewertungen')}` }; })),
     daten.feedback.length >= HOECHSTENS.feedback ? el('p', { class: 'fuss' }, `Gezählt werden die Bewertungen aus den letzten ${HOECHSTENS.feedback} Feedbacks.`) : null);
 }
-const feedbackZeile = (f) => [f.sterne ? sterne(f.sterne) : null, f.sterne && !f.vorschlag ? null : el('p', { class: 'geheim' }, f.sterne ? f.vorschlag : f.text), el('small', {}, `${lang(f.tag)} · ${bereich(f.bereich)} · Version ${f.version || '?'}`)].filter(Boolean);
+// Hat jemand trotz Hinweis etwas Privates geschrieben, muss es weg. Bei einer Bewertung bleiben die Sterne stehen
+async function textLoeschen(f, knopf) {
+  if (!confirm('Diesen Text endgültig vom Server löschen?')) return;
+  knopf.disabled = true;
+  try { await server('/rest/v1/rpc/admin_feedback_loeschen', { ptag: f.tag, ptext: f.text }, await zugang()); await laden(); } catch (e) {
+    knopf.disabled = false; knopf.textContent = e.code === 'PGRST202' ? 'Geht erst, wenn feedback-loeschen.sql in Supabase ausgeführt ist' : 'Hat nicht geklappt. Nochmal versuchen';
+  }
+}
+const feedbackZeile = (f) => [f.sterne ? sterne(f.sterne) : null, f.sterne && !f.vorschlag ? null : el('p', { class: 'geheim' }, f.sterne ? f.vorschlag : f.text), el('small', {}, `${lang(f.tag)} · ${bereich(f.bereich)} · Version ${f.version || '?'}`), f.sterne && !f.vorschlag ? null : el('button', { class: 'weg', onclick: (e) => textLoeschen(f, e.currentTarget) }, 'Text löschen')].filter(Boolean);
 
 // Namen der Lernzettel stehen in der App-Datei wissen/index.json, der Server kennt nur die Kürzel
 let zettelNamen = null;
