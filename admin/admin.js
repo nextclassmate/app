@@ -58,7 +58,7 @@ async function zugang() {
 async function abmelden(text = '') {
   const s = sitzung();
   localStorage.removeItem(SITZUNG);
-  daten = null; widgetSkript = ''; widgetText = ''; pushText = '';
+  Ruhebild.sofortZu(); daten = null; widgetSkript = ''; widgetText = ''; pushText = '';
   $('inhalt').replaceChildren();
   $('board').hidden = true; $('tor').hidden = false;
   $('tor-fehler').textContent = text;
@@ -80,12 +80,16 @@ $('tor-form').addEventListener('submit', async (e) => {
 });
 
 /* ---------- Laden ---------- */
+const grosserBildschirm = matchMedia('(min-width:1200px) and (min-height:640px)');
+let erster = true; // beim Öffnen am großen Bildschirm kommt zuerst das Ruhebild
 let daten = null, geladen = 0, tage = 7, seite = 'uebersicht', verlauf = null, suche = '', anfrage = 0;
+// Die Punktzahlen werden aus der Schrift gemessen, darum muss sie vorher da sein
+const schrift = document.fonts.load('700 20px "Geist"', '0').catch(() => {});
 async function laden() {
   const nr = ++anfrage;
   $('neu-laden').classList.add('dreht');
   try {
-    const [neu] = await Promise.all([zugang().then((t) => server('/rest/v1/rpc/admin_board', { tage }, t)), zettelLaden()]);
+    const [neu] = await Promise.all([zugang().then((t) => server('/rest/v1/rpc/admin_board', { tage }, t)), zettelLaden(), schrift]);
     if (nr !== anfrage) return;
     daten = neu; geladen = Date.now();
     // Am ersten Tag gibt es bei den Konten nur einen Punkt, dann sind die Geräte aufschlussreicher
@@ -93,6 +97,7 @@ async function laden() {
     $('meldung').hidden = true; $('board').classList.remove('gestoert');
     $('tor').hidden = true; $('board').hidden = false;
     zeichnen();
+    if (erster) { erster = false; if (grosserBildschirm.matches && !location.hash) Ruhebild.zeigen(); }
   } catch (e) {
     if (nr !== anfrage) return;
     if (e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST303') return abmelden('Bitte melde dich neu an.');
@@ -102,6 +107,7 @@ async function laden() {
     if (!daten) { $('board').hidden = true; $('tor').hidden = false; $('tor-fehler').textContent = text; return; }
     $('meldung').textContent = `${text} Du siehst den Stand von vorhin.`;
     $('meldung').hidden = false; $('board').classList.add('gestoert');
+    Ruhebild.auffrischen();
   } finally { if (nr === anfrage) $('neu-laden').classList.remove('dreht'); }
 }
 
@@ -149,49 +155,36 @@ const kachel = (art, titel, rechts, ...rest) => el('section', { class: `k ${art}
 const mehr = (ziel, text = 'Alle') => el('button', { onclick: () => gehe(ziel) }, text, uiIcon('chevron-right'));
 const leer = (text) => el('p', { class: 'leer' }, text);
 
-// Weiche Kurve, die nie über die echten Werte hinausschießt. Lücken (null) bleiben Lücken.
-function kurve(punkte) {
-  let d = '';
-  punkte.forEach((p, i) => {
-    if (!p) return;
-    const v = punkte[i - 1];
-    if (!v) { d += `M${p[0]},${p[1]}`; return; }
-    const m = (v[0] + p[0]) / 2;
-    d += `C${m},${v[1]} ${m},${p[1]} ${p[0]},${p[1]}`;
-  });
-  return d;
-}
-function linienBild(teile, jetzt, vorher, einheit) {
+// Säulen aus Punkten, eine je Tag oder Abschnitt. Der Strich zeigt den Wert aus der Zeit davor.
+function punktBild(teile, jetzt, vorher, einheit) {
   const box = el('div', { class: 'linie', role: 'img', 'aria-label': `Verlauf: ${teile.map((t, i) => `${t.lang} ${jetzt[i] == null ? 'keine Zahl' : de(jetzt[i])}`).join(', ')}` });
   const malen = () => {
     const B = box.clientWidth, H = box.clientHeight;
     if (!B || !H) return;
-    const max = Math.max(1, Math.ceil(Math.max(...jetzt, ...vorher))), em = parseFloat(getComputedStyle(box).fontSize), oben = em * .8, unten = H - em * 1.7, links = em * 1.9, rechts = B - em * 1.2;
-    const x = (i) => links + (teile.length < 2 ? 0 : i * (rechts - links) / (teile.length - 1)), y = (v) => unten - v / max * (unten - oben);
-    const pkt = (l) => l.map((v, i) => (v == null ? null : [x(i), y(v)]));
-    const s = svg('svg', { 'aria-hidden': 'true' });
-    for (const v of max > 1 ? [0, max / 2, max] : [0, 1]) {
-      s.append(svg('line', { x1: links, x2: rechts, y1: y(v), y2: y(v), class: 'gitter' }));
-      if (Number.isInteger(v)) s.append(svg('text', { x: links - em * .6, y: y(v) + em * .35, 'text-anchor': 'end' }, String(v)));
-    }
-    const schritt = Math.ceil(teile.length / Math.max(2, Math.floor((rechts - links) / (em * 3.6))));
-    teile.forEach((t, i) => { if ((teile.length - 1 - i) % schritt === 0) s.append(svg('text', { x: x(i), y: H - em * .3, 'text-anchor': 'middle' }, t.kurz)); });
-    s.append(svg('path', { d: kurve(pkt(vorher)), class: 'davor' }));
-    s.append(svg('path', { d: kurve(pkt(jetzt)), class: 'jetzt' }));
-    // Einzelne Werte ohne Nachbarn hätten sonst keine sichtbare Linie
-    pkt(jetzt).forEach((p, i, l) => { if (p && ((!l[i - 1] && !l[i + 1]) || i === l.length - 1)) s.append(svg('circle', { cx: p[0], cy: p[1], r: 5, class: 'marke' })); });
-    const strich = svg('line', { y1: oben, y2: unten, class: 'zeiger', visibility: 'hidden' });
-    const punkt = svg('circle', { r: 5, class: 'marke', visibility: 'hidden' });
-    s.append(strich, punkt);
+    const em = parseFloat(getComputedStyle(box).fontSize), p = em * .62, n = teile.length, zahlen = n <= 12, unten = H - em * 1.8, oben = zahlen ? em * 1.7 : em * .4;
+    const max = Math.max(1, ...jetzt, ...vorher), zeilen = Math.max(1, Math.floor((unten - oben) / p)), fach = B / n, breit = Math.max(1, Math.floor(fach * .74 / p)), mitte = (i) => (i + .5) * fach;
+    const y = (z) => unten - (z + .5) * p, s = svg('svg', { 'aria-hidden': 'true' }), schritt = Math.ceil(n / Math.max(2, Math.floor(B / (em * 3.4))));
+    teile.forEach((t, i) => {
+      const saeule = svg('g', { class: 'saeule' }), hoch = jetzt[i] ? Math.max(1, Math.round(jetzt[i] / max * zeilen)) : 0;
+      let an = '', aus = '';
+      for (let z = 0; z < zeilen; z++) for (let k = 0; k < breit; k++) {
+        const r = p * (z < hoch ? .4 : .14), kreis = `M${mitte(i) + (k - (breit - 1) / 2) * p - r},${y(z)}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0`;
+        if (z < hoch) an += kreis; else aus += kreis;
+      }
+      saeule.append(svg('path', { d: aus, class: 'aus' }), svg('path', { d: an, class: 'an' }));
+      if (vorher[i] != null) { const h = unten - vorher[i] / max * zeilen * p, w = breit * p / 2 + p * .3; saeule.append(svg('line', { x1: mitte(i) - w, x2: mitte(i) + w, y1: h, y2: h, class: 'davor' })); }
+      if (zahlen) saeule.append(svg('text', { x: mitte(i), y: Math.min(y(hoch - 1), vorher[i] == null ? H : unten - vorher[i] / max * zeilen * p) - p * .95, 'text-anchor': 'middle', class: 'wert' }, jetzt[i] == null ? '–' : de(jetzt[i])));
+      if ((n - 1 - i) % schritt === 0) saeule.append(svg('text', { x: Math.min(B - em, mitte(i)), y: H - em * .3, 'text-anchor': 'middle' }, t.kurz));
+      s.append(saeule);
+    });
     box.replaceChildren(s);
+    const hervor = (i) => [...s.children].forEach((g, k) => g.classList.toggle('blass', i >= 0 && k !== i));
     box.onpointermove = (e) => {
-      const i = Math.max(0, Math.min(teile.length - 1, Math.round((e.clientX - box.getBoundingClientRect().left - links) / ((rechts - links) / Math.max(1, teile.length - 1)))));
-      strich.setAttribute('x1', x(i)); strich.setAttribute('x2', x(i)); strich.setAttribute('visibility', 'visible');
-      if (jetzt[i] == null) punkt.setAttribute('visibility', 'hidden');
-      else { punkt.setAttribute('cx', x(i)); punkt.setAttribute('cy', y(jetzt[i])); punkt.setAttribute('visibility', 'visible'); }
+      const i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - box.getBoundingClientRect().left) / fach)));
+      hervor(i);
       tipp(e, `${teile[i].lang}\n${jetzt[i] == null ? 'noch nicht gezählt' : `${de(jetzt[i])} ${einheit}`}${vorher[i] == null ? '' : `, davor ${de(vorher[i])}`}`);
     };
-    box.onpointerleave = () => { tipp(); strich.setAttribute('visibility', 'hidden'); punkt.setAttribute('visibility', 'hidden'); };
+    box.onpointerleave = () => { tipp(); hervor(-1); };
   };
   new ResizeObserver(malen).observe(box);
   return box;
@@ -199,12 +192,12 @@ function linienBild(teile, jetzt, vorher, einheit) {
 function saeulen(liste) {
   const max = Math.max(1, ...liste.map((x) => x.wert));
   return el('div', { class: 'saeulen' }, liste.map((x) => mitTipp(el('div', {},
-    el('div', { class: 's' }, x.wert ? el('b', {}, de(x.wert)) : null, el('i', { style: `height:${x.wert / max * 78}%` })), el('span', { class: 'n' }, x.name)), x.tipp)));
+    el('div', { class: 's' }, x.wert ? el('b', {}, de(x.wert)) : null, el('i', { style: `--w:${x.wert / max * 78}%` })), el('span', { class: 'n' }, x.name)), x.tipp)));
 }
 // Waagerechte Balken: Name, Balken, Wert. Der längste Balken ist der größte Wert.
 function balken(liste) {
   const max = Math.max(1, ...liste.map((x) => x.wert));
-  return el('ul', { class: 'balken' }, liste.map((x) => mitTipp(el('li', {}, el('span', {}, x.name), el('b', {}, x.text ?? de(x.wert)), el('u', {}, el('i', { style: `width:${x.wert / max * 100}%` }))), x.tipp)));
+  return el('ul', { class: 'balken' }, liste.map((x) => mitTipp(el('li', {}, el('span', {}, x.name), el('b', {}, x.text ?? de(x.wert)), el('u', {}, el('i', { style: `--w:${x.wert / max * 100}%` }))), x.tipp)));
 }
 // Alles mit der Klasse geheim wird geschwärzt, wenn am Bildschirm eine Weile niemand etwas macht
 const person = (p) => el('li', {}, el('div', {}, el('strong', {}, el('span', { class: 'geheim' }, p.name), p.ich ? ' (du)' : ''), el('small', {}, `Dabei seit ${lang(p.seit)}`)),
@@ -220,7 +213,7 @@ const pruefzahl = (t) => [...t].reduce((a, c) => (Math.imul(a, 31) + c.codePoint
 const kennung = (art, x) => pruefzahl(QUELLE[art](x));
 const neue = (art) => daten[art].filter((x) => !gesehen.has(kennung(art, x))).length;
 function abhaken(art) {
-  if (document.body.classList.contains('verdeckt')) return; // gerade ist niemand am Bildschirm
+  if (document.body.classList.contains('verdeckt') || Ruhebild.offen) return; // gerade ist niemand am Bildschirm
   for (const x of daten[art]) { const k = kennung(art, x); if (!gesehen.has(k)) { gesehen.add(k); frisch.add(k); } }
   try { localStorage.setItem(GESEHEN, JSON.stringify([...gesehen].slice(-600))); } catch (e) { /* voll oder gesperrt: dann bleibt es bis zum Neuladen */ }
 }
@@ -250,39 +243,19 @@ function verlaufKachel() {
   const einheit = konten ? 'aktiv' : 'Geräte';
   const knopf = (id, text) => el('button', { 'aria-pressed': String(verlauf === id), onclick: () => { verlauf = id; zeichnen(); } }, text);
   return kachel('verlauf', 'Aktive Nutzer', el('div', { class: 'umschalter' }, knopf('konten', 'Konten'), knopf('geraete', 'Geräte')),
-    el('div', { class: 'zeile' }, el('p', { class: 'gross' }, de(mittel), el('small', {}, `${konten ? 'Konten' : 'Geräte'} am Tag im Schnitt${hatVorher ? `, davor ${de(schnitt(vorher))}` : ''}`)),
+    el('div', { class: 'zeile' }, el('p', { class: 'gross' }, punktzahl(de(mittel)), el('small', {}, `${konten ? 'Konten' : 'Geräte'} am Tag im Schnitt${hatVorher ? `, davor ${de(schnitt(vorher))}` : ''}`)),
       hatVorher ? el('div', { class: 'legende' }, el('span', {}, el('i'), `Letzte ${tage} Tage`), el('span', { class: 'alt' }, el('i'), 'Davor')) : null),
-    linienBild(teile, jetzt, vorher, einheit),
+    punktBild(teile, jetzt, vorher, einheit),
     el('p', { class: 'fuss' }, konten ? 'Alle mit Konto. Gezählt wird erst, seit das Board eingerichtet ist.' : 'Auch ohne Konto, aber nur Geräte, die der Statistik zugestimmt haben.'));
 }
-/* Der Kern: vier Ringe für 30 Tage, 7 Tage, heute und jetzt. Jedes Segment ist genau ein Konto,
-   leuchtende waren in der Zeit da. Außen laufen die Sekunden bis zum nächsten Auffrischen. */
-const bogen = (r, anteil) => {
-  const w = Math.min(.99999, anteil) * 1.5 * Math.PI, x = 300 + r * Math.sin(w), y = 300 - r * Math.cos(w);
-  return `M300,${300 - r}A${r},${r} 0 ${w > Math.PI ? 1 : 0} 1 ${x},${y}`;
-};
-let hochgefahren = false; // die Ringe fahren nur beim Öffnen hoch, nicht bei jedem Auffrischen
+/* Die Mitte: groß die Zahl der Konten, darunter vier Reihen. Jeder Punkt ist ein Konto, leuchtende waren in der Zeit da. */
 function kernKachel() {
-  setTimeout(() => { hochgefahren = true; }, 2000);
-  const k = daten.konten, n = k.gesamt, s = svg('svg', { viewBox: '0 0 600 600', role: 'img', 'aria-label': `${zahlwort(n, 'Konto', 'Konten')}. In 30 Tagen da: ${k.monat}, in 7 Tagen: ${k.woche}, heute: ${k.heute}, gerade: ${k.jetzt}` });
-  const takt = svg('g', { id: 'takt' });
-  for (let i = 0; i < 60; i++) takt.append(svg('line', { x1: 300, x2: 300, y1: 8, y2: i % 5 ? 20 : 27, transform: `rotate(${i * 6} 300 300)` }));
-  s.append(takt);
-  [['30 Tage', k.monat], ['7 Tage', k.woche], ['Heute', k.heute], ['Jetzt', k.jetzt]].forEach(([name, wert], i) => {
-    const r = 246 - i * 35, lang = 1.5 * Math.PI * r, stueck = lang / Math.max(1, n);
-    // Bei sehr vielen Konten wären die Segmente dünner als die Lücken, dann ist der Ring durchgezogen
-    const muster = stueck > 7 ? { 'stroke-dasharray': `${stueck - 3} 3` } : {};
-    const ring = svg('g', { class: `ring r${i}` }, svg('path', { d: bogen(r, 1), class: 'spur', ...muster }));
-    if (wert) ring.append(svg('path', { d: bogen(r, wert / n), class: 'an', ...muster }));
-    ring.append(svg('text', { x: 286, y: 300 - r + 8, 'text-anchor': 'end' }, name, svg('tspan', { dx: 10 }, de(wert))));
-    s.append(mitTipp(ring, `${name}\n${de(wert)} von ${zahlwort(n, 'Konto', 'Konten')} aktiv`));
-  });
-  s.append(svg('text', { x: 300, y: 318, class: 'mitte-zahl', 'text-anchor': 'middle' }, de(n)), svg('text', { x: 300, y: 350, class: 'mitte-wort', 'text-anchor': 'middle' }, n === 1 ? 'Konto' : 'Konten'));
-  const wert = (ort, zahl, text) => el('p', { class: `eck ${ort}` }, el('b', {}, zahl), el('span', {}, text));
-  return kachel('kern', 'Konten', mehr('nutzer'),
-    el('div', { class: `reaktor${hochgefahren ? '' : ' start'}` }, el('i', { class: 'schein' }), el('i', { class: 'umlauf' }), s),
-    wert('lu', wiederText(daten.wieder || {}), 'nach einer Woche noch da'),
-    wert('ru', de(daten.geraete.zeitraum), 'Geräte mit Statistik'));
+  const k = daten.konten, n = k.gesamt;
+  const reihe = (name, wert) => mitTipp(el('li', {}, el('span', {}, name), punktreihe(wert, n), el('b', {}, de(wert))), `${name}\n${de(wert)} von ${zahlwort(n, 'Konto', 'Konten')} aktiv`);
+  const wert = (zahl, text) => el('p', { class: 'eck' }, punktzahl(zahl), el('span', {}, text));
+  return kachel('kern', n === 1 ? 'Konto' : 'Konten', mehr('nutzer'),
+    el('div', { class: 'mitte' }, el('p', { class: 'riese', style: `--passt:${Math.min(1, 2.3 / de(n).length)}` }, punktzahl(de(n), n > 999 ? 16 : 24)), el('div', {}, wert(wiederText(daten.wieder || {}), 'nach einer Woche noch da'), wert(de(daten.geraete.zeitraum), 'Geräte mit Statistik'))),
+    el('ul', { class: 'reihen' }, reihe('30 Tage', k.monat), reihe('7 Tage', k.woche), reihe('Heute', k.heute), reihe('Jetzt', k.jetzt)));
 }
 const alter = (tag) => her(tag).toLowerCase();
 function wacheKachel() {
@@ -290,7 +263,7 @@ function wacheKachel() {
     const n = neue(art), da = daten[art].length;
     return el('li', {}, el('button', { class: n ? 'neu' : null, onclick: () => gehe(art) }, uiIcon(icon),
       el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, zuletzt ${alter(letzter(daten[art][0]))}`)),
-      el('b', {}, n ? `${de(n)} neu` : da ? 'Gesehen' : 'Keine')));
+      n ? el('b', {}, punktzahl(de(n)), 'neu') : el('b', {}, da ? 'Gesehen' : 'Keine')));
   };
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('meldungen', 'Meldungen', 'flag', (m) => m.tag), zeile('feedback', 'Feedback', 'message-square', (f) => f.tag), zeile('fehler', 'Fehler', 'bug', (f) => f.zuletzt)));
 }
@@ -310,7 +283,7 @@ function bereicheKachel() {
 function neueKachel() {
   const alle = abschnitte(), k = daten.konten, proSaeule = Math.ceil(alle.length / 7), gruppen = [];
   for (let i = alle.length; i > 0; i -= proSaeule) gruppen.unshift(alle.slice(Math.max(0, i - proSaeule), i));
-  return kachel('zugang', 'Neue Konten', null, el('p', { class: 'gross' }, de(k.neu), el('small', {}, `davor ${de(k.neu_vorher)}`)),
+  return kachel('zugang', 'Neue Konten', null, el('p', { class: 'gross' }, punktzahl(de(k.neu)), el('small', {}, `davor ${de(k.neu_vorher)}`)),
     saeulen(gruppen.map((g) => {
       const t = g.flatMap((a) => a.tage), wert = t.reduce((a, d) => a + (daten.neu_tage[d] || 0), 0);
       return { name: g[0].kurz, wert, tipp: `${t.length === 1 ? g[0].lang : `${kurz(t[0], { day: 'numeric', month: 'short' })} bis ${kurz(t.at(-1), { day: 'numeric', month: 'short' })}`}\n${zahlwort(wert, 'neues Konto', 'neue Konten')}` };
@@ -348,7 +321,7 @@ function nutzungSeite() {
     kachel('', 'Spiele und Übungen (gesamt)', null, daten.spiele.length ? tabelle(['Spiel', 'Konten mit Bestwert'], daten.spiele.map((s) => [spiel(s.name), de(s.konten)])) : leer('Noch keine Bestwerte.')),
     kachel('', 'Tag für Tag', null, tabelle(['Tag', 'Aktive Konten', 'Geräte', 'Neue Konten'], tageListe.map((t) => [kurz(t, { weekday: 'short', day: 'numeric', month: 'numeric' }), daten.konten_tage[t] == null ? 'nicht gezählt' : de(daten.konten_tage[t]), de(daten.geraete_tage[t] || 0), de(daten.neu_tage[t] || 0)]))),
     kachel('', 'Wer kommt wieder?', null, !daten.wieder ? leer(SQL_ALT) : !daten.wieder.alt ? leer('Noch ist kein Konto älter als eine Woche.')
-      : [el('p', { class: 'gross' }, wiederText(daten.wieder), el('small', {}, `${de(daten.wieder.da)} von ${zahlwort(daten.wieder.alt, 'Konto', 'Konten')}`)), el('p', {}, 'wurden eine Woche nach dem Anlegen oder später noch benutzt.'), el('p', { class: 'fuss' }, 'Zählt alle Konten, die mindestens eine Woche alt sind, egal welcher Zeitraum oben gewählt ist.')]),
+      : [el('p', { class: 'gross' }, punktzahl(wiederText(daten.wieder)), el('small', {}, `${de(daten.wieder.da)} von ${zahlwort(daten.wieder.alt, 'Konto', 'Konten')}`)), el('p', {}, 'wurden eine Woche nach dem Anlegen oder später noch benutzt.'), el('p', { class: 'fuss' }, 'Zählt alle Konten, die mindestens eine Woche alt sind, egal welcher Zeitraum oben gewählt ist.')]),
     kachel('', 'Beliebteste Lernzettel', null, !daten.zettel ? leer(SQL_ALT) : daten.zettel.length ? tabelle(['Lernzettel', 'Geräte'], daten.zettel.map((z) => [zettel(z.name), de(z.geraete)])) : leer('Noch keine Zahlen. Gezählt wird erst ab Version 8.6 und nur mit Zustimmung.')),
     kachel('', 'Technik', null, tabelle(['App-Version', 'Geräte'], daten.versionen.map((v) => [v.name, de(v.geraete)])), el('p', { class: 'fuss' }, `Die Datenbank ist ${de(daten.speicher / 1048576)} MB groß.`))),
   el('p', { class: 'hinweis' }, 'Bereiche, Lernzettel, Geräte und Versionen zählen nur Geräte, die in der App der Statistik zugestimmt haben. In Wirklichkeit sind es also mehr. Unter 16-Jährige werden nie gezählt.'));
@@ -466,6 +439,7 @@ function zeichnen() {
   $('inhalt').replaceChildren(inhalt);
   $('inhalt').dataset.seite = seite;
   ticken();
+  Ruhebild.auffrischen();
 }
 const markiere = (n) => [...$('zeitraum').children].forEach((b, i) => b.setAttribute('aria-pressed', String([7, 30, 90, 365][i] === n)));
 
@@ -473,14 +447,14 @@ const markiere = (n) => [...$('zeitraum').children].forEach((b, i) => b.setAttri
    Gewählt wird nur der Farbton (0 bis 360) oder „weiss“. Buntheit und Helligkeit kommen aus der Tabelle,
    damit jede Wahl auf dem dunklen Grund gut lesbar bleibt. Gemerkt wird sie nur in diesem Browser. */
 const FARBE = 'schulplaner.admin-farbe';
-const FARBEN = [['Eisblau', 220], ['Blau', 258], ['Violett', 300], ['Pink', 350], ['Rot', 25], ['Gold', 85], ['Grün', 150], ['Weiß', 'weiss']];
+const FARBEN = [['Weiß', 'weiss'], ['Eisblau', 220], ['Blau', 258], ['Violett', 300], ['Pink', 350], ['Rot', 25], ['Gold', 85], ['Grün', 150]];
 const STUFEN = [[0, .74, .17], [25, .71, .18], [50, .77, .15], [85, .85, .15], [150, .84, .18], [190, .85, .12], [220, .84, .115], [258, .75, .135], [300, .75, .15], [350, .75, .17], [360, .74, .17]];
 function ton(h) {
   if (h === 'weiss') return { h: 220, l: .95, c: 0 };
   const i = Math.max(1, STUFEN.findIndex((s) => s[0] >= h)), [a, b] = [STUFEN[i - 1], STUFEN[i]], t = (h - a[0]) / (b[0] - a[0]);
   return { h, l: a[1] + (b[1] - a[1]) * t, c: a[2] + (b[2] - a[2]) * t };
 }
-let farbton = (() => { const f = localStorage.getItem(FARBE), n = parseFloat(f); return f === 'weiss' ? f : n >= 0 && n <= 360 ? n : 220; })();
+let farbton = (() => { const f = localStorage.getItem(FARBE), n = parseFloat(f); return f === 'weiss' ? f : n >= 0 && n <= 360 ? n : 'weiss'; })();
 function faerben(h, sichern) {
   farbton = h;
   const t = ton(h), w = document.documentElement.style;
@@ -500,28 +474,32 @@ $('farbe').addEventListener('click', () => farbwahl($('farbwahl').hidden));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.knoepfe')) farbwahl(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('farbwahl').hidden) { farbwahl(false); $('farbe').focus(); } });
 
+$('animation').append(uiIcon('grid-3x3')); $('animation').addEventListener('click', () => Ruhebild.zeigen());
 $('neu-laden').append(uiIcon('refresh-cw')); $('abmelden').append(uiIcon('log-out'));
 $('neu-laden').addEventListener('click', () => laden());
 $('abmelden').addEventListener('click', () => abmelden());
 
 /* ---------- Dauerbetrieb ---------- */
-// Uhr und Sekundenring. Ist der Ring voll, kommen neue Zahlen.
+// Uhr und 60 Punkte unter dem Kopf. Sind alle an, kommen neue Zahlen.
+$('takt').append(...Array.from({ length: 60 }, () => el('i')));
 const TAKT = 60000;
 function ticken() {
   const jetzt = new Date(), sek = Math.min(60, Math.floor((jetzt - geladen) / 1000));
-  $('uhr').textContent = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const uhr = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  if ($('uhr').textContent !== uhr) { $('uhr').textContent = $('raster-uhr').textContent = uhr; Ruhebild.auffrischen(); }
   $('tag').textContent = `${jetzt.toLocaleDateString('de-DE', { weekday: 'long' })}\n${jetzt.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`;
-  document.querySelectorAll('#takt line').forEach((l, i) => l.classList.toggle('an', i < sek));
+  [...$('takt').children].forEach((l, i) => l.classList.toggle('an', i < sek));
 }
 setInterval(() => { if (daten && !document.hidden) ticken(); }, 1000);
 // Jede Minute auffrischen, solange die Seite offen ist und niemand gerade sucht
 setInterval(() => { if (daten && !document.hidden && document.activeElement?.id !== 'suche') laden(); }, TAKT);
-// Nach zwei Minuten ohne Maus, Tippen oder Tasten werden Namen und Texte geschwärzt, damit im Raum niemand mitliest
+// Nach zwei Minuten ohne Maus, Tippen oder Tasten werden Namen und Texte geschwärzt, damit im Raum niemand mitliest.
+// Am großen Bildschirm kommt dann auch das Ruhebild.
 let ruhe = 0;
 function wach() {
   document.body.classList.remove('verdeckt');
   clearTimeout(ruhe);
-  ruhe = setTimeout(() => { tipp(); document.body.classList.add('verdeckt'); }, 120000);
+  ruhe = setTimeout(() => { tipp(); document.body.classList.add('verdeckt'); if (grosserBildschirm.matches) Ruhebild.zeigen(); }, 120000);
 }
 for (const art of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(art, wach, { passive: true });
 wach();
