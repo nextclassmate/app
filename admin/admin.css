@@ -169,6 +169,7 @@ ul{list-style:none}
 .tipp{position:fixed;z-index:9;pointer-events:none;background:#02070b;border:1px solid var(--licht);color:#fff;border-radius:3px;padding:.45rem .7rem;font-size:.88rem;transform:translate(-50%,calc(-100% - 12px));white-space:pre;text-align:center}
 
 /* Übersicht am Handy: eine Spalte, das Wichtigste zuerst */
+.inhalt{overflow-x:clip} /* der drehende Lichtbogen ragt sonst über den Rand */
 .zentrale{display:grid;gap:.9rem}
 .zentrale>div{display:contents}
 .kern{order:1}.wache{order:2}.verlauf{order:3}.bereiche{order:4}.zugang{order:5}.spiele{order:6}.besuch{order:7}
