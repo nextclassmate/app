@@ -91,6 +91,7 @@ async function laden() {
   try {
     const [neu] = await Promise.all([zugang().then((t) => server('/rest/v1/rpc/admin_board', { tage }, t)), zettelLaden(), schrift]);
     if (nr !== anfrage) return;
+    feedbackLesen(neu.feedback);
     daten = neu; geladen = Date.now();
     // Am ersten Tag gibt es bei den Konten nur einen Punkt, dann sind die Geräte aufschlussreicher
     verlauf ??= Object.keys(neu.konten_tage).length > 1 ? 'konten' : 'geraete';
@@ -208,7 +209,7 @@ const person = (p) => el('li', {}, el('div', {}, el('strong', {}, el('span', { c
 const GESEHEN = 'schulplaner.admin-gesehen';
 const gesehen = new Set((() => { try { return JSON.parse(localStorage.getItem(GESEHEN)) || []; } catch (e) { return []; } })());
 let frisch = new Set(); // beim jetzigen Besuch der Seite zum ersten Mal gezeigt
-const QUELLE = { feedback: (f) => `f${f.tag}${f.text}`, fehler: (f) => `c${f.text}`, meldungen: (m) => `m${m.tag}${m.von}${m.text}` };
+const QUELLE = { feedback: (f) => `f${f.tag}${f.text}${f.gleich ? `#${f.gleich}` : ''}`, fehler: (f) => `c${f.text}`, meldungen: (m) => `m${m.tag}${m.von}${m.text}` };
 const pruefzahl = (t) => [...t].reduce((a, c) => (Math.imul(a, 31) + c.codePointAt(0)) | 0, 7);
 const kennung = (art, x) => pruefzahl(QUELLE[art](x));
 const neue = (art) => daten[art].filter((x) => !gesehen.has(kennung(art, x))).length;
@@ -220,6 +221,29 @@ function abhaken(art) {
 // Der Server schickt höchstens 50 Fehler und Meldungen und 100 Feedbacks
 const HOECHSTENS = { feedback: 100, fehler: 50, meldungen: 50 };
 const menge = (art) => `${daten[art].length}${daten[art].length >= HOECHSTENS[art] ? '+' : ''}`;
+
+/* ---------- Sternebewertung ----------
+   Sie kommt als Feedback an, dessen Text mit „sterne4: “ beginnt (retention.js). Danach steht der Verbesserungsvorschlag oder nichts. */
+function feedbackLesen(liste) {
+  const zahl = {};
+  // Vom ältesten zum neuesten: Gleiche Einträge vom selben Tag (etwa zweimal 5 Sterne ohne Text) bekommen eine Nummer, sonst gälte der zweite schon als gesehen
+  for (const f of [...liste].reverse()) {
+    const id = `${f.tag}${f.text}`; f.gleich = zahl[id] = (zahl[id] ?? -1) + 1;
+    const m = /^sterne([1-5]):\s*([\s\S]*)$/.exec(f.text || '');
+    if (m) { f.sterne = Number(m[1]); f.vorschlag = m[2]; }
+  }
+}
+const bewertungen = () => daten.feedback.filter((f) => f.sterne);
+const sterneSchnitt = (l) => de(l.reduce((a, f) => a + f.sterne, 0) / l.length);
+const sterne = (n) => el('span', { class: 'sterne', role: 'img', 'aria-label': `${n} von 5 Sternen` }, [1, 2, 3, 4, 5].map((i) => uiIcon('star', i <= n ? 'an' : '')));
+function sterneKachel() {
+  const l = bewertungen();
+  if (!l.length) return kachel('', 'Sternebewertung', null, leer('Noch keine Bewertung. Die App fragt nach fünf Minuten Nutzung danach, aber nur ab 16.'));
+  return kachel('bewertung', 'Sternebewertung', null, el('p', { class: 'gross' }, punktzahl(sterneSchnitt(l)), el('small', {}, `von 5 Sternen, aus ${zahlwort(l.length, 'Bewertung', 'Bewertungen')}`)),
+    balken([5, 4, 3, 2, 1].map((n) => { const wert = l.filter((f) => f.sterne === n).length; return { name: n === 1 ? '1 Stern' : `${n} Sterne`, wert, tipp: `${n === 1 ? '1 Stern' : `${n} Sterne`}\n${zahlwort(wert, 'Bewertung', 'Bewertungen')}` }; })),
+    daten.feedback.length >= HOECHSTENS.feedback ? el('p', { class: 'fuss' }, `Gezählt werden die Bewertungen aus den letzten ${HOECHSTENS.feedback} Feedbacks.`) : null);
+}
+const feedbackZeile = (f) => [f.sterne ? sterne(f.sterne) : null, f.sterne && !f.vorschlag ? null : el('p', { class: 'geheim' }, f.sterne ? f.vorschlag : f.text), el('small', {}, `${lang(f.tag)} · ${bereich(f.bereich)} · Version ${f.version || '?'}`)].filter(Boolean);
 
 // Namen der Lernzettel stehen in der App-Datei wissen/index.json, der Server kennt nur die Kürzel
 let zettelNamen = null;
@@ -259,10 +283,10 @@ function kernKachel() {
 }
 const alter = (tag) => her(tag).toLowerCase();
 function wacheKachel() {
-  const zeile = (art, name, icon, letzter) => {
+  const b = bewertungen(), zeile = (art, name, icon, letzter) => {
     const n = neue(art), da = daten[art].length;
     return el('li', {}, el('button', { class: n ? 'neu' : null, onclick: () => gehe(art) }, uiIcon(icon),
-      el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, zuletzt ${alter(letzter(daten[art][0]))}`)),
+      el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, ${art === 'feedback' && b.length ? `im Schnitt ${sterneSchnitt(b)} Sterne` : `zuletzt ${alter(letzter(daten[art][0]))}`}`)),
       n ? el('b', {}, punktzahl(de(n)), 'neu') : el('b', {}, da ? 'Gesehen' : 'Keine')));
   };
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('meldungen', 'Meldungen', 'flag', (m) => m.tag), zeile('feedback', 'Feedback', 'message-square', (f) => f.tag), zeile('fehler', 'Fehler', 'bug', (f) => f.zuletzt)));
@@ -296,7 +320,7 @@ const SEITEN = {
   uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, el('div', {}, wacheKachel(), leuteKachel()), el('div', {}, kernKachel(), verlaufKachel()), el('div', {}, bereicheKachel(), spieleKachel(), neueKachel())) },
   nutzer: { name: 'Nutzer', icon: 'users', bau: nutzerSeite },
   nutzung: { name: 'Nutzung', icon: 'chart-column', bau: nutzungSeite },
-  feedback: { name: 'Feedback', icon: 'message-square', anzahl: () => neue('feedback'), bau: () => eintraege('feedback', 'Feedback aus der App', (f) => [el('p', { class: 'geheim' }, f.text), el('small', {}, `${lang(f.tag)} · ${bereich(f.bereich)} · Version ${f.version || '?'}`)], 'Noch kein Feedback. Es kommt ohne Namen an.') },
+  feedback: { name: 'Feedback', icon: 'message-square', anzahl: () => neue('feedback'), bau: () => el('div', {}, sterneKachel(), el('div', {}, eintraege('feedback', 'Feedback und Vorschläge', feedbackZeile, 'Noch kein Feedback. Es kommt ohne Namen an.'))) },
   fehler: { name: 'Fehler', icon: 'bug', anzahl: () => neue('fehler'), bau: () => eintraege('fehler', `Fehler in den letzten ${tage} Tagen`, (f) => [el('code', {}, f.text), el('small', {}, `${f.anzahl}-mal · zuletzt ${lang(f.zuletzt)} · Version ${f.version || '?'}`)], 'Keine Fehler in diesem Zeitraum.') },
   meldungen: { name: 'Meldungen', icon: 'flag', anzahl: () => neue('meldungen'), bau: () => eintraege('meldungen', 'Gemeldete Beiträge', (m) => [el('p', { class: 'geheim' }, el('b', {}, m.grund), m.notiz ? `: ${m.notiz}` : ''), el('p', { class: 'geheim' }, `„${m.text || ''}“ von ${m.von || 'unbekannt'}`), el('small', {}, lang(m.tag))], 'Keine Meldungen. Die Klasse mit dem Chat ist in der App gerade ausgeblendet.') },
   handy: { name: 'Aufs Handy', icon: 'smartphone', bau: () => el('div', {}, pushKachel(), widgetSeite()) },

@@ -1966,7 +1966,7 @@ function refreshAccountCard() {
         // Auf geteilten Geräten sollen Noten und Termine nicht für den Nächsten liegen bleiben
         if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.' + (dateien ? ` Auch deine Ordner mit ${dateien === 1 ? 'einer Datei' : `${dateien} Dateien`} werden gelöscht. Sie liegen nur hier und nicht im Konto.` : ''))) {
           state = defaultState(); save();
-          const bleibt = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2'];
+          const bleibt = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2', 'schulplaner.sterne'];
           Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !bleibt.includes(k)).forEach((k) => localStorage.removeItem(k));
           sessionStorage.clear(); if (typeof lpErinnernWeg === 'function') await lpErinnernWeg(); await daAllesWeg(wer); location.reload(); return;
         }
