@@ -126,6 +126,7 @@ function normalize(data) {
     wissen: { ...base.wissen, ...(data.wissen && typeof data.wissen === 'object' ? data.wissen : {}) },
     klasse: { username: '', cls: null, members: [], posts: [], reports: [], ...(data.klasse || {}) },
     pack: data.pack && typeof data.pack === 'object' ? Object.fromEntries(Object.entries(data.pack).filter(([d]) => d >= iso(new Date(Date.now() - 3 * 864e5)))) : {},
+    ...(typeof data.geleert === 'string' ? { geleert: data.geleert.slice(0, 30) } : {}), // wann zuletzt absichtlich alles gelöscht wurde (Abgleich zwischen Geräten)
     ...(data.planBackup && typeof data.planBackup === 'object' ? { planBackup: data.planBackup } : {}),
   };
 }
@@ -541,7 +542,15 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 // Adresse öffnen: #homework, #wissen/mathe oder #wissen/mathe/pythagoras
+let planLink = ''; // schon gezeigter Plan-Code: startHash gilt sonst nach jeder Anmeldung noch einmal
 function openHash(hash) {
+  // Stundenplan aus einem QR-Code (plan-teilen.js). Vor der Altersfrage nichts zeigen, enterApp ruft danach noch einmal auf
+  const plan = /^#plan\/([\w.%-]+)$/.exec(hash);
+  if (plan) {
+    if (document.body.classList.contains('logged-out')) return true;
+    if (hash === startHash) { if (planLink === hash) return false; planLink = hash; }
+    showView('timetable'); ncDanach(() => planHolen(plan[1])); return true;
+  }
   let path = String(hash).replace(/^#/, '');
   try { path = decodeURIComponent(path); } catch (e) { return false; }
   const [name, ...rest] = path.split('/');
@@ -824,7 +833,7 @@ function evWochenliste(mo) {
     const d = iso(addDays(mo, i)), [ev, ha] = evAm(d);
     const eintrag = (fach, text, auf) => el('button', { type: 'button', class: 'ev-e', style: `--c:${subjectColor(fach)}`, onclick: auf }, el('b', {}, fach || 'Termin'), text);
     return el('li', { class: d === todayIso() ? 'heute' : '' }, el('span', { class: 'ev-d' }, name, el('b', {}, parseIso(d).getDate())),
-      el('div', {}, ev.map((e) => eintrag(e.subject, e.title || EVENT_TYPES[e.type] || 'Termin', () => openEvent(e))), ha.map((h) => eintrag(h.subject, h.text || 'Hausaufgabe', () => openHomework(h)))),
+      el('div', {}, ev.map((e) => eintrag(e.subject, e.title || EVENT_TYPES[e.type] || 'Termin', () => openEvent(e))), ha.map((h) => eintrag(h.subject, h.text || 'Hausaufgabe', () => hwAuf(h)))),
       el('button', { type: 'button', class: 'ev-pfeil', 'aria-label': `Termin am ${formatDate(d)} eintragen`, onclick: () => openEvent(null, { date: d }) }, uiIcon('plus')));
   }));
 }
@@ -850,6 +859,7 @@ function renderSettings() {
 }
 
 function renderTimetableSettings() {
+  if ($('#tt-alt')) $('#tt-alt').hidden = !state.planBackup;
   $$('#days-switch button').forEach((b) => b.classList.toggle('active', Number(b.dataset.days) === state.settings.days));
   $$('#ab-switch button').forEach((b) => b.classList.toggle('active', (b.dataset.ab === 'on') === abEnabled()));
   $('#ab-current').hidden = !abEnabled();
@@ -897,17 +907,21 @@ $$('#ab-week-switch button').forEach((b) => b.addEventListener('click', () => {
   save(); render();
 }));
 $('#reset-all').addEventListener('click', async () => {
-  if (!confirm('Wirklich alle Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden. Tipp: Erstelle vorher einen Sicherungscode.')) return;
-  state = defaultState();
+  const konto = isAccount();
+  if (!confirm(konto
+    ? 'Wirklich alles löschen? Deine Einträge verschwinden auf diesem Gerät, in deinem Konto und auf allen anderen angemeldeten Geräten. Das kann nicht rückgängig gemacht werden. Das Konto selbst bleibt.\n\nWillst du nur dieses Gerät leeren? Dann brich ab und tippe oben auf „Abmelden“.\n\nTipp: Speichere vorher eine Sicherung.'
+    : 'Wirklich alle Daten auf diesem Gerät löschen? Das kann nicht rückgängig gemacht werden. Tipp: Speichere vorher eine Sicherung.')) return;
+  state = { ...defaultState(), ...(konto ? { geleert: new Date().toISOString() } : {}) };
   save();
   // Auch Lernstand, Spielstände, Werkzeuge usw. löschen. Es bleiben nur Anmeldung, Abgleich, Altersabfrage und die Statistik-Entscheidung.
-  const keep = [STORAGE_KEY, AUTH_KEY, SYNC_KEY, AGE_KEY, 'schulplaner.noStats', 'schulplaner.statsV2'];
+  const keep = [STORAGE_KEY, AUTH_KEY, SYNC_KEY, BASIS_KEY, AGE_KEY, 'schulplaner.noStats', 'schulplaner.statsV2'];
   Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !keep.includes(k)).forEach((k) => localStorage.removeItem(k));
   sessionStorage.clear();
   if (typeof lpErinnernWeg === 'function') lpErinnernWeg();
   const dateienWeg = await daAllesWeg();
-  toast(dateienWeg ? 'Alle Daten gelöscht' : 'Gelöscht, nur deine Ordner nicht. Versuch es dafür nochmal.');
-  setTimeout(() => location.reload(), dateienWeg ? 700 : 4000); // frisch starten, damit nichts aus dem Arbeitsspeicher zurückkommt
+  const imKonto = !konto || await pushNow(true);
+  toast(!dateienWeg ? 'Gelöscht, nur deine Ordner nicht. Versuch es dafür nochmal.' : imKonto ? 'Alle Daten gelöscht' : 'Hier gelöscht. Im Konto wird gelöscht, sobald du wieder Internet hast.');
+  setTimeout(() => location.reload(), dateienWeg && imKonto ? 700 : 4000); // frisch starten, damit nichts aus dem Arbeitsspeicher zurückkommt
 });
 
 /* ---------- Dialoge ---------- */
@@ -1157,39 +1171,17 @@ function periodPreview() {
 /* Hausaufgabe */
 let editingHomework = null;
 const dlgHomework = $('#dlg-homework');
-/* Vortrag / Referat: eigener Typ mit Countdown und Vorbereitungsplan */
-const VT_STEPS = ['🔎 Thema recherchieren', '🧩 Gliederung machen', '🖼 Folien oder Plakat erstellen', '🗣 Laut üben (mit Uhr)'];
-function vtStepDates(due) {
-  const n = Math.max(0, daysBetween(todayIso(), due));
-  const back = [Math.ceil(n * 0.8), Math.ceil(n * 0.55), Math.ceil(n * 0.3), 1];
-  return back.map((b) => iso(addDays(parseIso(due), -Math.min(Math.max(b, 0), n))));
-}
+/* Referat: eigener Typ (kind „vortrag“), die Vorbereitung steht in referat.js */
 function setHwKind(f, kind) {
   f.kind.value = kind;
   const vt = kind === 'vortrag';
   $$('#hw-kind button').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
-  $('#homework-title').textContent = editingHomework ? (vt ? 'Vortrag bearbeiten' : 'Hausaufgabe bearbeiten') : (vt ? 'Neuer Vortrag' : 'Neue Hausaufgabe');
+  $('#homework-title').textContent = editingHomework ? (vt ? 'Referat bearbeiten' : 'Hausaufgabe bearbeiten') : (vt ? 'Neues Referat' : 'Neue Hausaufgabe');
   $('#hw-text-label').textContent = vt ? 'Thema' : 'Aufgabe';
   f.text.placeholder = vt ? 'Zum Beispiel Die Französische Revolution' : 'Zum Beispiel Buch S. 42, Nr. 3';
-  $('#hw-due-label').textContent = vt ? 'Vortrag am' : 'Fällig am';
-  $('#vt-plan').hidden = !vt || !!(editingHomework && editingHomework.steps);
-  renderVtPreview(f);
-}
-function renderVtPreview(f) {
-  if ($('#vt-plan').hidden || !f.due.value) return;
-  const ds = vtStepDates(f.due.value);
-  $('#vt-preview').replaceChildren(...VT_STEPS.map((t, i) => el('li', {}, t, el('span', { class: 'muted small' }, ` · ${relativeDay(ds[i])}`))));
-  $('#vt-preview').hidden = !f.vtplan.checked;
+  $('#hw-due-label').textContent = vt ? 'Referat am' : 'Fällig am';
 }
 $$('#hw-kind button').forEach((b) => b.addEventListener('click', () => setHwKind($('form', dlgHomework), b.dataset.kind)));
-$('#dlg-homework form').due.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
-$('#dlg-homework form').vtplan.addEventListener('change', () => renderVtPreview($('form', dlgHomework)));
-function toggleVtStep(h, i) {
-  const st = h.steps[i]; st.done = !st.done;
-  if (st.done) { buzz(8); if (!st.rewarded) { st.rewarded = true; earn(3, 'Vortrag vorbereitet', null); } }
-  if (h.steps.every((x) => x.done) && st.done) toast('Super vorbereitet! Jetzt kann der Vortrag kommen 🎤');
-  save(); render();
-}
 function openHomework(h = null, preset = null) {
   editingHomework = h;
   const f = $('form', dlgHomework);
@@ -1257,12 +1249,10 @@ setupDialog(dlgHomework, (action, f) => {
   const kind = f.kind.value || undefined;
   if (editingHomework) {
     Object.assign(editingHomework, { subject, text, due, kind });
-    if (kind === 'vortrag' && !editingHomework.steps && f.vtplan.checked) editingHomework.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
   } else {
     savedHw = { id: uid(), subject, text, due, done: false, created: new Date().toISOString(), kind };
-    if (kind === 'vortrag' && f.vtplan.checked) savedHw.steps = vtStepDates(due).map((d, i) => ({ t: VT_STEPS[i], date: d, done: false }));
     state.homework.push(savedHw);
-    toast('Hausaufgabe gespeichert');
+    if (kind === 'vortrag') setTimeout(() => refAuf(savedHw), 0); else toast('Hausaufgabe gespeichert');
   }
   if (f.tocal.checked) setTimeout(() => addToCalendar(calItem('hw', savedHw)), 0);
   save(); render();
@@ -1352,7 +1342,7 @@ setupDialog(dlgEvent, (action, f) => {
   else { saved = { id: uid(), ...data }; state.events.push(saved); toast('Test gespeichert'); }
   save(); render();
   if (f.tocal.checked) addToCalendar(calItem('test', saved));
-  if (!editingEvent) lpoFrage(saved); // gleich einen Lernplan? (lernplan-ordner.js)
+  if (!editingEvent && saved.type === 'referat') setTimeout(() => refAuf(saved), 0); else if (!editingEvent) lpoFrage(saved); // gleich einen Lernplan? (lernplan-ordner.js)
 });
 
 /* ---------- Sicherungscode ---------- */
@@ -1482,22 +1472,64 @@ setupDialog(dlgBackup, (action, f) => {
 });
 
 /* ---------- Konto: Benutzername + Passwort (Supabase) ---------- */
-// Passwort ändern (angemeldet): neues Passwort direkt bei Supabase setzen
+// Passwort ändern (angemeldet): erst das alte prüfen. Sonst könnte jeder, der ein offenes Gerät in die Hand bekommt, das Konto übernehmen
 setTimeout(() => setupDialog($('#dlg-password'), (action, f) => {
   if (action !== 'save') return;
-  const pw = f.pw1.value;
-  if (pw.length < 8) { $('#pw-msg').textContent = 'Mindestens 8 Zeichen.'; return false; }
-  if (pw !== f.pw2.value) { $('#pw-msg').textContent = 'Die beiden Passwörter sind nicht gleich.'; return false; }
-  const b = $('#dlg-password .btn.primary');
-  withBusy(b, async () => {
-    try { await sb('/auth/v1/user', { method: 'PUT', token: await accessToken(), body: { password: pw } }); $('#dlg-password').close(); toast('Passwort geändert ✓'); }
-    catch (err) { $('#pw-msg').textContent = err.code === 'same_password' ? 'Das ist dein altes Passwort. Nimm ein neues.' : err.code === 'weak_password' ? 'Das Passwort ist zu schwach.' : 'Hat nicht geklappt. Prüf dein Internet und versuch es nochmal.'; }
+  const pw = f.pw1.value, alt = f.pwalt.value, msg = (t) => { $('#pw-msg').textContent = t; return false; };
+  if (!alt) return msg('Gib zuerst dein altes Passwort ein.');
+  if (pw !== f.pw2.value) return msg('Die beiden neuen Passwörter sind nicht gleich.');
+  const schwach = passwortSchwach(pw, getAuth()?.username); if (schwach) return msg(schwach);
+  if (pw === alt) return msg('Das ist dein altes Passwort. Nimm ein neues.');
+  withBusy($('#dlg-password .btn.primary'), async () => {
+    try {
+      if (!await passwortStimmt(alt)) return msg('Das alte Passwort stimmt nicht.');
+      await sb('/auth/v1/user', { method: 'PUT', token: await accessToken(), body: { password: pw, current_password: alt } });
+      f.reset(); $('#dlg-password').close(); toast('Passwort geändert ✓');
+    } catch (err) { msg(err.code === 'same_password' ? 'Das ist dein altes Passwort. Nimm ein neues.' : err.code === 'weak_password' ? 'Das Passwort ist zu schwach.' : authErrorText(err, 'passwort')); }
   });
   return false;
 }), 0);
+// Neuer Notfall-Code: auch dafür das Passwort, denn wer den Code hat, kann das Passwort ändern
+setTimeout(() => setupDialog($('#dlg-notfall'), (action, f) => {
+  if (action !== 'save') return;
+  const pw = f.pw.value, msg = (t) => { $('#notfall-msg').textContent = t; return false; };
+  if (!pw) return msg('Gib dein Passwort ein.');
+  withBusy($('#dlg-notfall .btn.primary'), async () => {
+    try {
+      if (!await passwortStimmt(pw)) return msg('Das Passwort stimmt nicht.');
+      f.reset(); $('#dlg-notfall').close(); await showRecovery(pw);
+    } catch (err) { msg(authErrorText(err, 'passwort')); }
+  });
+  return false;
+}), 0);
+$$('[data-pw-vergessen]').forEach((b) => b.addEventListener('click', () => {
+  b.closest('dialog').close(); $('#login-reset').username.value = getAuth()?.username || '';
+  document.body.classList.add('logged-out'); applyTheme(); $('#login').hidden = false; loginPanel('#login-reset'); loginError('', '#login-reset'); $('#login-reset').code.focus();
+}));
+// Stimmt das Passwort? Der Server prüft es mit einer neuen Anmeldung. Gleiche Wartezeit wie beim Anmelden
+async function passwortStimmt(pw) {
+  if (loginWait() > 0) throw new ApiError(429, 'too_many');
+  const a = getAuth();
+  try {
+    saveSession(await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(a.username), password: pw } }), a.username); localStorage.removeItem(LOGIN_FAILS);
+    sb('/auth/v1/logout?scope=local', { method: 'POST', token: a.access, body: {} }).catch(() => {}); // die alte Sitzung braucht niemand mehr
+    return true;
+  }
+  catch (e) { if (e.code === 'invalid_credentials' || e.status === 400) { loginFailed(); return false; } throw e; }
+}
+// Passwörter, die beim Durchprobieren zuerst drankommen. Gibt den Grund zurück oder ''
+const PW_BEKANNT = /^(?:passwor[td]|kennwort|hallo|hello|schatz|sommer|winter|ficken|qwertz(?:uiop)?|qwerty(?:uiop)?|asdfgh(?:jkl)?|yxcvbnm?|zxcvbnm?|abc|abcd|abcdefgh?i?|iloveyou|ichliebedich|liebe|fussball|football|baseball|princess|prinzessin|sunshine|superman|batman|pokemon|minecraft|fortnite|monkey|dragon|master|letmein|welcome|willkommen|test|geheim|schule|berlin|hamburg|daniel|michael|nextclassmate|admin|computer|internet|1q2w3e4r(?:5t)?|1qaz2wsx)*[\d!?.*#_-]*$/i;
+function passwortSchwach(pw, user = '') {
+  const p = String(pw).toLowerCase(), u = String(user || '').toLowerCase();
+  if (p.length < 8) return 'Das Passwort braucht mindestens 8 Zeichen.';
+  if (u && (p === u || (p.startsWith(u) && p.length - u.length < 4 && /^[\d!?.*#_-]*$/.test(p.slice(u.length))))) return 'Dein Passwort darf nicht dein Benutzername sein. Den sehen andere in der Bestenliste.';
+  if (new Set(p).size < 4 || PW_BEKANNT.test(p)) return 'Dieses Passwort lässt sich leicht erraten. Nimm lieber drei Wörter, die nichts miteinander zu tun haben.';
+  return '';
+}
 // Ohne Werte in config.js läuft die App im "Nur dieses Gerät"-Modus.
 const AUTH_KEY = 'schulplaner.auth';
 const SYNC_KEY = 'schulplaner.sync';
+const BASIS_KEY = 'schulplaner.abgleich'; // Abdruck des letzten gemeinsamen Stands mit dem Konto (abgleich.js)
 const CFG = window.KLASSLY_CONFIG || {};
 const ACCOUNTS_READY = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 const API = (CFG.supabaseUrl || '').replace(/\/+$/, '');
@@ -1553,6 +1585,13 @@ async function accessToken() {
   const a = getAuth();
   if (!a || a.mode !== 'account') throw new ApiError(401, 'no_session');
   if (a.expires - Date.now() > 60000) return a.access;
+  // Nur ein Fenster erneuert die Anmeldung, die anderen warten und nehmen das Ergebnis. Sonst meldet sich die App selbst ab
+  if (navigator.locks) return navigator.locks.request('schulplaner-anmeldung', () => { const b = getAuth(); return b?.mode === 'account' && b.expires - Date.now() > 60000 ? b.access : tokenNeu(b); });
+  return tokenLaeuft = tokenLaeuft || tokenNeu(a).finally(() => { tokenLaeuft = null; });
+}
+let tokenLaeuft = null;
+async function tokenNeu(a) {
+  if (!a || a.mode !== 'account') throw new ApiError(401, 'no_session');
   try {
     const s = await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: a.refresh } });
     saveSession(s, a.username);
@@ -1657,6 +1696,7 @@ function showLogin(prefill = '') {
   f.password.value = ''; f.password2.value = '';
 }
 function enterApp() {
+  if (neuLaden) { location.reload(); return; } // Daten eines anderen Kontos sind weg: frisch starten, damit nichts im Arbeitsspeicher bleibt
   document.body.classList.remove('logged-out'); applyTheme();
   $('#login').hidden = true;
   if (isAccount()) { if (MIT_KLASSE) { ClassStore.loaded = false; ClassStore.refresh(); } setTimeout(collectReferrals, 1500); }
@@ -1675,6 +1715,7 @@ function showProfileStep() {
   $('#login-profile').name.focus();
 }
 $('#login-profile').school.addEventListener('change', (e) => fillGradeSelect($('#login-profile').grade, e.target.value, $('#login-profile').grade.value));
+$('#login-profile-skip').addEventListener('click', enterApp);
 $('#login-profile').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
@@ -1701,6 +1742,7 @@ $('#login-account').addEventListener('submit', (e) => {
   const pw = f.password.value;
   if (!USERNAME_RE.test(username)) return loginError('Benutzername: 3 bis 20 Zeichen, nur Buchstaben (ohne Umlaute), Zahlen und _ . -');
   if (pw.length < 8) return loginError('Das Passwort braucht mindestens 8 Zeichen.');
+  if (loginMode === 'signup' && passwortSchwach(pw, username)) return loginError(passwortSchwach(pw, username));
   if (loginMode === 'signup' && pw !== f.password2.value) return loginError('Die beiden Passwörter sind nicht gleich.');
   loginError('');
   const wait = loginWait();
@@ -1718,9 +1760,9 @@ async function signIn(username, pw, { newRecovery = false } = {}) {
     const s = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: usernameToEmail(username), password: pw } });
     saveSession(s);
     localStorage.removeItem(LOGIN_FAILS);
+    if (await syncAfterLogin() === 'abmelden') { await abmelden(); return; }
     adoptUsername();
-    await syncAfterLogin();
-    if (newRecovery) { await showRecovery(); return; }
+    if (newRecovery) { await showRecovery(pw); return; }
     afterLogin();
   } catch (e) {
     // Gibt es den Namen überhaupt? Sonst direkt zum Konto-Erstellen schicken
@@ -1747,23 +1789,28 @@ async function signUp(username, pw) {
     const s = await sb('/auth/v1/signup', { method: 'POST', body: { email: usernameToEmail(username), password: pw, data: { username } } });
     if (!s.access_token) return loginError('Konto erstellt, aber die Anmeldung ist blockiert. In Supabase muss „Confirm email“ ausgeschaltet sein.');
     saveSession(s, username);
+    await syncAfterLogin(); // Daten dieses Geräts ins neue Konto
     adoptUsername();
-    await pushNow(true); // Daten dieses Geräts ins neue Konto
     await claimReferral();
-    await showRecovery();
+    await showRecovery(pw);
   } catch (e) { loginError(authErrorText(e, 'signup')); }
 }
-// Neuen Wiederherstellungscode erzeugen, nur den Hash speichern, Code einmal anzeigen
-async function neuerNotfallCode() {
+// Neuen Wiederherstellungscode erzeugen, nur den Hash speichern, Code einmal anzeigen. Der Server verlangt dafür das Passwort (supabase/sicherheits-update.sql)
+async function neuerNotfallCode(pw) {
   const code = makeRecoveryCode();
   try {
-    const a = getAuth();
-    await sb(`/rest/v1/profiles?id=eq.${a.userId}`, { method: 'PATCH', token: await accessToken(), body: { recovery_hash: await sha256Hex(code.replace(/-/g, '')) }, headers: { Prefer: 'return=minimal' } });
+    const a = getAuth(), hash = await sha256Hex(code.replace(/-/g, ''));
+    try {
+      if (await sb('/rest/v1/rpc/notfall_code_setzen', { method: 'POST', token: await accessToken(), body: { passwort: pw || '', code_hash: hash } }) !== true) throw new ApiError(403, 'falsch');
+    } catch (e) {
+      if (e.status !== 404 && e.code !== 'PGRST202') throw e; // Server noch ohne die neue Funktion: wie früher
+      await sb(`/rest/v1/profiles?id=eq.${a.userId}`, { method: 'PATCH', token: await accessToken(), body: { recovery_hash: hash }, headers: { Prefer: 'return=minimal' } });
+    }
     return code;
-  } catch (e) { toast('Notfall-Code konnte nicht gespeichert werden'); return ''; }
+  } catch (e) { toast('Der Notfall-Code konnte nicht gespeichert werden. Erstelle ihn später in den Einstellungen unter „Konto“.'); return ''; }
 }
-async function showRecovery() {
-  const code = await neuerNotfallCode();
+async function showRecovery(pw) {
+  const code = await neuerNotfallCode(pw);
   if (!code) { afterLogin(); return; }
   document.body.classList.add('logged-out'); applyTheme();
   $('#login').hidden = false;
@@ -1811,7 +1858,7 @@ $('#login-forgot').addEventListener('click', () => {
   loginError('', '#login-reset');
   (r.username.value ? r.code : r.username).focus();
 });
-$('#login-reset-back').addEventListener('click', () => loginPanel('#login-account'));
+$('#login-reset-back').addEventListener('click', () => (isAccount() ? enterApp() : loginPanel('#login-account')));
 $('#login-reset').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
@@ -1820,7 +1867,7 @@ $('#login-reset').addEventListener('submit', (e) => {
   const pw = f.password.value;
   if (!USERNAME_RE.test(username)) return loginError('Bitte gib deinen Benutzernamen ein.', '#login-reset');
   if (code.replace(/-/g, '').length !== 16) return loginError('Der Code hat 16 Zeichen, z. B. ABCD-EFGH-JKLM-NPQR.', '#login-reset');
-  if (pw.length < 8) return loginError('Das neue Passwort braucht mindestens 8 Zeichen.', '#login-reset');
+  if (passwortSchwach(pw, username)) return loginError(passwortSchwach(pw, username), '#login-reset');
   withBusy($('#login-reset .login-btn.primary'), async () => {
     try {
       const ok = await sb('/rest/v1/rpc/reset_password_with_code', { method: 'POST', body: { name: username, code: code.replace(/-/g, ''), new_password: pw } });
@@ -1851,29 +1898,62 @@ function markDirty() {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => pushNow(), 2000);
 }
+let letzterPush = Promise.resolve();
+const basisLesen = () => { try { return JSON.parse(localStorage.getItem(BASIS_KEY)); } catch (e) { return null; } };
+const basisMerken = (daten) => { try { localStorage.setItem(BASIS_KEY, JSON.stringify(agAbdruck(daten))); } catch (e) { localStorage.removeItem(BASIS_KEY); } };
+// Gerade offen oder am Tippen? Dann nichts unter den Fingern austauschen
+const mittendrin = () => { const a = document.activeElement; return !!document.querySelector('dialog[open]') || !!(a?.matches?.('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, select, [contenteditable="true"]') && a.getClientRects().length); };
+const fremdeDaten = () => { const o = getSync().owner; return !!o && o !== getAuth()?.userId; };
 async function pushNow(force = false, leaving = false) {
-  if (!isAccount() || (syncing && !force && !leaving)) return false;
+  if (!isAccount() || fremdeDaten()) return false; // Daten eines anderen Kontos gehen nie von selbst hoch (syncAfterLogin fragt)
+  if (syncing && !leaving) { if (!force) return false; await letzterPush; }
   clearTimeout(pushTimer);
   syncing = true;
-  // Merkt sich, welcher Stand hochgeladen wird: Kommt währenddessen eine neue Änderung
-  // (z. B. ein Kauf im Nico-Shop), bleibt "dirty" stehen und sie wird gleich nachgeschoben.
-  const rev = getSync().rev || 0;
+  return letzterPush = pushen(force, leaving).finally(() => { syncing = false; refreshAccountCard(); });
+}
+async function pushen(force, leaving, versuch = 0) {
   try {
-    const a = getAuth();
-    const now = new Date().toISOString();
-    await sb('/rest/v1/planner?on_conflict=user_id', {
-      method: 'POST', token: await accessToken(), keepalive: leaving,
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: { user_id: a.userId, data: state, updated_at: now },
-    });
+    const a = getAuth(), token = await accessToken(), alt = getSync();
+    // Merkt sich, welcher Stand hochgeladen wird: Kommt währenddessen eine neue Änderung
+    // (z. B. ein Kauf im Nico-Shop), bleibt "dirty" stehen und sie wird gleich nachgeschoben.
+    const rev = alt.rev || 0, stand = JSON.parse(JSON.stringify(state)), now = new Date().toISOString();
+    // Nur ersetzen, wenn im Konto noch der Stand liegt, den dieses Gerät kennt. Sonst war ein anderes Gerät schneller
+    const rows = alt.serverAt
+      ? await sb(`/rest/v1/planner?user_id=eq.${a.userId}&updated_at=eq.${encodeURIComponent(alt.serverAt)}&select=updated_at`, { method: 'PATCH', token, keepalive: leaving, headers: { Prefer: 'return=representation' }, body: { data: stand, updated_at: now } })
+      : await sb('/rest/v1/planner?on_conflict=user_id&select=updated_at', { method: 'POST', token, keepalive: leaving, headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: { user_id: a.userId, data: stand, updated_at: now } });
+    if (!rows?.length) {
+      if (leaving || versuch > 3) return false; // bleibt "dirty", beim nächsten Öffnen geht es weiter
+      const row = await fetchRemote();
+      if (!row) { setSync({ serverAt: null }); return pushen(force, leaving, versuch + 1); }
+      return await zusammen(row, force) ? pushen(force, leaving, versuch + 1) : !getSync().dirty;
+    }
     const changed = (getSync().rev || 0) !== rev;
-    setSync({ dirty: changed, serverAt: now, lastSync: Date.now(), error: '' });
+    basisMerken(stand);
+    setSync({ dirty: changed, serverAt: rows[0].updated_at, owner: a.userId, lastSync: Date.now(), error: '' });
     if (changed) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushNow(), 1000); }
     return true;
   } catch (e) {
     setSync({ error: e.code === 'offline' ? 'offline' : 'fehler' });
     return false;
-  } finally { syncing = false; refreshAccountCard(); }
+  }
+}
+// Im Konto liegt ein neuerer Stand von einem anderen Gerät. Gibt true zurück, wenn danach hochgeladen werden soll
+async function zusammen(row, force) {
+  const dort = normalize(row.data);
+  if (agText(dort) === agText(state)) { basisMerken(dort); setSync({ dirty: false, serverAt: row.updated_at, lastSync: Date.now(), error: '' }); return false; }
+  if (!hasData(row.data) && !dort.geleert) { setSync({ serverAt: row.updated_at }); return true; }
+  if (!force && mittendrin()) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushNow(), 4000); return false; }
+  const basis = basisLesen();
+  let neu = state;
+  if (basis) neu = agZusammen(basis, state, dort);
+  else if (await askWhichData(row) === 'server') { applyRemote(row); return false; }
+  applyingRemote = true;
+  state = normalize(neu); save();
+  applyingRemote = false;
+  basisMerken(dort); setSync({ dirty: true, serverAt: row.updated_at, rev: (getSync().rev || 0) + 1 });
+  applyTheme(); render();
+  if (basis) toast('Änderungen von einem anderen Gerät übernommen');
+  return true;
 }
 async function fetchRemote() {
   const a = getAuth();
@@ -1908,19 +1988,54 @@ function applyRemote(row) {
   save();
   applyingRemote = false;
   if (kept) setTimeout(() => { markDirty(); }, 0);
-  setSync({ dirty: false, serverAt: row.updated_at, lastSync: Date.now(), error: '' });
+  basisMerken(state);
+  setSync({ dirty: false, serverAt: row.updated_at, owner: getAuth()?.userId, lastSync: Date.now(), error: '' });
   adoptUsername();
   applyTheme();
   render();
 }
-// Direkt nach dem Anmelden: Konto-Daten und Geräte-Daten zusammenbringen
+// Direkt nach dem Anmelden: Konto-Daten und Geräte-Daten zusammenbringen. Gibt 'leer' oder 'abmelden' zurück, wenn hier Daten eines anderen Kontos lagen
+let neuLaden = false;
 async function syncAfterLogin() {
   let row = null;
-  try { row = await fetchRemote(); } catch (e) { return; }
-  if (!row || !hasData(row.data)) { await pushNow(true); return; }
-  if (!hasData(state) || JSON.stringify(row.data) === JSON.stringify(state)) { applyRemote(row); return; }
-  const choice = await askWhichData(row);
-  if (choice === 'server') applyRemote(row); else await pushNow(true);
+  try { row = await fetchRemote(); } catch (e) { return ''; }
+  const voll = !!row && hasData(row.data), fremd = fremdeDaten();
+  if (fremd && hasData(state)) {
+    const wahl = await fremdFrage(voll);
+    if (wahl === 'abmelden') return wahl;
+    if (wahl === 'leer') {
+      applyingRemote = true; state = defaultState(); save(); applyingRemote = false;
+      geraetLeeren([STORAGE_KEY, AUTH_KEY]); neuLaden = true;
+    }
+    setSync({ owner: getAuth().userId, serverAt: null, dirty: false, offen: false }); localStorage.removeItem(BASIS_KEY);
+    if (voll) applyRemote(row); else await pushNow(true);
+    return wahl;
+  }
+  if (fremd) localStorage.removeItem(BASIS_KEY);
+  setSync({ owner: getAuth().userId, ...(fremd ? { serverAt: null } : {}) });
+  if (!voll) { if (row) setSync({ serverAt: row.updated_at }); await pushNow(true); return ''; }
+  if (!hasData(state) || agText(normalize(row.data)) === agText(state)) { applyRemote(row); return ''; }
+  if (basisLesen()) { await pushNow(true); return ''; } // Anmeldung war nur abgelaufen: beide Stände zusammenführen
+  if (await askWhichData(row) === 'server') applyRemote(row);
+  else { basisMerken(normalize(row.data)); setSync({ serverAt: row.updated_at }); await pushNow(true); }
+  return '';
+}
+// Auf diesem Gerät liegen noch Daten eines anderen Kontos (geteiltes Tablet): fragen, statt sie ins neue Konto zu laden
+function fremdFrage(voll) {
+  const knopf = (wert, text, cls = 'btn') => el('button', { value: wert, class: cls }, text);
+  const d = el('dialog', { 'aria-labelledby': 'fremd-titel' }, el('form', { method: 'dialog', class: 'dlg' }, el('h2', { id: 'fremd-titel' }, 'Hier liegen Daten von einem anderen Konto'),
+    el('p', {}, 'Auf diesem Gerät war vorher ein anderes Konto angemeldet. Dessen Einträge sind noch hier gespeichert, zum Beispiel Noten und Termine.'),
+    el('p', { class: 'muted small' }, getSync().offen ? 'Achtung: Die letzten Änderungen des anderen Kontos sind noch nicht hochgeladen. Wenn du sie von hier entfernst, sind sie weg.' : 'Im anderen Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde von diesem Gerät gehen verloren.'),
+    el('div', { class: 'dlg-actions col' }, knopf('leer', voll ? 'Hier entfernen und mein Konto laden' : 'Hier entfernen und leer anfangen', 'btn primary'), voll ? knopf('abmelden', 'Abbrechen und wieder abmelden') : knopf('nehmen', 'Das sind meine Daten, übernehmen'))));
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  document.body.append(d); d.showModal();
+  return new Promise((fertig) => d.addEventListener('close', () => { d.remove(); fertig(d.returnValue || (voll ? 'abmelden' : 'nehmen')); }));
+}
+// Alles von NextClassmate aus dem Speicher dieses Geräts nehmen, außer dem, was in „bleibt“ steht und den Entscheidungen zu Alter und Statistik
+function geraetLeeren(bleibt = []) {
+  const immer = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2', 'schulplaner.sterne', ...bleibt];
+  Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !immer.includes(k)).forEach((k) => localStorage.removeItem(k));
+  sessionStorage.clear();
 }
 function askWhichData(row) {
   const d = $('#dlg-sync');
@@ -1937,10 +2052,11 @@ function askWhichData(row) {
 async function syncNow({ quiet = true } = {}) {
   if (!isAccount() || syncing) return;
   try {
+    if (fremdeDaten()) { if (!mittendrin() && await syncAfterLogin() === 'abmelden') await abmelden(); else if (neuLaden) location.reload(); return; }
     if (getSync().dirty) { await pushNow(); if (!quiet) toast('Synchronisiert'); return; }
     const row = await fetchRemote();
-    if (row && row.updated_at !== getSync().serverAt && hasData(row.data) && !getSync().dirty) {
-      if (!document.querySelector('dialog[open]')) { applyRemote(row); if (!quiet) toast('Neue Daten geladen'); }
+    if (row && row.updated_at !== getSync().serverAt && (hasData(row.data) || (row.data?.geleert && row.data.geleert !== state.geleert)) && !getSync().dirty) {
+      if (!mittendrin()) { applyRemote(row); if (!quiet) toast('Neue Daten geladen'); }
     } else if (!row) await pushNow();
     else { setSync({ lastSync: Date.now(), error: '' }); if (!quiet) toast('Alles aktuell'); }
   } catch (e) {
@@ -1952,6 +2068,20 @@ async function syncNow({ quiet = true } = {}) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); else if (getSync().dirty) pushNow(false, true); });
 window.addEventListener('pagehide', () => { if (isAccount() && getSync().dirty) pushNow(false, true); });
 window.addEventListener('online', () => syncNow());
+// Zweites Fenster der App: Änderungen übernehmen, sonst überschreibt das ältere Fenster sie beim nächsten Speichern
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY || !e.newValue) return;
+  try { state = normalize(JSON.parse(e.newValue)); } catch (x) { return; }
+  if (!mittendrin()) { applyTheme(); render(); }
+});
+
+// Sitzung beenden, auf dem Server und hier. „owner“ bleibt stehen: So landen diese Daten nicht im Konto des Nächsten
+async function abmelden(offen = getSync().offen || false) {
+  try { await sb('/auth/v1/logout?scope=local', { method: 'POST', token: await accessToken(), body: {} }); } catch (e) { /* offline: Hier ist trotzdem abgemeldet */ }
+  const wer = getAuth()?.username;
+  setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null, offen }); localStorage.removeItem(BASIS_KEY);
+  showLogin(wer);
+}
 
 /* --- Konto-Karte in den Einstellungen --- */
 function refreshAccountCard() {
@@ -1970,20 +2100,16 @@ function refreshAccountCard() {
     box.replaceChildren(
       btn('Jetzt synchronisieren', () => syncNow({ quiet: false }), 'btn primary'),
       btn('Benutzernamen ändern', () => openRename()),
-      btn('Passwort ändern', () => { const f = $('form', $('#dlg-password')); f.reset(); $('#pw-msg').textContent = ''; $('#dlg-password').showModal(); }),
-      btn('Neuen Notfall-Code erstellen', async () => { if (confirm('Neuen Notfall-Code erstellen? Der alte Code gilt danach nicht mehr.')) await showRecovery(); }),
+      btn('Passwort ändern', () => { const f = $('form', $('#dlg-password')); f.reset(); f.username.value = a.username; $('#pw-msg').textContent = ''; $('#dlg-password').showModal(); }),
+      btn('Neuen Notfall-Code erstellen', () => { const f = $('form', $('#dlg-notfall')); f.reset(); f.username.value = a.username; $('#notfall-msg').textContent = ''; $('#dlg-notfall').showModal(); }),
       btn('Abmelden', async () => {
         if (getSync().dirty) await pushNow(true);
         const gesichert = !getSync().dirty && !getSync().error, wer = daIch(), dateien = await daZahl();
-        // Die Anmeldung auch auf dem Server beenden, sonst gilt ihr Schlüssel weiter
-        try { await sb('/auth/v1/logout?scope=local', { method: 'POST', token: await accessToken(), body: {} }); } catch (e) { /* offline: Hier ist trotzdem abgemeldet */ }
-        setAuth(null); setSync({ dirty: false, serverAt: null, lastSync: null });
+        await abmelden(!gesichert);
         // Auf geteilten Geräten sollen Noten und Termine nicht für den Nächsten liegen bleiben
         if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.' + (dateien ? ` Auch deine Ordner mit ${dateien === 1 ? 'einer Datei' : `${dateien} Dateien`} werden gelöscht. Sie liegen nur hier und nicht im Konto.` : ''))) {
           state = defaultState(); save();
-          const bleibt = [AGE_KEY, 'schulplaner.hadAccount', 'schulplaner.noStats', 'schulplaner.statsV2'];
-          Object.keys(localStorage).filter((k) => k.startsWith('schulplaner.') && !bleibt.includes(k)).forEach((k) => localStorage.removeItem(k));
-          sessionStorage.clear(); if (typeof lpErinnernWeg === 'function') await lpErinnernWeg(); await daAllesWeg(wer); location.reload(); return;
+          geraetLeeren(); if (typeof lpErinnernWeg === 'function') await lpErinnernWeg(); await daAllesWeg(wer); location.reload(); return;
         }
         showLogin(a.username);
       }),
@@ -2028,7 +2154,8 @@ function worldBoardCard(box, unit = 'P.') {
             : !wb?.top?.length ? el('p', { class: 'muted small' }, 'Noch keine Ergebnisse. Du bist der Erste!')
               : el('div', {}, el('ol', { class: 'rank-list' }, wb.top.map(row)),
                 wb.me && !wb.top.some((x) => x.me) ? el('p', { class: 'wb-me' }, `Du bist auf Platz ${wb.me.rank} von ${wb.players} mit ${Number(wb.me.best).toLocaleString('de-DE')} ${unit}`)
-                  : wb.players ? el('p', { class: 'muted small' }, `${wb.players} ${wb.players === 1 ? 'Spieler' : 'Spieler'} weltweit`) : null));
+                  : wb.players ? el('p', { class: 'muted small' }, `${wb.players} ${wb.players === 1 ? 'Spieler' : 'Spieler'} weltweit`) : null,
+                el('p', { class: 'small' }, el('a', { class: 'muted', href: `mailto:moldoc.kontakt@icloud.com?subject=${encodeURIComponent('Benutzernamen melden')}&body=${encodeURIComponent('Dieser Name in der Bestenliste ist nicht in Ordnung:\n\nWarum:\n')}` }, 'Unpassenden Namen melden'))));
 }
 // Benutzernamen ändern (Server-Funktion change_username, siehe supabase/benutzername.sql)
 function openRename() {
@@ -2066,16 +2193,16 @@ async function changeUsername(raw, msg) {
   }
 }
 async function deleteAccount() {
-  if (!confirm('Konto wirklich löschen? Deine Daten im Konto werden gelöscht. Auf diesem Gerät bleiben sie erhalten.')) return;
+  if (!confirm(`Konto @${getAuth()?.username} wirklich für immer löschen? Dein Benutzername, deine Einträge im Konto und deine Plätze in der Bestenliste werden gelöscht. Auf diesem Gerät bleiben deine Einträge erhalten.`)) return;
   try {
     await sb('/rest/v1/rpc/delete_my_account', { method: 'POST', token: await accessToken(), body: {} });
     const wer = daIch();
     setAuth({ mode: 'local', at: new Date().toISOString() });
-    setSync({ dirty: false, serverAt: null, lastSync: null });
+    setSync({ dirty: false, serverAt: null, lastSync: null, owner: null }); localStorage.removeItem(BASIS_KEY);
     daUmziehen(wer, 'geraet').catch(() => {}); // Die Ordner bleiben auf dem Gerät erhalten, jetzt ohne Konto
     toast('Konto gelöscht');
     refreshAccountCard();
-  } catch (e) { toast('Löschen hat nicht geklappt'); }
+  } catch (e) { toast(e.code === 'offline' ? 'Dafür brauchst du Internet. Dein Konto ist noch da.' : 'Löschen hat nicht geklappt. Dein Konto ist noch da.'); }
 }
 
 
@@ -2310,6 +2437,7 @@ function testItem(e) {
 let viewingTest = null;
 const dlgTestView = $('#dlg-test-view');
 function viewTest(e) {
+  if (e.type === 'referat') { refAuf(e); return; }
   viewingTest = e;
   $('#tv-type').textContent = EVENT_TYPES[e.type] || 'Test';
   $('#tv-type').className = `pill ${e.type}`;

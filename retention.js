@@ -1,4 +1,4 @@
-/* NextClassmate – Dranbleiben: Onboarding vor der Anmeldung, Bewertung nach dem ersten Erfolg,
+/* NextClassmate – Dranbleiben: Onboarding vor der Anmeldung, Sternebewertung nach fünf Minuten,
    verständliche Fehler, Absturzberichte, anonyme Absprung-Statistik, Feedback, „Willkommen zurück“ */
 'use strict';
 
@@ -45,6 +45,7 @@ const ncOnce = (key, fn) => { const k = `schulplaner.once.${key}`; if (localStor
 
 /* ---------- Fehler: verständlich melden, Bericht speichern ---------- */
 function ncCrash(msg, src) {
+  if (/JSON/.test(msg)) msg = String(msg).replace(/(["'“„`]).*["'”“`]/s, '$1…$1'); // Beim Lesen kaputter Daten zitiert der Browser sie. Das darf nicht in den Bericht
   let list = []; try { list = JSON.parse(localStorage.getItem('schulplaner.crashes')) || []; } catch (e) { list = []; }
   list.unshift({ at: new Date().toISOString(), msg: String(msg).slice(0, 200), src: String(src || '').slice(0, 120), v: NC_VER, view: typeof currentView === 'string' ? currentView : '' });
   localStorage.setItem('schulplaner.crashes', JSON.stringify(list.slice(0, 20)));
@@ -53,7 +54,7 @@ function ncCrash(msg, src) {
 }
 addEventListener('error', (e) => { if (!e.message || /ResizeObserver loop/.test(e.message)) return; ncCrash(e.message, `${(e.filename || '').split('/').pop().split('?')[0]}:${e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && typeof r === 'object' && 'status' in r) return; if (r?.name === 'AbortError' || r?.name === 'NotAllowedError') return; ncCrash(r?.message || String(r), 'promise'); });
-addEventListener('offline', () => toast?.('📡 Du bist offline. Alles auf deinem Gerät funktioniert weiter, Klasse und Bestenliste kommen zurück, sobald du wieder Netz hast.'));
+addEventListener('offline', () => toast?.('📡 Du bist offline. Alles auf deinem Gerät funktioniert weiter. Wetter und Bestenliste kommen zurück, sobald du wieder Netz hast.'));
 addEventListener('online', () => { toast?.('✅ Wieder online'); ncFlush(); });
 
 /* ---------- Leere Seiten: mit Beispiel und klarem nächsten Schritt ---------- */
@@ -75,22 +76,18 @@ function ncOnboarding() {
   ncTrack('onboard', 'slide_1');
 }
 
-/* ---------- Erster Erfolg: dann (und erst dann) nach Bewertung und Erinnerungen fragen ---------- */
+/* ---------- Erster Erfolg: erst danach fragt die App nach Erinnerungen (maybeAskNotify in app.js) ---------- */
 function ncWin(reason) {
   if (!localStorage.getItem('schulplaner.firstwin')) { localStorage.setItem('schulplaner.firstwin', new Date().toISOString()); ncTrack('first_win', reason || ''); }
-  const wins = Number(localStorage.getItem('schulplaner.wins') || 0) + 1; localStorage.setItem('schulplaner.wins', String(wins));
-  const r = localStorage.getItem('schulplaner.rated');
-  // Erst fragen, wenn man die App ein paar Tage kennt
-  const kennt = wins >= 5 && Date.now() - Date.parse(localStorage.getItem('schulplaner.firstwin')) > 2 * 864e5;
-  if (!kennt) return;
-  if (!r || (r === 'later' && wins >= 6 && !localStorage.getItem('schulplaner.rated2'))) setTimeout(ncAskRating, 3200);
 }
+let ncGefragt = false; // höchstens eine Frage (Statistik oder Sterne) pro Besuch
 const ncStatsFrage = () => localStorage.getItem('schulplaner.noStats') == null || (ncStatsOn() && localStorage.getItem('schulplaner.statsV2') == null);
 // Einmal freundlich fragen, ob man die Nutzungsstatistik teilen möchte (Einwilligung, Standard: aus)
 function ncAskStats() {
-  if (!ncStatsFrage() || !ncCanSend()) return;
+  if (ncGefragt || !ncStatsFrage() || !ncCanSend()) return;
   // Nur auf „Heute“ und wenn sonst nichts offen ist, damit die Frage niemanden beim Lernen stört
   if (currentView !== 'today' || ncBusy() || document.hidden || document.activeElement?.matches('input, textarea, select, [contenteditable]')) { clearTimeout(ncAskStats.t); ncAskStats.t = setTimeout(ncAskStats, 15000); return; }
+  ncGefragt = true;
   const schon = ncStatsOn();
   const dlg = el('dialog', { class: 'nc-sheet' });
   const answer = (yes) => { if (!schon) localStorage.setItem('schulplaner.noStats', yes ? '0' : '1'); localStorage.setItem('schulplaner.statsV2', yes ? '1' : '0'); if (yes) toast?.('Danke, das hilft uns sehr 💜'); dlg.close(); };
@@ -107,26 +104,66 @@ function ncAskStats() {
 ncDanach(() => { if (typeof earnTrophy !== 'function') return; const orig = earnTrophy; earnTrophy = function (n, reason) { const got = orig(n, reason); if (got > 0) ncWin(reason); return got; }; });
 
 function ncBusy() { return currentView === 'schnell' || document.querySelector('dialog[open]') || !document.getElementById('tutorial')?.hidden || document.body.classList.contains('logged-out') || (typeof sp !== 'undefined' && ((sp.game && !sp.game.over) || (sp.cool?.id && !sp.cool.over))); }
-function ncAskRating() {
-  if (localStorage.getItem('schulplaner.rated') && localStorage.getItem('schulplaner.rated') !== 'later') return;
-  if (ncBusy()) { clearTimeout(ncAskRating.t); ncAskRating.t = setTimeout(ncAskRating, 15000); return; }
-  if (localStorage.getItem('schulplaner.rated') === 'later') localStorage.setItem('schulplaner.rated2', '1');
-  const dlg = el('dialog', { class: 'nc-sheet' });
-  const done = (val) => { localStorage.setItem('schulplaner.rated', val); ncTrack('rating', val); };
-  const close = () => { dlg.close(); setTimeout(() => { dlg.remove(); if (typeof maybeAskNotify === 'function') maybeAskNotify(); }, 300); };
-  const step1 = () => dlg.replaceChildren(el('div', { class: 'nc-sheet-in' },
-    el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('div', { class: 'nc-big' }, '🎉'), el('h2', {}, 'Eine kurze Frage'), el('p', { class: 'muted' }, 'Wie gefällt dir NextClassmate bisher?'),
-    el('div', { class: 'nc-moods' }, [['😍', 'Super', 'love'], ['🙂', 'Ganz gut', 'ok'], ['😕', 'Nicht so', 'meh']].map(([e, t, v]) => el('button', { class: 'nc-mood', onclick: () => { done(v); if (v === 'love') step2(); else ncFeedbackForm(dlg, v, close); } }, el('span', {}, e), el('small', {}, t)))),
-    el('button', { class: 'btn nc-later', onclick: () => { done('later'); close(); } }, 'Später')));
-  const step2 = () => dlg.replaceChildren(el('div', { class: 'nc-sheet-in' },
-    el('div', { class: 'nc-big' }, '💜'), el('h2', {}, 'Danke, das freut uns riesig!'), el('p', { class: 'muted' }, 'Am meisten hilft es, wenn du NextClassmate deinen Freunden aus der Klasse zeigst.'),
-    el('button', { class: 'btn primary wide-btn', onclick: async () => { ncTrack('rating', 'share'); try { if (navigator.share) await navigator.share({ title: 'NextClassmate', text: 'Stundenplan, Hausaufgaben und Lernspiele in einer App 🦡', url: APP_URL }); else { await navigator.clipboard.writeText(APP_URL); toast?.('Link kopiert ✓'); } } catch (e) { /* abgebrochen */ } close(); } }, '📤 Mit Freunden teilen'),
-    el('button', { class: 'btn nc-later', onclick: close }, 'Fertig')));
-  step1(); document.body.append(dlg); dlg.showModal(); if (typeof sfx === 'function') sfx('win');
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!localStorage.getItem('schulplaner.rated')) done('later'); close(); });
+
+/* ---------- Sternebewertung: nach fünf Minuten in der App, nur für uns (steht im Admin-Board unter „Feedback“) ----------
+   Auf dem Gerät gemerkt wird nur, was jemand selbst antippt (§ 25 Abs. 2 Nr. 2 TDDDG), unter schulplaner.sterne: „ja“ = abgeschickt,
+   „nein“ = „Nicht mehr fragen“, ein Tag = „In einer Woche fragen“. Wer das Fenster nur schließt, hinterlässt nichts und wird beim nächsten Besuch gefragt.
+   Verschickt wird sie als Feedback mit dem Anfang „sterne4: “, das liest admin/admin.js wieder aus.
+   Unter 16 kommt die Frage nie, denn dort schickt die App nichts an den Server. */
+const STERNE_KEY = 'schulplaner.sterne', STERNE_NACH = 5 * 60, STERNE_WORT = ['', 'Gar nicht gut', 'Nicht so gut', 'Ganz okay', 'Gut', 'Richtig gut'];
+function ncSterneDarf() {
+  const s = localStorage.getItem(STERNE_KEY);
+  return !ncGefragt && s !== 'ja' && s !== 'nein' && (!s || todayIso() >= s) && ncCanSend() && localStorage.getItem('schulplaner.age') === 'ok';
+}
+// Nur auf ruhigen Übersichten, nie mitten in einer Aufgabe, einem Spiel oder beim Tippen
+const ncSterneStoert = () => !['today', 'homework', 'timetable', 'grades', 'lernplan', 'dateien', 'settings'].includes(currentView) || ncBusy() || document.hidden || !navigator.onLine || !!document.activeElement?.matches('input, textarea, select, [contenteditable]');
+let ncSekunden = 0; // steht nur im Arbeitsspeicher und zählt nur, solange die App zu sehen ist
+const ncSterneUhr = setInterval(() => {
+  if (document.hidden || document.body.classList.contains('logged-out')) return;
+  ncSekunden += 5;
+  if (ncSekunden < STERNE_NACH) return;
+  if (!ncSterneDarf()) { clearInterval(ncSterneUhr); return; }
+  if (!ncSterneStoert()) { clearInterval(ncSterneUhr); ncAskSterne(); }
+}, 5000);
+function ncAskSterne() {
+  ncGefragt = true;
+  const dlg = el('dialog', { class: 'nc-sheet', 'aria-labelledby': 'nc-st-titel' });
+  let wert = 0;
+  const merken = (was) => { localStorage.setItem(STERNE_KEY, was); dlg.close(); };
+  const wort = el('p', { class: 'nc-st-wort', 'aria-hidden': 'true' }, 'Tipp auf einen Stern');
+  const reihe = el('div', { class: 'nc-sterne', role: 'radiogroup', 'aria-label': 'Sterne' }, [1, 2, 3, 4, 5].map((n) => el('label', {},
+    el('input', { type: 'radio', name: 'nc-stern', value: n, 'aria-label': `${n} ${n === 1 ? 'Stern' : 'Sterne'}, ${STERNE_WORT[n]}`, onchange: () => {
+      wert = n; wort.textContent = STERNE_WORT[n]; mehr.hidden = false; senden.disabled = false;
+      [...reihe.children].forEach((l, i) => l.classList.toggle('an', i < n));
+    } }), uiIcon('star'))));
+  const text = el('textarea', { rows: 3, maxlength: 280, class: 'nc-ta', id: 'nc-st-text', placeholder: 'Zum Beispiel: Mir fehlt …' });
+  const mehr = el('div', { class: 'nc-st-mehr', hidden: true }, el('label', { for: 'nc-st-text' }, 'Was sollen wir verbessern? ', el('span', { class: 'muted' }, '(freiwillig)')), text,
+    el('p', { class: 'muted small' }, 'Bitte nichts Privates: keine Namen, keine Kontaktdaten, nichts über Gesundheit, Familie oder andere Leute.'));
+  const senden = el('button', { class: 'btn primary wide-btn', disabled: true, onclick: async () => {
+    const privat = ncPrivat(text.value);
+    if (privat) { fehler.textContent = ncPrivatText(privat); text.focus(); return; }
+    fehler.textContent = ''; senden.disabled = true; senden.textContent = 'Wird gesendet …';
+    const ok = await ncFeedbackSenden(`sterne${wert}: ${text.value.trim()}`);
+    if (ok) { merken('ja'); toast('Danke! Deine Bewertung ist angekommen.'); return; }
+    senden.disabled = false; senden.textContent = 'Abschicken';
+    fehler.textContent = 'Das hat nicht geklappt. Versuch es gleich nochmal.';
+  } }, 'Abschicken');
+  const fehler = el('p', { class: 'small nc-st-fehler', role: 'alert' });
+  dlg.append(el('div', { class: 'nc-sheet-in' },
+    el('div', { class: 'nc-grab', 'aria-hidden': 'true' }), el('h2', { id: 'nc-st-titel', tabindex: '-1', autofocus: '', style: 'outline:0' }, 'Wie findest du NextClassmate?'),
+    reihe, wort, mehr, fehler, senden,
+    el('div', { class: 'row gap' },
+      el('button', { class: 'btn nc-later grow', onclick: () => { const d = new Date(); d.setDate(d.getDate() + 7); merken(iso(d)); } }, 'In einer Woche fragen'),
+      el('button', { class: 'btn nc-later grow', onclick: () => merken('nein') }, 'Nicht mehr fragen')),
+    el('p', { class: 'muted small' }, 'Freiwillig und ohne deinen Namen. Nur wir sehen deine Bewertung. Damit wir nicht noch einmal fragen, merkt sich die App deine Wahl auf diesem Gerät. ', el('a', { href: 'rechtliches.html#sterne', target: '_blank', rel: 'noopener' }, 'Mehr dazu'))));
+  dlg.addEventListener('close', () => setTimeout(() => dlg.remove(), 300));
+  document.body.append(dlg); dlg.showModal();
 }
 
 /* ---------- Feedback in der App (anonym), E-Mail bleibt als Alternative ---------- */
+// Kontaktdaten und eigene Namen gehören nicht ins anonyme Feedback. Geprüft wird nur auf dem Gerät, vor dem Abschicken
+const ncPrivat = (t) => (/\S+@\S+\.\w{2,}/.test(t) ? 'eine E-Mail-Adresse' : /(^|\s)@[\w.]{3,}/.test(t) ? 'einen Profilnamen' : /(^|[^\d.,])(\+|0)\d[\d\s/().-]{5,}\d/.test(t.replace(/\b\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?/g, '')) ? 'eine Telefonnummer' : /\b(ich hei(ß|ss)e|mein name ist)\s+\S/i.test(t) ? 'deinen Namen' : '');
+const ncPrivatText = (was) => `Dein Text enthält wohl ${was}. Lösch das bitte, dann kannst du ihn abschicken.`;
 const ncCanSend = () => !ncOff && typeof accountsOn === 'function' && accountsOn();
 function ncFeedbackForm(dlg, mood, onDone) {
   const ta = el('textarea', { rows: 4, maxlength: 280, placeholder: mood === 'bug' ? 'Was ist passiert? Wo hast du getippt?' : 'Was sollen wir besser machen? Was fehlt dir?', class: 'nc-ta' });
@@ -138,6 +175,7 @@ function ncFeedbackForm(dlg, mood, onDone) {
     el('div', { class: 'row gap' },
       ncCanSend() && el('button', { class: 'btn primary grow', onclick: async (ev) => {
         const knopf = ev.currentTarget, txt = ta.value.trim(); if (!txt) { ta.focus(); toast?.('Schreib kurz, was dir auffällt 🙂'); return; }
+        if (ncPrivat(txt)) { ta.focus(); toast?.(ncPrivatText(ncPrivat(txt))); return; }
         let crash = ''; if (withCrash.checked) { try { const c = (JSON.parse(localStorage.getItem('schulplaner.crashes')) || [])[0]; if (c) crash = ` | Fehler: ${c.msg} @ ${c.src}`; } catch (e) { /* egal */ } }
         knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
         const ok = await ncFeedbackSenden(`${mood}: ${txt}${crash}`); knopf.disabled = false; knopf.textContent = 'Abschicken';

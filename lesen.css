@@ -1,0 +1,24 @@
+/* NextClassmate – Leichter lesen: mehr Abstand (html.luft) und große Schrift (html.gross, neu.css). Lädt nach design.css.
+   Schalter in den Einstellungen unter „Leichter lesen“, Code in hilfe.js. „Mehr Abstand“ bleibt nur auf dem Gerät. */
+
+/* Überall: etwas Luft zwischen Buchstaben, Wörtern und Zeilen. Zeichnungen, Formeln, Tasten und das Raster vom Stundenplan bleiben, wie sie sind */
+.luft :is(main, dialog) :not(svg, svg *, .katex, .katex *, .tt-wrap *, .tb, .tb *, .ck, .ck *, .wz-key, canvas) { letter-spacing: .02em !important; word-spacing: .08em; hyphens: manual !important; }
+.luft :is(main, dialog) :is(p, li, dd, small, .muted):not(.tb *, .tt-wrap *) { line-height: 1.6; }
+.luft :is(main, dialog) :is(h1, h2, h3):not(.tb *) { line-height: 1.3; }
+
+/* Lesetexte: Lernzettel, Aufgaben und Karteikarten ohne Serifen, linksbündig und mit viel Platz */
+.luft :is(.w-body, .w-q, .w-a, .flash .face, .w-kurz) { font-family: var(--font); line-height: 1.85; text-align: left; }
+.luft .flash .face { text-align: center; }
+.luft :is(.w-body, .w-q, .w-a, .flash .face, .w-kurz):not(.katex), .luft :is(.w-body, .w-q, .w-a, .flash .face, .w-kurz) :not(svg, svg *, .katex, .katex *, code, code *) { letter-spacing: .05em !important; word-spacing: .16em; }
+.luft :is(.w-body, .w-q, .w-a) :is(p, li) { line-height: 1.85; } .luft :is(.w-body, .w-a) p { margin-block: 0 1.4em; } .luft .w-body li + li { margin-top: .6em; }
+.luft :is(.w-body, .w-q, .w-a) em:not(.katex *) { font-style: normal; font-weight: 650; }
+
+/* Große Schrift auch im Lernplan, in den Ordnern und in den übrigen Leseseiten */
+.gross :is(#view-lernplan, #view-dateien, #view-schnell, #view-lerntyp, #view-spick, #view-rekorde) { zoom: 1.16; }
+.gross .lp-wahl { flex-wrap: wrap; overflow: visible; } .gross .lp-wahl > div { flex: 1 0 100%; }
+@media (max-width: 560px) { .gross .tb-buehne { --zeile: 41px; } .gross .haupt-tabs:has(button:nth-child(3)) { gap: 0; } .gross .haupt-tabs:not(:has(button:nth-child(3))) { gap: 20px; justify-content: flex-start; } .luft main .haupt-tabs button { letter-spacing: 0 !important; word-spacing: 0; } }
+/* Beides zusammen auf schmalen Handys */
+@media (max-width: 360px) { .gross.luft main :not(svg, svg *, .katex, .katex *, .tt-wrap *, .tb, .tb *) { letter-spacing: .01em !important; word-spacing: .04em; hyphens: auto !important; overflow-wrap: break-word; } }
+
+/* Schalter in den Einstellungen */
+.lesen-wahl { display: flex; align-items: center; gap: 16px; padding: 10px 0; cursor: pointer; } .lesen-wahl > span { flex: 1; min-width: 0; } .lesen-wahl :is(b, small) { display: block; } .lesen-wahl b { font-weight: 600; } .lesen-wahl small { color: var(--muted); font-size: var(--s-neben); }

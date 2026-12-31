@@ -141,7 +141,7 @@ function anmeldung(ab = '') {
       if (frei === false) return fehler('Diesen Benutzernamen gibt es schon. Nimm bitte einen anderen.');
       if (frei !== true) return fehler(authErrorText(frei instanceof Error ? frei : {}, 'signup'));
     }
-    if (seite === 'pw') { if (a.pw.length < 8) return fehler('Das Passwort braucht mindestens 8 Zeichen.'); return beschaeftigt(konto); }
+    if (seite === 'pw') { { const schwach = passwortSchwach(a.pw, a.user); if (schwach) return fehler(schwach); } return beschaeftigt(konto); }
     if (seite === 'code') { $('#recovery-code').textContent = ''; return zu(hinein); }
     vor();
   }
@@ -157,14 +157,18 @@ function anmeldung(ab = '') {
       return fehler(text);
     }
     // Ab hier gibt es das Konto. Klappt etwas nicht, holt die App es später nach
-    a.pw = ''; adoptUsername(); await pushNow(true); try { await claimReferral(); } catch (e) { /* egal */ }
-    a.code = await neuerNotfallCode();
+    // Lagen hier Daten eines anderen Kontos, sind sie jetzt weg: die eigenen Angaben noch einmal eintragen
+    if (await syncAfterLogin() === 'leer') { angaben(); await pushNow(true); }
+    adoptUsername(); try { await claimReferral(); } catch (e) { /* egal */ }
+    a.code = await neuerNotfallCode(a.pw); a.pw = '';
     if (!a.code) return zu(hinein);
     $('#recovery-code').textContent = a.code; vor(); // „Als Bild“ und „Kopieren“ benutzen die Knöpfe der alten Seite
   }
   function speichern() {
     if (!gespeichert) { localStorage.setItem(AGE_KEY, a.alter); if (!getAuth()) ohneKonto(); gespeichert = true; }
-    if (DIREKT) return;
+    if (!DIREKT) angaben();
+  }
+  function angaben() {
     const p = { ...state.profile }; if (a.name) p.name = a.name; if (a.schule) p.school = a.schule; if (a.klasse) p.grade = a.klasse; if (a.land) p.land = a.land; state.profile = p;
     if (a.datum && a.fach) { ensureSubject(a.fach); state.events.push({ id: uid(), type: 'test', title: '', subject: a.fach, date: a.datum, note: '' }); }
     if (a.min) { fokusW.min = a.min; fokusMerken(); }

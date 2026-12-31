@@ -16,8 +16,8 @@ const lprMix = (l, e) => shuffle(l).sort((x, y) => lprRang(e, x) - lprRang(e, y)
 const lprOhne = (x) => ({ art: 'aufgabe', karte: true, k: x.k, q: x.k, a: x.vor ? x.q : x.x, id: x.id, von: x.von });
 const lprNimm = (l, e, n, min) => { const m = lprMix(l, e), offen = m.filter((x) => lprRang(e, x) < 2).slice(0, n); return [...offen, ...m.filter((x) => lprRang(e, x) === 2).slice(0, Math.max(0, min - offen.length))].map((x) => (x.art === 'quiz' && lprRang(e, x) === 2 ? lprOhne(x) : x)); };
 const lprPool = (a, z) => ({ quiz: thSchritte(a).map((f) => ({ ...f, id: `${z.f}/${z.i}|${f.k}`, von: a.titel })), auf: a.aufgaben.map((x) => ({ art: 'aufgabe', q: x.q, a: x.a, id: `${z.f}/${z.i}|${x.q}`, von: a.titel })) });
-// Eigene Fragen zu Themen, die es bei uns nicht gibt: Der Plan fragt sie später ab
-const lprEigene = (e, t) => lpEigene(e, t).map(([q, a]) => ({ art: 'aufgabe', eigen: true, q, a, id: `${t}|${q}`, von: t }));
+// Eigene Fragen zu Themen, die es bei uns nicht gibt, und Karten aus dem Fehler-Check (lernplan-fehler.js): Der Plan fragt sie später ab
+const lprEigene = (e, t) => [...lpEigene(e, t), ...lpfKarten(e.subject, t)].map(([q, a]) => ({ art: 'aufgabe', eigen: true, q, a, id: `${t}|${q}`, von: t }));
 async function lprLaden(z) { const a = (await wFile(z.f)).find((x) => x.id === z.i); if (a) await wNeeds(a); return a; }
 // Die Schritte einer Aufgabe, so viele Fragen und Aufgaben, wie in die geplante Zeit passen
 async function lprSchritte(b) { const l = await lprGrund(b); return typeof ltRunde === 'function' ? ltRunde(b, l) : l; } // zum Lerntyp passend (lerntyp.js)
@@ -35,7 +35,8 @@ async function lprGrund(b) {
   const weg = lpLernweg(b), st = weg && (lwDran(weg) || shuffle(weg.stationen.filter((s) => !s.film && !s.zeit))[0]), spiel = st ? [{ art: 'spiel', w: weg.id, s: st.id }] : [];
   const p = lprPool(a, b.z), rest = Math.max(4, b.min - (b.art === 'lernen' ? b.z.w : 0) - (st ? 4 : 0)), teil = b.art === 'lernen' ? 0.5 : b.runde % 2 ? 0.8 : 0.25; // so viel der Zeit gehört den Fragen
   const auf = lprNimm(p.auf, b.e, Math.max(1, Math.min(8, Math.round(rest * (1 - teil) / 1.5))), teil < 0.5 ? 3 : 1), quiz = lprNimm(p.quiz, b.e, Math.max(3, Math.min(20, Math.round(rest * teil / 0.5))), teil < 0.5 ? 2 : 5);
-  return [...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
+  const eigene = b.art === 'ueben' ? lprMix(lprEigene(b.e, b.t), b.e).slice(0, 4) : [];
+  return [...eigene, ...(st?.film ? spiel : []), ...(b.art === 'lernen' ? lesen(a) : []), ...(st?.film ? [] : spiel), ...(teil < 0.5 ? [...auf, ...quiz] : [...quiz, ...auf])];
 }
 
 // Der Rahmen über der ganzen Seite: oben Name und Fortschritt, in der Mitte der Inhalt, unten die Knöpfe. Auch für lernplan-check.js
@@ -128,6 +129,10 @@ async function lprAuf(b, ab, fest) {
   function fertig(gut) {
     const p = lpPlan(), offen = (p.tage[p.heute] || []).filter((x) => !x.fertig), e = p.tests.find((x) => x.id === b.e.id) || b.e, danach = Object.keys(p.tage).filter((t) => t > p.heute && p.tage[t].some((x) => !x.fertig)).sort()[0], heute = (p.tage[p.heute] || []).filter((x) => x.fertig);
     kopf.textContent = lpName(e); art.textContent = '';
+    if (b.fehler) { // Fehler-Check: kein Plan dahinter, dafür was noch wackelt
+      const wackelt = lpfOffen(b.e); zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, wackelt.length ? 'Gut geübt.' : 'Deine Fehler sitzen.'), el('p', {}, `${gut} von ${erg.length} richtig.${wackelt.length ? ` Übe morgen noch einmal: ${wackelt.join(', ')}.` : ''}`)), nicoBild('jubelt', { gross: true }))], [knopf('Fertig', () => zu())]);
+      if (!wackelt.length) confetti(44); return;
+    }
     if (offen.length) return zeig('weiter', [el('div', { class: 'lpr-naechste' }, el('p', { class: 'lpr-was' }, `Noch ${lpSumme(offen)} Minuten für heute`), el('h1', {}, lpTitel(offen[0])), el('p', {}, lpName(offen[0].e)))], [knopf('Später', () => zu(), ''), knopf('Gleich weiter', () => { if (offen[0].probe) { zu(); lprAuf(offen[0]); } else start(offen[0]); })]);
     zeig('geschafft', [el('div', { class: 'lpr-jubel' }, el('div', {}, el('h1', {}, b.frei && !heute.length ? 'Gut geübt.' : 'Für heute geschafft.'), el('p', {}, `${heute.length ? `${wPl(heute.length, 'Aufgabe', 'Aufgaben')} erledigt. ` : ''}${b.art === 'wdh' && erg.length ? `${gut} von ${erg.length} richtig, das sind ${Math.round(100 * gut / erg.length)} %. ` : ''}${danach ? `Weiter geht es ${lpTagName(danach, p.heute) === 'Morgen' ? 'morgen' : `am ${lpTagName(danach, p.heute)}`}.` : 'Du bist mit deinem Plan durch. Viel Erfolg!'}`)), nicoBild('jubelt', { gross: true })), lpWeg(e, p)], [knopf('Fertig', () => zu())]);
     confetti(44); if (typeof sfx === 'function') sfx('win');
