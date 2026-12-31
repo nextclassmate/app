@@ -290,9 +290,11 @@ function verlaufKachel() {
 // Große Zahlen werden bei mehr Stellen kleiner, damit sie in ihren Platz passen
 const passt = (text, stellen) => `--passt:${Math.min(1, stellen / text.length)}`;
 const zeitraumText = () => (tage === 365 ? 'in den letzten 12 Monaten' : `in den letzten ${tage} Tagen`);
+const START = '2026-12-14'; // Tag der ersten Version. Die kleine Zahl am Namen zählt die Tage seitdem
 function kernKachel() {
+  const alt = Math.round((datum(daten.heute) - datum(START)) / 864e5);
   const k = daten.konten, n = de(k.gesamt), wert = (name, zahl, text) => mitTipp(el('p', {}, el('small', {}, name), el('b', {}, de(zahl))), text);
-  return el('section', { class: 'k kern' }, el('h2', {}, 'NextClassmate'), el('p', { class: 'unter' }, 'App-Daten'),
+  return el('section', { class: 'k kern' }, el('h2', {}, el('span', {}, 'NextClassmate', mitTipp(el('sup', { 'aria-label': `, seit ${zahlwort(alt, 'Tag', 'Tagen')}` }, de(alt)), `Seit ${zahlwort(alt, 'Tag', 'Tagen')}\nStart am ${lang(START)}`))), el('p', { class: 'unter' }, 'App-Daten'),
     el('p', { class: 'riese', style: passt(n, 3.6) }, n), el('p', { class: 'unter' }, `${k.gesamt === 1 ? 'Konto' : 'Konten'} insgesamt`),
     el('div', { class: 'werte' }, wert('Heute da', k.heute, `${zahlwort(k.heute, 'Konto', 'Konten')} heute aktiv`), wert('Gerade', k.jetzt, `${zahlwort(k.jetzt, 'Konto', 'Konten')} gerade aktiv`), wert('Neu', k.neu, `${zahlwort(k.neu, 'neues Konto', 'neue Konten')}\n${zeitraumText()}, davor ${de(k.neu_vorher)}`)));
 }
