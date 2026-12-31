@@ -1,6 +1,6 @@
 /* NextClassmate – Admin-Board: das Punktraster.
-   Oben: kleine Bausteine aus Punkten für die Übersicht. Unten: das Ruhebild, das den ganzen Bildschirm füllt.
-   Das Ruhebild zeigt nur Anzahlen, nie Namen oder Texte von Nutzern. Klick oder Taste öffnet die Übersicht. */
+   Oben: kleine Bausteine aus Punkten für die Übersicht. Unten: die Animation. Sie läuft klein als Kachel in der Übersicht
+   und füllt auf Klick den ganzen Bildschirm. Sie zeigt nur Anzahlen, nie Namen oder Texte von Nutzern. */
 'use strict';
 const teil = (id) => document.getElementById(id); // diese Datei lädt vor admin.js, $ gibt es hier beim Start noch nicht
 const SCHRIFT = '"Geist",sans-serif';
@@ -49,9 +49,10 @@ function punktreihe(an, alle, hoechstens = 60) {
   return el('span', { class: 'reihe', 'aria-hidden': 'true' }, Array.from({ length: n }, (_, i) => el('i', { class: i < hell ? 'an' : null })));
 }
 
-/* ---------- Ruhebild ---------- */
-const Ruhebild = (() => {
-  const kasten = teil('raster'), flaeche = teil('raster-bild'), g = flaeche.getContext('2d');
+/* ---------- Animation ----------
+   Ohne kasten läuft sie klein in einer Kachel, mit kasten füllt sie den Bildschirm. */
+function punktfilm({ kasten, flaeche, titel, text: zeile, stand }) {
+  const g = flaeche.getContext('2d'), klein = !kasten;
   const HALT = 6500, WECHSEL = 2100;
   let offen = false, szenen = [], nr = 0, seit = 0, vorher = null, zu = null, bild = 0, letztes = 0, NX = 0, NY = 0, P = 0, ox = 0, oy = 0, breite = 0, hoehe = 0, farben = [];
 
@@ -66,15 +67,17 @@ const Ruhebild = (() => {
     const k = daten.konten, hoch = NY > NX, liste = [], pro = k.gesamt || 1;
     const neu = [['meldungen', 'Meldung', 'Meldungen'], ['feedback', 'Feedback', 'Feedbacks'], ['fehler', 'Fehler', 'Fehler']].map(([art, eins, viele]) => [neue(art), eins, viele]).filter(([n]) => n);
     const szene = (titel, text, malen, worte = []) => liste.push({ titel, text, worte, malen });
+    const zeitraum = `In den letzten ${daten.tage === 365 ? '12 Monaten' : `${daten.tage} Tagen`}`;
 
-    szene(zahlwort(k.gesamt, 'Konto', 'Konten'), k.neu ? `${de(k.neu)} neu in den letzten ${daten.tage} Tagen` : 'So viele sind angemeldet', (q) => gross(q, de(k.gesamt), NX / 2, NY / 2, NX * .84, NY * .88));
+    // In der Übersicht steht diese Zahl schon groß daneben
+    if (!klein) szene(zahlwort(k.gesamt, 'Konto', 'Konten'), k.neu ? `${de(k.neu)} neu i${zeitraum.slice(1)}` : 'So viele sind angemeldet', (q) => gross(q, de(k.gesamt), NX / 2, NY / 2, NX * .84, NY * .88));
 
     // Links die Zahl, rechts ein Kreis je Konto. Leuchtende Kreise waren heute da.
     const fx = hoch ? 2 : NX * .46, fy = hoch ? NY * .46 : 2, fb = NX - fx - 2, fh = NY - fy - 2;
     let s = Math.floor(Math.min(fb, fh)); while (s > 1 && Math.floor(fb / s) * Math.floor(fh / s) < k.gesamt) s--;
     const spalten = Math.floor(fb / s), passen = Math.min(k.gesamt, spalten * Math.floor(fh / s)), hell = passen < k.gesamt ? Math.round(k.heute / pro * passen) : k.heute;
     const rx = fx + (fb - Math.min(passen, spalten) * s) / 2, ry = fy + (fh - Math.ceil(passen / spalten) * s) / 2;
-    szene(k.heute === 1 ? '1 Konto war heute da' : `${de(k.heute)} Konten waren heute da`, `${s > 1 ? 'Jeder Kreis ist ein Konto. ' : ''}${k.jetzt ? `Gerade ${k.jetzt === 1 ? 'ist 1' : `sind ${de(k.jetzt)}`} aktiv` : 'Gerade ist niemand aktiv'}`, (q) => {
+    szene(k.heute === 1 ? '1 Konto war heute da' : `${de(k.heute)} Konten waren heute da`, `${s > 1 && !klein ? 'Jeder Kreis ist ein Konto. ' : ''}${k.jetzt ? `Gerade ${k.jetzt === 1 ? 'ist 1' : `sind ${de(k.jetzt)}`} aktiv` : 'Gerade ist niemand aktiv'}`, (q) => {
       gross(q, de(k.heute), hoch ? NX / 2 : NX * .22, hoch ? NY * .22 : NY / 2, hoch ? NX * .8 : NX * .36, hoch ? NY * .36 : NY * .8);
       for (let i = 0; i < passen; i++) { q.globalAlpha = i < hell ? 1 : .27; q.beginPath(); q.arc(rx + (i % spalten + .5) * s, ry + (Math.floor(i / spalten) + .5) * s, Math.max(.5, s * .4), 0, 7); q.fill(); }
       q.globalAlpha = 1;
@@ -84,14 +87,14 @@ const Ruhebild = (() => {
     const woche = Array.from({ length: 7 }, (_, i) => plus(daten.heute, i - 6)).map((t) => ({ t, w: reihe[t] ?? (konten ? null : 0) }));
     const max = Math.max(1, ...woche.map((x) => x.w || 0)), fach = NX / 7, breit = Math.round(fach * .7), unten = NY - 5, platz = unten - 6;
     const x0 = (i) => Math.round(i * fach + (fach - breit) / 2), h = (w) => Math.round(w / max * platz);
-    szene(`Aktive ${konten ? 'Konten' : 'Geräte'} pro Tag`, `In den letzten 7 Tagen${konten ? `, zusammen ${zahlwort(k.woche, 'Konto', 'verschiedene Konten')}` : ''}`,
+    szene(`Aktive ${konten ? 'Konten' : 'Geräte'} pro Tag`, `In den letzten 7 Tagen${konten && !klein ? `, zusammen ${zahlwort(k.woche, 'Konto', 'verschiedene Konten')}` : ''}`,
       (q) => woche.forEach((x, i) => { if (x.w) { q.beginPath(); q.roundRect(x0(i), unten - h(x.w), breit, h(x.w), 1.5); q.fill(); } }),
       woche.flatMap((x, i) => [{ x: x0(i) + breit / 2, y: unten + 2.6, t: kurz(x.t, { weekday: 'short' }), px: 2.1 }, { x: x0(i) + breit / 2, y: unten - h(x.w || 0) - 2.6, t: x.w == null ? '–' : de(x.w), px: 2.9, fett: true }]));
 
     const summe = daten.bereiche.reduce((a, b) => a + b.anzahl, 0);
     if (summe) {
-      const top = daten.bereiche.slice(0, 4), fachH = NY / top.length, balkenH = Math.max(2, Math.floor(fachH - 5.5));
-      szene('Was am meisten benutzt wird', `In den letzten ${daten.tage} Tagen, nur Geräte mit Statistik`,
+      const top = daten.bereiche.slice(0, klein ? 3 : 4), fachH = NY / top.length, balkenH = Math.max(2, Math.floor(fachH - 5.5));
+      szene('Was am meisten benutzt wird', `${zeitraum}${klein ? '' : ', nur Geräte mit Statistik'}`,
         (q) => top.forEach((b, i) => { const y = Math.round(i * fachH + 4.2); q.globalAlpha = .2; q.fillRect(2, y, NX - 4, balkenH); q.globalAlpha = 1; q.fillRect(2, y, Math.max(1, Math.round((NX - 4) * b.anzahl / top[0].anzahl)), balkenH); }),
         top.flatMap((b, i) => [{ x: 2, y: Math.round(i * fachH + 4.2) - 2.1, t: bereich(b.name), px: 2.5, fett: true, seite: 'left' }, { x: NX - 2, y: Math.round(i * fachH + 4.2) - 2.1, t: `${Math.round(b.anzahl / summe * 100)} %`, px: 2.5, fett: true, seite: 'right' }]));
     }
@@ -99,13 +102,13 @@ const Ruhebild = (() => {
     if (neu.length) {
       const w = NX / (hoch ? 1 : neu.length), hh = NY / (hoch ? neu.length : 1);
       const mitte = (i) => [hoch ? NX / 2 : (i + .5) * w, hoch ? (i + .5) * hh : NY / 2];
-      szene('Das wartet auf dich', 'Klick auf den Bildschirm, um es zu lesen',
+      szene('Das wartet auf dich', klein ? 'Mehr dazu bei „Braucht dich“' : 'Klick auf den Bildschirm, um es zu lesen',
         (q) => { q.fillStyle = '#f00'; neu.forEach(([n], i) => gross(q, de(n), mitte(i)[0], mitte(i)[1] - 3, w * .74, Math.min(hh - 12, NY * .72))); },
         neu.map(([n, eins, viele], i) => ({ x: mitte(i)[0], y: mitte(i)[1] + Math.min(hh / 2 - 2.6, NY * .36 + 3), t: n === 1 ? eins : viele, px: 3, fett: true })));
     }
 
     const jetzt = new Date();
-    szene(jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), teil('board').classList.contains('gestoert') ? `Keine Verbindung. Die Zahlen sind von ${new Date(geladen).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'Die Zahlen kommen jede Minute neu', (q) => gross(q, jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), NX / 2, NY / 2, NX * .88, NY * .8));
+    szene(jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), teil('board').classList.contains('gestoert') ? `${klein ? '' : 'Keine Verbindung. '}Die Zahlen sind von ${new Date(geladen).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'Die Zahlen kommen jede Minute neu', (q) => gross(q, jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), NX / 2, NY / 2, NX * .88, NY * .8));
 
     szenen = liste.map((x) => {
       const m = abtasten(NX, NY, x.malen);
@@ -118,18 +121,18 @@ const Ruhebild = (() => {
       return { ...x, ...m };
     });
     if (nr >= szenen.length) nr = 0;
-    teil('raster-stand').replaceChildren(...szenen.map(() => el('i')));
+    stand.replaceChildren(...szenen.map(() => el('i')));
     beschriften();
   }
   function beschriften() {
     const s = szenen[nr]; if (!s) return;
-    teil('raster-titel').textContent = s.titel; teil('raster-text').textContent = s.text;
-    [...teil('raster-stand').children].forEach((p, i) => p.classList.toggle('an', i === nr));
+    titel.textContent = s.titel; zeile.textContent = s.text;
+    [...stand.children].forEach((p, i) => p.classList.toggle('an', i === nr));
   }
   function messen() {
     const B = flaeche.clientWidth, H = flaeche.clientHeight, d = Math.min(2, devicePixelRatio || 1);
     if (!B || !H || (B === breite && H === hoehe)) return;
-    breite = B; hoehe = H; NX = B > H ? 82 : 46; P = B / NX; NY = Math.max(10, Math.floor(H / P)); ox = P / 2; oy = (H - NY * P) / 2 + P / 2;
+    breite = B; hoehe = H; NX = B > H && !klein ? 82 : 46; P = B / NX; NY = Math.max(10, Math.floor(H / P)); ox = P / 2; oy = (H - NY * P) / 2 + P / 2;
     flaeche.width = Math.round(B * d); flaeche.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
     vorher = null; bauen();
   }
@@ -139,7 +142,9 @@ const Ruhebild = (() => {
   }
   const STUFEN_HELL = 14;
   function malen(t) {
+    if (klein && !flaeche.isConnected) offen = false; // eine andere Seite ist offen
     bild = offen ? requestAnimationFrame(malen) : 0;
+    if (klein && (Ruhebild.offen || !flaeche.clientWidth)) return; // verdeckt oder am Handy ausgeblendet
     const z = szenen[nr]; if (!z) return;
     let v = t - seit;
     if (v > HALT + WECHSEL && !zu) { vorher = z; nr = (nr + 1) % szenen.length; seit = t; v = 0; beschriften(); }
@@ -174,7 +179,14 @@ const Ruhebild = (() => {
   // Beim Klick löst sich das Bild von der Klickstelle aus in Punkte auf
   const zuAnteil = (x, y, s) => 1 - weich((s - Math.hypot(x - zu.x, y - zu.y) / zu.weit * .5) / .32);
   function fertig() { offen = false; zu = null; cancelAnimationFrame(bild); bild = 0; kasten.hidden = true; kasten.classList.remove('geht'); }
+  new ResizeObserver(() => { if (offen && !zu) messen(); }).observe(flaeche);
   return {
+    // Nur für die Kachel: läuft los, sobald sie auf der Seite steht
+    laufen() {
+      if (offen) return;
+      offen = true; vorher = null; farbenHolen(); messen(); beschriften(); seit = performance.now();
+      bild = requestAnimationFrame(malen);
+    },
     get offen() { return offen && !zu; },
     zeigen() {
       if (offen || !daten || teil('board').hidden) return;
@@ -191,9 +203,19 @@ const Ruhebild = (() => {
     },
     sofortZu() { teil('board').inert = false; fertig(); },
     auffrischen() { if (offen && !zu) { farbenHolen(); bauen(); } },
-    messen() { if (offen && !zu) messen(); },
   };
-})();
+}
+const Ruhebild = punktfilm({ kasten: teil('raster'), flaeche: teil('raster-bild'), titel: teil('raster-titel'), text: teil('raster-text'), stand: teil('raster-stand') });
 teil('raster').addEventListener('click', (e) => Ruhebild.schliessen(e.clientX || undefined, e.clientY || undefined));
 teil('raster').addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) { e.preventDefault(); Ruhebild.schliessen(); } });
-new ResizeObserver(() => Ruhebild.messen()).observe(teil('raster-bild'));
+
+// Die Kachel gibt es nur einmal. Beim Auffrischen der Übersicht zieht sie um, die Animation läuft dabei weiter.
+let filmKachel = null, Film = null;
+function animationKachel() {
+  if (!filmKachel) {
+    const teile = { flaeche: el('canvas', { 'aria-hidden': 'true' }), titel: el('strong'), text: el('small'), stand: el('span', { class: 'raster-stand', 'aria-hidden': 'true' }) };
+    filmKachel = el('button', { class: 'k film', 'aria-label': 'Animation groß zeigen', title: 'Klick zeigt die Animation groß', onclick: () => Ruhebild.zeigen() }, teile.flaeche, el('span', { class: 'film-fuss' }, el('span', {}, teile.titel, teile.text), teile.stand));
+    Film = punktfilm(teile);
+  }
+  return filmKachel;
+}

@@ -185,7 +185,8 @@ ul{list-style:none}
 /* Übersicht am Handy: eine Spalte, das Wichtigste zuerst */
 .zentrale{display:grid;gap:.9rem}
 .zentrale>div{display:contents}
-.kern{order:1}.wache{order:2}.verlauf{order:3}.bereiche{order:4}.zugang{order:5}.spiele{order:6}.besuch{order:7}
+.film{display:none}
+.kern{order:1}.wache{order:2}.verlauf{order:3}.bereiche{order:4}.zugang{order:5}.besuch{order:7}
 .balken{min-height:11rem}
 @media(max-width:699px){.pult .zahl{position:absolute;top:6px;left:50%;margin-left:4px;min-width:18px;font-size:12px}}
 @media(min-width:700px){
@@ -220,7 +221,14 @@ ul{list-style:none}
   .zentrale .k{min-height:0}
   .kern{flex:1.85}.verlauf{flex:1}
   .wache{flex:none}.besuch{flex:1}
-  .bereiche{flex:1.25}.spiele{flex:1.05}.zugang{flex:1}
+  .film{display:flex;flex:none;height:21.5rem;padding:1rem 1.1rem;text-align:left;cursor:pointer}
+  .film:hover{background:color-mix(in srgb,var(--spur) 45%,var(--feld))}
+  .film canvas{flex:1;min-height:0;width:100%;display:block}
+  .film-fuss{display:flex;justify-content:space-between;align-items:end;gap:.8rem;margin-top:.7rem;line-height:1.3}
+  .film strong,.film small{display:block;white-space:nowrap}
+  .film strong{font-size:1.1rem;font-weight:600}.film small{font-size:.9rem;color:var(--leise)}
+  .film .raster-stand{gap:.35rem;padding-bottom:.3rem}.film .raster-stand i{width:.4rem;height:.4rem}
+  .bereiche{flex:1.2}.zugang{flex:1}
   .balken{min-height:0;gap:.2rem}.saeulen{min-height:0}.linie{min-height:0}
   /* Zeilen, die nicht mehr passen, rutschen in eine zweite Spalte und werden abgeschnitten */
   .leute:not(.viele){flex:1;min-height:0;display:flex;flex-flow:column wrap;overflow:hidden}
