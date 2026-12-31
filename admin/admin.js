@@ -80,8 +80,6 @@ $('tor-form').addEventListener('submit', async (e) => {
 });
 
 /* ---------- Laden ---------- */
-const grosserBildschirm = matchMedia('(min-width:1200px) and (min-height:640px)');
-let erster = true; // beim Öffnen am großen Bildschirm kommt zuerst das Ruhebild
 let daten = null, geladen = 0, tage = 7, seite = 'uebersicht', verlauf = null, suche = '', anfrage = 0;
 // Die Punktzahlen werden aus der Schrift gemessen, darum muss sie vorher da sein
 const schrift = document.fonts.load('700 20px "Geist"', '0').catch(() => {});
@@ -98,7 +96,6 @@ async function laden() {
     $('meldung').hidden = true; $('board').classList.remove('gestoert');
     $('tor').hidden = true; $('board').hidden = false;
     zeichnen();
-    if (erster) { erster = false; if (grosserBildschirm.matches && !location.hash) Ruhebild.zeigen(); }
   } catch (e) {
     if (nr !== anfrage) return;
     if (e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST303') return abmelden('Bitte melde dich neu an.');
@@ -108,7 +105,7 @@ async function laden() {
     if (!daten) { $('board').hidden = true; $('tor').hidden = false; $('tor-fehler').textContent = text; return; }
     $('meldung').textContent = `${text} Du siehst den Stand von vorhin.`;
     $('meldung').hidden = false; $('board').classList.add('gestoert');
-    Ruhebild.auffrischen();
+    filmeAuffrischen();
   } finally { if (nr === anfrage) $('neu-laden').classList.remove('dreht'); }
 }
 
@@ -299,10 +296,6 @@ function wacheKachel() {
   };
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('meldungen', 'Meldungen', 'flag', (m) => m.tag), zeile('feedback', 'Feedback', 'message-square', (f) => f.tag), zeile('fehler', 'Fehler', 'bug', (f) => f.zuletzt)));
 }
-function spieleKachel() {
-  const l = daten.spiele;
-  return kachel('spiele', 'Beliebteste Spiele', mehr('nutzung'), l.length ? balken(l.slice(0, 4).map((x) => ({ name: spiel(x.name), wert: x.konten, tipp: `${spiel(x.name)}\n${zahlwort(x.konten, 'Konto hat', 'Konten haben')} hier einen Bestwert` }))) : leer('Noch hat niemand mit Konto ein Spiel gespielt.'));
-}
 function leuteKachel() {
   return kachel('besuch', 'Zuletzt dabei', mehr('nutzer', `Alle ${daten.liste.length}`), el('ul', { class: 'leute' }, daten.liste.slice(0, 9).map(person)));
 }
@@ -310,7 +303,7 @@ function bereicheKachel() {
   const l = daten.bereiche, summe = l.reduce((a, x) => a + x.anzahl, 0);
   if (!summe) return kachel('bereiche', 'Was benutzt wird', null, leer('Noch keine Zahlen. Hier zählen nur Geräte, die der Statistik zugestimmt haben.'));
   return kachel('bereiche', 'Was benutzt wird', mehr('nutzung', `${de(summe)}-mal geöffnet`),
-    balken(l.slice(0, 5).map((x) => ({ name: bereich(x.name), wert: x.anzahl, text: `${Math.round(x.anzahl / summe * 100)} %`, tipp: `${bereich(x.name)}\n${de(x.anzahl)}-mal geöffnet` }))));
+    balken(l.slice(0, 4).map((x) => ({ name: bereich(x.name), wert: x.anzahl, text: `${Math.round(x.anzahl / summe * 100)} %`, tipp: `${bereich(x.name)}\n${de(x.anzahl)}-mal geöffnet` }))));
 }
 function neueKachel() {
   const alle = abschnitte(), k = daten.konten, proSaeule = Math.ceil(alle.length / 7), gruppen = [];
@@ -325,7 +318,7 @@ const tabelle = (kopf, zeilen) => el('table', {}, el('thead', {}, el('tr', {}, k
 
 /* ---------- Seiten ---------- */
 const SEITEN = {
-  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, el('div', {}, wacheKachel(), leuteKachel()), el('div', {}, kernKachel(), verlaufKachel()), el('div', {}, bereicheKachel(), spieleKachel(), neueKachel())) },
+  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, el('div', {}, animationKachel(), leuteKachel()), el('div', {}, kernKachel(), verlaufKachel()), el('div', {}, wacheKachel(), bereicheKachel(), neueKachel())) },
   nutzer: { name: 'Nutzer', icon: 'users', bau: nutzerSeite },
   nutzung: { name: 'Nutzung', icon: 'chart-column', bau: nutzungSeite },
   feedback: { name: 'Feedback', icon: 'message-square', anzahl: () => neue('feedback'), bau: () => el('div', {}, sterneKachel(), el('div', {}, eintraege('feedback', 'Feedback und Vorschläge', feedbackZeile, 'Noch kein Feedback. Es kommt ohne Namen an.'))) },
@@ -471,8 +464,10 @@ function zeichnen() {
   $('inhalt').replaceChildren(inhalt);
   $('inhalt').dataset.seite = seite;
   ticken();
-  Ruhebild.auffrischen();
+  filmeAuffrischen();
+  if (seite === 'uebersicht') Film.laufen();
 }
+const filmeAuffrischen = () => { Ruhebild.auffrischen(); Film?.auffrischen(); };
 const markiere = (n) => [...$('zeitraum').children].forEach((b, i) => b.setAttribute('aria-pressed', String([7, 30, 90, 365][i] === n)));
 
 /* ---------- Farbe ----------
@@ -518,7 +513,7 @@ const TAKT = 60000;
 function ticken() {
   const jetzt = new Date(), sek = Math.min(60, Math.floor((jetzt - geladen) / 1000));
   const uhr = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  if ($('uhr').textContent !== uhr) { $('uhr').textContent = $('raster-uhr').textContent = uhr; Ruhebild.auffrischen(); }
+  if ($('uhr').textContent !== uhr) { $('uhr').textContent = $('raster-uhr').textContent = uhr; filmeAuffrischen(); }
   $('tag').textContent = `${jetzt.toLocaleDateString('de-DE', { weekday: 'long' })}\n${jetzt.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`;
   [...$('takt').children].forEach((l, i) => l.classList.toggle('an', i < sek));
 }
@@ -526,7 +521,6 @@ setInterval(() => { if (daten && !document.hidden) ticken(); }, 1000);
 // Jede Minute auffrischen, solange die Seite offen ist und niemand gerade sucht
 setInterval(() => { if (daten && !document.hidden && document.activeElement?.id !== 'suche') laden(); }, TAKT);
 // Nach zwei Minuten ohne Maus, Tippen oder Tasten werden Namen und Texte geschwärzt, damit im Raum niemand mitliest.
-// Am großen Bildschirm kommt dann auch das Ruhebild.
 // Von 0 bis 6 Uhr ist der große Bildschirm dunkler. Wer die Maus bewegt, hat ihn eine Minute lang hell.
 let ruhe = 0, bewegt = -Infinity;
 const nacht = () => document.documentElement.classList.toggle('nacht', new Date().getHours() < 6 && performance.now() - bewegt > 60000);
@@ -535,7 +529,7 @@ function wach(e) {
   if (e) { bewegt = performance.now(); nacht(); } // der Aufruf beim Laden ist keine Bewegung
   document.body.classList.remove('verdeckt');
   clearTimeout(ruhe);
-  ruhe = setTimeout(() => { tipp(); document.body.classList.add('verdeckt'); if (grosserBildschirm.matches) Ruhebild.zeigen(); }, 120000);
+  ruhe = setTimeout(() => { tipp(); document.body.classList.add('verdeckt'); }, 120000);
 }
 for (const art of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(art, wach, { passive: true });
 wach();
