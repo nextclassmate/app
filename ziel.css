@@ -1,0 +1,24 @@
+/* NextClassmate – Mein Ziel (ziel.js): Neujahrsgruß, Zielauswahl und die Karte auf „Heute“. Das Grundgerüst vom Vollbild kommt von .anm (anmeldung.css), alle Farben aus design.css. */
+dialog.zl-dlg { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: #14286e; animation: none; } .zl-dlg::backdrop { background: #14286e; }
+
+/* ---------- Vollbild ---------- */
+.anm.zl-voll > .an-platz { flex: 0 1 270px; min-height: 120px; } .anm.zl-voll .an-ui { padding-top: 18px; }
+.zl-voll[data-schritt="0"] { overflow: hidden; text-align: center; } .anm.zl-voll[data-schritt="0"] > .an-platz { flex: 1 1 300px; } .anm.zl-voll[data-schritt="0"] h1 { font-size: clamp(32px, 9.6vw, 46px); }
+.zl-voll[data-schritt="0"] .an-platz { container-type: size; } .zl-voll .zl-himmel { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.zl-voll .an-platz > .nico { position: relative; } .anm.zl-voll[data-schritt="0"] > .an-platz > .nico { height: min(330px, 72cqh) !important; }
+.zl-jahr { position: absolute; left: 0; right: 0; bottom: calc(min(330px, 72cqh) * .95); font: 800 min(34cqw, 26cqh, 190px)/.9 var(--font); letter-spacing: -.06em; text-align: center; color: var(--mittel); }
+.zl-o { justify-content: flex-start; gap: 14px; } .zl-o svg { opacity: 1; transform: none; color: var(--accent); } .zl-o[aria-pressed="true"] svg { color: inherit; }
+.zl-frage { margin-top: 18px; } .zl-frage h2 { margin: 0 0 8px; font: 550 15px/1.3 var(--font); color: var(--muted); }
+.zl-chips { display: flex; flex-wrap: wrap; gap: 8px; } .zl-chips .an-o { flex: 1 0 auto; justify-content: center; padding: 0 14px; font-size: 16px; }
+dialog.zl-dlg .an-feld input { border: 0 !important; border-radius: 0; outline: 0 !important; }
+.anm p.zl-klein { font-size: 14px; } .anm p b { color: #fff; font-weight: 650; }
+
+/* ---------- Karte auf „Heute“ ---------- */
+#today-ziel .zl { margin: 0 0 16px; } .zl-neu p { margin: 2px 0 14px; } .zl-neu .btn { width: 100%; }
+.zl .td-h h2 { min-width: 0; overflow-wrap: anywhere; } .zl .td-h .nc-more { flex: none; }
+.zl-stand { display: flex; align-items: flex-end; gap: 12px; } .zl-stand .nico { flex: none; height: 74px; margin: -26px 0 -4px; } .zl-stand .nico img { height: 100%; width: auto; }
+.zl-woche { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; max-width: 420px; margin: 8px 0 0; padding: 0; list-style: none; } .zl-woche li { display: grid; justify-items: center; gap: 5px; }
+.zl-woche i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); } .zl-woche .heute i { box-shadow: inset 0 0 0 2px var(--accent); } .zl-woche .da i { background: var(--wahl); color: var(--wahl-text); } .zl-woche svg { width: 17px; height: 17px; stroke-width: 3; }
+.zl-woche span { font-size: var(--s-klein); color: var(--muted); } .zl-woche .heute span { color: var(--text); font-weight: 650; }
+.zl-zahl { margin: 10px 0 0; font-size: var(--s-neben); color: var(--muted); } .zl-zahl b { color: var(--text); font-weight: 650; }
+.zl-heute { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); } .zl-heute > div { flex: 1; min-width: 0; } .zl-heute b, .zl-heute div span { display: block; overflow-wrap: break-word; } .zl-heute b { font-weight: 620; line-height: 1.3; } .zl-heute div span { margin-top: 2px; font-size: var(--s-neben); line-height: 1.35; color: var(--muted); } .zl-heute .btn { flex: none; } .zl-heute .hw-check:disabled { opacity: 1; cursor: default; }
