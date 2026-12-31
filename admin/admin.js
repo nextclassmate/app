@@ -58,7 +58,7 @@ async function zugang() {
 async function abmelden(text = '') {
   const s = sitzung();
   localStorage.removeItem(SITZUNG);
-  Ruhebild.sofortZu(); daten = null; widgetSkript = ''; widgetText = ''; pushText = '';
+  daten = null; widgetSkript = ''; widgetText = ''; pushText = '';
   $('inhalt').replaceChildren();
   $('board').hidden = true; $('tor').hidden = false;
   $('tor-fehler').textContent = text;
@@ -81,8 +81,8 @@ $('tor-form').addEventListener('submit', async (e) => {
 
 /* ---------- Laden ---------- */
 let daten = null, geladen = 0, tage = 7, seite = 'uebersicht', verlauf = null, suche = '', anfrage = 0;
-// Die Punktzahlen werden aus der Schrift gemessen, darum muss sie vorher da sein
-const schrift = document.fonts.load('700 20px "Geist"', '0').catch(() => {});
+// Erst die Schrift, dann die Zahlen: So springt beim Öffnen nichts
+const schrift = document.fonts.load('600 20px "Geist"', '0').catch(() => {});
 async function laden() {
   const nr = ++anfrage;
   $('neu-laden').classList.add('dreht');
@@ -105,7 +105,6 @@ async function laden() {
     if (!daten) { $('board').hidden = true; $('tor').hidden = false; $('tor-fehler').textContent = text; return; }
     $('meldung').textContent = `${text} Du siehst den Stand von vorhin.`;
     $('meldung').hidden = false; $('board').classList.add('gestoert');
-    filmeAuffrischen();
   } finally { if (nr === anfrage) $('neu-laden').classList.remove('dreht'); }
 }
 
@@ -153,25 +152,20 @@ const kachel = (art, titel, rechts, ...rest) => el('section', { class: `k ${art}
 const mehr = (ziel, text = 'Alle') => el('button', { onclick: () => gehe(ziel) }, text, uiIcon('chevron-right'));
 const leer = (text) => el('p', { class: 'leer' }, text);
 
-// Säulen aus Punkten, eine je Tag oder Abschnitt. Der Strich zeigt den Wert aus der Zeit davor.
-function punktBild(teile, jetzt, vorher, einheit) {
+// Säulen, eine je Tag oder Abschnitt. Striche zeigen den Wert aus der Zeit davor, auf dem großen Bildschirm steht er nur im Hinweis unter der Maus.
+function saeulenBild(teile, jetzt, vorher, einheit, striche) {
   const box = el('div', { class: 'linie', role: 'img', 'aria-label': `Verlauf: ${teile.map((t, i) => `${t.lang} ${jetzt[i] == null ? 'keine Zahl' : de(jetzt[i])}`).join(', ')}` });
   const malen = () => {
     const B = box.clientWidth, H = box.clientHeight;
     if (!B || !H) return;
-    const em = parseFloat(getComputedStyle(box).fontSize), p = em * .62, n = teile.length, zahlen = n <= 12, unten = H - em * 1.8, oben = zahlen ? em * 1.7 : em * .4;
-    const max = Math.max(1, ...jetzt, ...vorher), zeilen = Math.max(1, Math.floor((unten - oben) / p)), fach = B / n, breit = Math.max(1, Math.floor(fach * .74 / p)), mitte = (i) => (i + .5) * fach;
-    const y = (z) => unten - (z + .5) * p, s = svg('svg', { 'aria-hidden': 'true' }), schritt = Math.ceil(n / Math.max(2, Math.floor(B / (em * 3.4))));
+    const em = parseFloat(getComputedStyle(box).fontSize), n = teile.length, zahlen = n <= 12, unten = H - em * 1.75, hoehe = unten - em * (zahlen ? 1.7 : .3);
+    const alt = striche ? vorher : vorher.map(() => null), max = Math.max(1, ...jetzt, ...alt), fach = B / n, breit = Math.min(fach * .62, em * 2.4), mitte = (i) => (i + .5) * fach, y = (w) => unten - w / max * hoehe;
+    const s = svg('svg', { 'aria-hidden': 'true' }), schritt = Math.ceil(n / Math.max(2, Math.floor(B / (em * (zahlen ? 2.6 : 3.8)))));
     teile.forEach((t, i) => {
-      const saeule = svg('g', { class: 'saeule' }), hoch = jetzt[i] ? Math.max(1, Math.round(jetzt[i] / max * zeilen)) : 0;
-      let an = '', aus = '';
-      for (let z = 0; z < zeilen; z++) for (let k = 0; k < breit; k++) {
-        const r = p * (z < hoch ? .4 : .14), kreis = `M${mitte(i) + (k - (breit - 1) / 2) * p - r},${y(z)}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0`;
-        if (z < hoch) an += kreis; else aus += kreis;
-      }
-      saeule.append(svg('path', { d: aus, class: 'aus' }), svg('path', { d: an, class: 'an' }));
-      if (vorher[i] != null) { const h = unten - vorher[i] / max * zeilen * p, w = breit * p / 2 + p * .3; saeule.append(svg('line', { x1: mitte(i) - w, x2: mitte(i) + w, y1: h, y2: h, class: 'davor' })); }
-      if (zahlen) saeule.append(svg('text', { x: mitte(i), y: Math.min(y(hoch - 1), vorher[i] == null ? H : unten - vorher[i] / max * zeilen * p) - p * .95, 'text-anchor': 'middle', class: 'wert' }, jetzt[i] == null ? '–' : de(jetzt[i])));
+      const saeule = svg('g', { class: `saeule${i === n - 1 ? ' an' : ''}` }), hoch = jetzt[i] ? Math.max(4, unten - y(jetzt[i])) : 3;
+      saeule.append(svg('rect', { x: mitte(i) - breit / 2, y: unten - hoch, width: breit, height: hoch, rx: Math.min(breit / 3, hoch / 2, em * .45), class: jetzt[i] ? '' : 'null' }));
+      if (alt[i] != null) saeule.append(svg('line', { x1: mitte(i) - breit * .68, x2: mitte(i) + breit * .68, y1: y(alt[i]), y2: y(alt[i]), class: 'davor' }));
+      if (zahlen) saeule.append(svg('text', { x: mitte(i), y: Math.min(unten - hoch, alt[i] == null ? H : y(alt[i])) - em * .5, 'text-anchor': 'middle', class: 'wert' }, jetzt[i] == null ? '–' : de(jetzt[i])));
       if ((n - 1 - i) % schritt === 0) saeule.append(svg('text', { x: Math.min(B - em, mitte(i)), y: H - em * .3, 'text-anchor': 'middle' }, t.kurz));
       s.append(saeule);
     });
@@ -192,10 +186,10 @@ function saeulen(liste) {
   return el('div', { class: 'saeulen' }, liste.map((x) => mitTipp(el('div', {},
     el('div', { class: 's' }, x.wert ? el('b', {}, de(x.wert)) : null, el('i', { style: `--w:${x.wert / max * 78}%` })), el('span', { class: 'n' }, x.name)), x.tipp)));
 }
-// Waagerechte Balken: Name, Balken, Wert. Der längste Balken ist der größte Wert.
-function balken(liste) {
-  const max = Math.max(1, ...liste.map((x) => x.wert));
-  return el('ul', { class: 'balken' }, liste.map((x) => mitTipp(el('li', {}, el('span', {}, x.name), el('b', {}, x.text ?? de(x.wert)), el('u', {}, el('i', { style: `--w:${x.wert / max * 100}%` }))), x.tipp)));
+// Waagerechte Balken: Name, Balken, Wert. Voll ist der größte Wert oder „hoechstens“.
+function balken(liste, hoechstens) {
+  const max = Math.max(1, hoechstens ?? 0, ...liste.map((x) => x.wert));
+  return el('ul', { class: 'balken' }, liste.map((x) => mitTipp(el('li', {}, el('span', {}, x.name), el('b', {}, x.text ?? de(x.wert)), el('u', {}, x.wert ? el('i', { style: `--w:${x.wert / max * 100}%` }) : null)), x.tipp)));
 }
 // Alles mit der Klasse geheim wird geschwärzt, wenn am Bildschirm eine Weile niemand etwas macht
 const person = (p, genau) => el('li', {}, el('div', {}, el('strong', {}, el('span', { class: 'geheim' }, p.name), p.ich ? ' (du)' : ''), el('small', {}, `Dabei seit ${lang(p.seit)}${genau === true && p.wieder != null ? (p.wieder ? ', danach wieder benutzt' : ', danach noch nicht wieder benutzt') : ''}`)),
@@ -212,7 +206,7 @@ const HINWEIS = {
 function echtKachel() {
   if (!daten.liste.some((p) => p.hinweise)) return kachel('echt', 'Echt oder nicht?', null, leer(SQL_ALT));
   const l = daten.liste.filter((p) => p.hinweise?.length);
-  return kachel('echt', 'Echt oder nicht?', null, el('p', { class: 'gross' }, punktzahl(de(l.length)), el('small', {}, `von ${zahlwort(daten.liste.length, 'Konto', 'Konten')} mit Hinweis`)),
+  return kachel('echt', 'Echt oder nicht?', null, el('p', { class: 'gross' }, de(l.length), el('small', {}, `von ${zahlwort(daten.liste.length, 'Konto', 'Konten')} mit Hinweis`)),
     l.length ? el('ul', { class: 'eintraege' }, l.map((p) => el('li', {}, el('strong', { class: 'geheim' }, p.name), p.hinweise.map((h) => el('p', {}, HINWEIS[h] || h))))) : el('p', {}, 'Bei keinem Konto spricht etwas dafür, dass es nicht aus der App kommt.'),
     el('p', { class: 'fuss' }, 'Ein Hinweis ist kein Beweis, und ohne Hinweis kann ein Konto trotzdem falsch sein. Ein ungewöhnlicher Name zählt nicht: Den darf sich jeder frei aussuchen.'));
 }
@@ -227,7 +221,7 @@ const pruefzahl = (t) => [...t].reduce((a, c) => (Math.imul(a, 31) + c.codePoint
 const kennung = (art, x) => pruefzahl(QUELLE[art](x));
 const neue = (art) => daten[art].filter((x) => !gesehen.has(kennung(art, x))).length;
 function abhaken(art) {
-  if (document.body.classList.contains('verdeckt') || Ruhebild.offen) return; // gerade ist niemand am Bildschirm
+  if (document.body.classList.contains('verdeckt') ) return; // gerade ist niemand am Bildschirm
   for (const x of daten[art]) { const k = kennung(art, x); if (!gesehen.has(k)) { gesehen.add(k); frisch.add(k); } }
   try { localStorage.setItem(GESEHEN, JSON.stringify([...gesehen].slice(-600))); } catch (e) { /* voll oder gesperrt: dann bleibt es bis zum Neuladen */ }
 }
@@ -252,7 +246,7 @@ const sterne = (n) => el('span', { class: 'sterne', role: 'img', 'aria-label': `
 function sterneKachel() {
   const l = bewertungen();
   if (!l.length) return kachel('', 'Sternebewertung', null, leer('Noch keine Bewertung. Die App fragt nach fünf Minuten Nutzung danach, aber nur ab 16.'));
-  return kachel('bewertung', 'Sternebewertung', null, el('p', { class: 'gross' }, punktzahl(sterneSchnitt(l)), el('small', {}, `von 5 Sternen, aus ${zahlwort(l.length, 'Bewertung', 'Bewertungen')}`)),
+  return kachel('bewertung', 'Sternebewertung', null, el('p', { class: 'gross' }, sterneSchnitt(l), el('small', {}, `von 5 Sternen, aus ${zahlwort(l.length, 'Bewertung', 'Bewertungen')}`)),
     balken([5, 4, 3, 2, 1].map((n) => { const wert = l.filter((f) => f.sterne === n).length; return { name: n === 1 ? '1 Stern' : `${n} Sterne`, wert, tipp: `${n === 1 ? '1 Stern' : `${n} Sterne`}\n${zahlwort(wert, 'Bewertung', 'Bewertungen')}` }; })),
     daten.feedback.length >= HOECHSTENS.feedback ? el('p', { class: 'fuss' }, `Gezählt werden die Bewertungen aus den letzten ${HOECHSTENS.feedback} Feedbacks.`) : null);
 }
@@ -287,44 +281,50 @@ function verlaufKachel() {
   const hatVorher = vorher.some((v) => v), alle = teile.flatMap((t) => t.tage), mittel = schnitt(alle.map(wert)) || 0;
   const einheit = konten ? 'aktiv' : 'Geräte';
   const knopf = (id, text) => el('button', { 'aria-pressed': String(verlauf === id), onclick: () => { verlauf = id; zeichnen(); } }, text);
-  return kachel('verlauf', 'Aktive Nutzer', el('div', { class: 'umschalter' }, knopf('konten', 'Konten'), knopf('geraete', 'Geräte')),
-    el('div', { class: 'zeile' }, el('p', { class: 'gross' }, punktzahl(de(mittel)), el('small', {}, `${konten ? 'Konten' : 'Geräte'} am Tag im Schnitt${hatVorher ? `, davor ${de(schnitt(vorher))}` : ''}`)),
+  return kachel('verlauf', `Aktive ${konten ? 'Konten' : 'Geräte'} ${tage <= 30 ? 'am Tag' : 'im Schnitt'}`, el('div', { class: 'umschalter' }, knopf('konten', 'Konten'), knopf('geraete', 'Geräte')),
+    el('div', { class: 'zeile' }, el('p', { class: 'gross' }, de(mittel), el('small', {}, `${konten ? 'Konten' : 'Geräte'} am Tag im Schnitt${hatVorher ? `, davor ${de(schnitt(vorher))}` : ''}`)),
       hatVorher ? el('div', { class: 'legende' }, el('span', {}, el('i'), `Letzte ${tage} Tage`), el('span', { class: 'alt' }, el('i'), 'Davor')) : null),
-    punktBild(teile, jetzt, vorher, einheit),
+    saeulenBild(teile, jetzt, vorher, einheit, !gross.matches),
     el('p', { class: 'fuss' }, konten ? 'Alle mit Konto. Gezählt wird erst, seit das Board eingerichtet ist.' : 'Auch ohne Konto, aber nur Geräte, die der Statistik zugestimmt haben.'));
 }
-/* Die Mitte: groß die Zahl der Konten, darunter vier Reihen. Jeder Punkt ist ein Konto, leuchtende waren in der Zeit da. */
+// Große Zahlen werden bei mehr Stellen kleiner, damit sie in ihren Platz passen
+const passt = (text, stellen) => `--passt:${Math.min(1, stellen / text.length)}`;
+const zeitraumText = () => (tage === 365 ? 'in den letzten 12 Monaten' : `in den letzten ${tage} Tagen`);
 function kernKachel() {
-  const k = daten.konten, n = k.gesamt;
-  const reihe = (name, wert) => mitTipp(el('li', {}, el('span', {}, name), punktreihe(wert, n), el('b', {}, de(wert))), `${name}\n${de(wert)} von ${zahlwort(n, 'Konto', 'Konten')} aktiv`);
-  const wert = (zahl, text) => el('p', { class: 'eck' }, punktzahl(zahl), el('span', {}, text));
-  return kachel('kern', n === 1 ? 'Konto' : 'Konten', mehr('nutzer'),
-    el('div', { class: 'mitte' }, el('p', { class: 'riese', style: `--passt:${Math.min(1, 2.3 / de(n).length)}` }, punktzahl(de(n), n > 999 ? 16 : 24)), el('div', {}, wert(wiederText(daten.wieder || {}), 'nach einer Woche noch da'), wert(de(daten.geraete.zeitraum), 'Geräte mit Statistik'))),
-    el('ul', { class: 'reihen' }, reihe('30 Tage', k.monat), reihe('7 Tage', k.woche), reihe('Heute', k.heute), reihe('Jetzt', k.jetzt)));
+  const k = daten.konten, n = de(k.gesamt), wert = (name, zahl, text) => mitTipp(el('p', {}, el('small', {}, name), el('b', {}, de(zahl))), text);
+  return el('section', { class: 'k kern' }, el('h2', {}, 'NextClassmate'), el('p', { class: 'unter' }, 'App-Daten'),
+    el('p', { class: 'riese', style: passt(n, 3.6) }, n), el('p', { class: 'unter' }, `${k.gesamt === 1 ? 'Konto' : 'Konten'} insgesamt`),
+    el('div', { class: 'werte' }, wert('Heute da', k.heute, `${zahlwort(k.heute, 'Konto', 'Konten')} heute aktiv`), wert('Gerade', k.jetzt, `${zahlwort(k.jetzt, 'Konto', 'Konten')} gerade aktiv`), wert('Neu', k.neu, `${zahlwort(k.neu, 'neues Konto', 'neue Konten')}\n${zeitraumText()}, davor ${de(k.neu_vorher)}`)));
+}
+// Auf dem großen Bildschirm liegt sie im Metallband, dessen heller Teil denselben Anteil zeigt
+function schalenKachel() {
+  const k = daten.konten, n = de(k.woche);
+  return el('section', { class: 'k schale' }, el('p', { class: 'riese', style: passt(n, 2.3) }, n), el('h2', {}, 'in 7 Tagen aktiv'), el('p', { class: 'unter' }, `von ${zahlwort(k.gesamt, 'Konto', 'Konten')}`),
+    el('u', { class: 'anteil', 'aria-hidden': 'true' }, el('i', { style: `--w:${k.woche / Math.max(1, k.gesamt) * 100}%` })));
 }
 const alter = (tag) => her(tag).toLowerCase();
 function wacheKachel() {
-  const b = bewertungen(), zeile = (art, name, icon, letzter) => {
+  const b = bewertungen(), tag = { meldungen: (m) => m.tag, feedback: (f) => f.tag, fehler: (f) => f.zuletzt };
+  const zeile = (art, name) => {
     const n = neue(art), da = daten[art].length;
-    return el('li', {}, el('button', { class: n ? 'neu' : null, onclick: () => gehe(art) }, uiIcon(icon),
-      el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, ${art === 'feedback' && b.length ? `im Schnitt ${sterneSchnitt(b)} Sterne` : `zuletzt ${alter(letzter(daten[art][0]))}`}`)),
-      n ? el('b', {}, punktzahl(de(n)), 'neu') : el('b', {}, da ? 'Gesehen' : 'Keine')));
+    return el('li', {}, el('button', { class: n ? 'neu' : null, onclick: () => gehe(art) },
+      el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, ${art === 'feedback' && b.length ? `im Schnitt ${sterneSchnitt(b)} Sterne` : `zuletzt ${alter(tag[art](daten[art][0]))}`}`)),
+      el('b', {}, n ? `${de(n)} neu` : da ? 'Gesehen' : 'Keine')));
   };
-  return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('meldungen', 'Meldungen', 'flag', (m) => m.tag), zeile('feedback', 'Feedback', 'message-square', (f) => f.tag), zeile('fehler', 'Fehler', 'bug', (f) => f.zuletzt)));
-}
-function leuteKachel() {
-  return kachel('besuch', 'Zuletzt dabei', mehr('nutzer', `Alle ${daten.liste.length}`), el('ul', { class: 'leute' }, daten.liste.slice(0, 9).map((p) => person(p))));
+  const art = ['meldungen', 'fehler', 'feedback'].find(neue);
+  return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('fehler', 'Fehler'), zeile('feedback', 'Feedback'), zeile('meldungen', 'Meldungen')),
+    el('p', { class: 'fuss' }, art ? `${{ meldungen: 'Neueste Meldung', fehler: 'Neuester Fehler', feedback: 'Neuestes Feedback' }[art]}: ${alter(daten[art].map(tag[art]).sort().at(-1))}` : 'Nichts Neues'));
 }
 function bereicheKachel() {
   const l = daten.bereiche, summe = l.reduce((a, x) => a + x.anzahl, 0);
   if (!summe) return kachel('bereiche', 'Was benutzt wird', null, leer('Noch keine Zahlen. Hier zählen nur Geräte, die der Statistik zugestimmt haben.'));
   return kachel('bereiche', 'Was benutzt wird', mehr('nutzung', `${de(summe)}-mal geöffnet`),
-    balken(l.slice(0, 4).map((x) => ({ name: bereich(x.name), wert: x.anzahl, text: `${Math.round(x.anzahl / summe * 100)} %`, tipp: `${bereich(x.name)}\n${de(x.anzahl)}-mal geöffnet` }))));
+    balken(l.slice(0, 4).map((x) => ({ name: bereich(x.name), wert: x.anzahl, text: `${Math.round(x.anzahl / summe * 100)} %`, tipp: `${bereich(x.name)}\n${de(x.anzahl)}-mal geöffnet` })), summe));
 }
 function neueKachel() {
   const alle = abschnitte(), k = daten.konten, proSaeule = Math.ceil(alle.length / 7), gruppen = [];
   for (let i = alle.length; i > 0; i -= proSaeule) gruppen.unshift(alle.slice(Math.max(0, i - proSaeule), i));
-  return kachel('zugang', 'Neue Konten', null, el('p', { class: 'gross' }, punktzahl(de(k.neu)), el('small', {}, `davor ${de(k.neu_vorher)}`)),
+  return kachel('zugang', 'Neue Konten', null, el('p', { class: 'gross' }, de(k.neu), el('small', {}, `${zeitraumText()}, davor ${de(k.neu_vorher)}`)),
     saeulen(gruppen.map((g) => {
       const t = g.flatMap((a) => a.tage), wert = t.reduce((a, d) => a + (daten.neu_tage[d] || 0), 0);
       return { name: g[0].kurz, wert, tipp: `${t.length === 1 ? g[0].lang : `${kurz(t[0], { day: 'numeric', month: 'short' })} bis ${kurz(t.at(-1), { day: 'numeric', month: 'short' })}`}\n${zahlwort(wert, 'neues Konto', 'neue Konten')}` };
@@ -334,7 +334,7 @@ const tabelle = (kopf, zeilen) => el('table', {}, el('thead', {}, el('tr', {}, k
 
 /* ---------- Seiten ---------- */
 const SEITEN = {
-  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, el('div', {}, animationKachel(), leuteKachel()), el('div', {}, kernKachel(), verlaufKachel()), el('div', {}, wacheKachel(), bereicheKachel(), neueKachel())) },
+  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, kernKachel(), schalenKachel(), verlaufKachel(), wacheKachel(), bereicheKachel()) },
   nutzer: { name: 'Nutzer', icon: 'users', bau: nutzerSeite },
   nutzung: { name: 'Nutzung', icon: 'chart-column', bau: nutzungSeite },
   feedback: { name: 'Feedback', icon: 'message-square', anzahl: () => neue('feedback'), bau: () => el('div', {}, sterneKachel(), el('div', {}, eintraege('feedback', 'Feedback und Vorschläge', feedbackZeile, 'Noch kein Feedback. Es kommt ohne Namen an.'))) },
@@ -351,18 +351,21 @@ function nutzerSeite() {
   const ul = el('ul', { class: 'leute viele' });
   const fuellen = () => { const l = daten.liste.filter((p) => p.name.includes(suche.trim().toLowerCase())); ul.replaceChildren(...(l.length ? l.map((p) => person(p, true)) : [el('li', {}, 'Niemand gefunden.')])); };
   fuellen();
-  return el('div', {}, echtKachel(), kachel('', `${zahlwort(daten.konten.gesamt, 'Konto', 'Konten')}`, null,
+  return el('div', {}, el('div', { class: 'zwei' }, echtKachel(), neueKachel()), kachel('', `${zahlwort(daten.konten.gesamt, 'Konto', 'Konten')}`, null,
     el('input', { class: 'suche', id: 'suche', type: 'search', placeholder: 'Benutzername suchen', 'aria-label': 'Benutzername suchen', value: suche, oninput: (e) => { suche = e.target.value; fuellen(); } }), ul),
   el('p', { class: 'hinweis' }, 'Wer die App ohne Konto benutzt, taucht hier nicht auf. Pro Person siehst du nur den Tag, nicht die Uhrzeit. IP-Adressen, Noten, Hausaufgaben und andere Einträge zeigt das Board nicht.'));
 }
 function nutzungSeite() {
   const tageListe = Array.from({ length: Math.min(tage, 30) }, (_, i) => plus(daten.heute, -i));
+  const k = daten.konten, n = k.gesamt, aktiv = (name, wert) => ({ name, wert, tipp: `${name}\n${de(wert)} von ${zahlwort(n, 'Konto', 'Konten')}` });
   return el('div', {}, el('div', { class: 'zwei' },
+    kachel('', 'Wie viele Konten aktiv sind', null, balken([aktiv('30 Tage', k.monat), aktiv('7 Tage', k.woche), aktiv('Heute', k.heute), aktiv('Jetzt', k.jetzt)], n)),
+    kachel('', 'Geräte', null, el('p', { class: 'gross' }, de(daten.geraete.zeitraum), el('small', {}, zeitraumText())), el('p', {}, 'haben der Statistik zugestimmt.')),
     kachel('', 'Bereiche', null, daten.bereiche.length ? tabelle(['Bereich', 'Geräte', 'Geöffnet'], daten.bereiche.map((b) => [bereich(b.name), de(b.geraete), de(b.anzahl)])) : leer('Noch keine Zahlen in diesem Zeitraum.')),
     kachel('', 'Spiele und Übungen (gesamt)', null, daten.spiele.length ? tabelle(['Spiel', 'Konten mit Bestwert'], daten.spiele.map((s) => [spiel(s.name), de(s.konten)])) : leer('Noch keine Bestwerte.')),
     kachel('', 'Tag für Tag', null, tabelle(['Tag', 'Aktive Konten', 'Geräte', 'Neue Konten'], tageListe.map((t) => [kurz(t, { weekday: 'short', day: 'numeric', month: 'numeric' }), daten.konten_tage[t] == null ? 'nicht gezählt' : de(daten.konten_tage[t]), de(daten.geraete_tage[t] || 0), de(daten.neu_tage[t] || 0)]))),
     kachel('', 'Wer kommt wieder?', null, !daten.wieder ? leer(SQL_ALT) : !daten.wieder.alt ? leer('Noch ist kein Konto älter als eine Woche.')
-      : [el('p', { class: 'gross' }, punktzahl(wiederText(daten.wieder)), el('small', {}, `${de(daten.wieder.da)} von ${zahlwort(daten.wieder.alt, 'Konto', 'Konten')}`)), el('p', {}, 'wurden eine Woche nach dem Anlegen oder später noch benutzt.'), el('p', { class: 'fuss' }, 'Zählt alle Konten, die mindestens eine Woche alt sind, egal welcher Zeitraum oben gewählt ist.')]),
+      : [el('p', { class: 'gross' }, wiederText(daten.wieder), el('small', {}, `${de(daten.wieder.da)} von ${zahlwort(daten.wieder.alt, 'Konto', 'Konten')}`)), el('p', {}, 'wurden eine Woche nach dem Anlegen oder später noch benutzt.'), el('p', { class: 'fuss' }, 'Zählt alle Konten, die mindestens eine Woche alt sind, egal welcher Zeitraum oben gewählt ist.')]),
     kachel('', 'Beliebteste Lernzettel', null, !daten.zettel ? leer(SQL_ALT) : daten.zettel.length ? tabelle(['Lernzettel', 'Geräte'], daten.zettel.map((z) => [zettel(z.name), de(z.geraete)])) : leer('Noch keine Zahlen. Gezählt wird erst ab Version 8.6 und nur mit Zustimmung.')),
     kachel('', 'Technik', null, tabelle(['App-Version', 'Geräte'], daten.versionen.map((v) => [v.name, de(v.geraete)])), el('p', { class: 'fuss' }, `Die Datenbank ist ${de(daten.speicher / 1048576)} MB groß.`))),
   el('p', { class: 'hinweis' }, 'Bereiche, Lernzettel, Geräte und Versionen zählen nur Geräte, die in der App der Statistik zugestimmt haben. In Wirklichkeit sind es also mehr. Unter 16-Jährige werden nie gezählt.'));
@@ -478,12 +481,9 @@ function zeichnen() {
     return el('button', { 'aria-current': id === seite ? 'page' : null, 'aria-label': s.name + (n ? `, ${n} neu` : ''), title: s.name, onclick: () => gehe(id) }, uiIcon(s.icon), el('span', {}, s.name), n ? el('b', { class: 'zahl' }, n > 99 ? '99+' : String(n)) : null);
   }));
   $('inhalt').replaceChildren(inhalt);
-  $('inhalt').dataset.seite = seite;
+  $('board').dataset.seite = seite;
   ticken();
-  filmeAuffrischen();
-  if (seite === 'uebersicht') Film.laufen();
 }
-const filmeAuffrischen = () => { Ruhebild.auffrischen(); Film?.auffrischen(); };
 const markiere = (n) => [...$('zeitraum').children].forEach((b, i) => b.setAttribute('aria-pressed', String([7, 30, 90, 365][i] === n)));
 
 /* ---------- Farbe ----------
@@ -497,6 +497,7 @@ function ton(h) {
   const i = Math.max(1, STUFEN.findIndex((s) => s[0] >= h)), [a, b] = [STUFEN[i - 1], STUFEN[i]], t = (h - a[0]) / (b[0] - a[0]);
   return { h, l: a[1] + (b[1] - a[1]) * t, c: a[2] + (b[2] - a[2]) * t };
 }
+let bandFarbe = null; // die Lichtfarbe als Rot, Grün, Blau (0 bis 1) für das Metallband
 let farbton = (() => { const f = localStorage.getItem(FARBE), n = parseFloat(f); return f === 'weiss' ? f : n >= 0 && n <= 360 ? n : 'weiss'; })();
 function faerben(h, sichern) {
   farbton = h;
@@ -506,6 +507,7 @@ function faerben(h, sichern) {
   w.setProperty('--warn', h !== 'weiss' && h > 45 && h < 115 ? '#ff7a66' : '#ffb545');
   for (const b of $('farbwahl').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ton === String(h)));
   const regler = $('farbton'); if (regler && h !== 'weiss') regler.value = h;
+  bandFarbe = null;
   if (sichern) try { localStorage.setItem(FARBE, h); } catch (e) { /* dann gilt sie bis zum Neuladen */ }
 }
 $('farbwahl').append(el('div', {}, FARBEN.map(([name, h]) => { const t = ton(h); return el('button', { 'data-ton': h, onclick: () => faerben(h, true) }, el('i', { style: `--f:oklch(${t.l} ${t.c} ${t.h})` }), name); })),
@@ -517,23 +519,47 @@ $('farbe').addEventListener('click', () => farbwahl($('farbwahl').hidden));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.knoepfe')) farbwahl(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('farbwahl').hidden) { farbwahl(false); $('farbe').focus(); } });
 
-$('animation').append(uiIcon('grid-3x3')); $('animation').addEventListener('click', () => Ruhebild.zeigen());
 $('neu-laden').append(uiIcon('refresh-cw')); $('abmelden').append(uiIcon('log-out'));
 $('neu-laden').addEventListener('click', () => laden());
 $('abmelden').addEventListener('click', () => abmelden());
 
 /* ---------- Dauerbetrieb ---------- */
-// Uhr und 60 Punkte unter dem Kopf. Sind alle an, kommen neue Zahlen.
-$('takt').append(...Array.from({ length: 60 }, () => el('i')));
 const TAKT = 60000;
 function ticken() {
-  const jetzt = new Date(), sek = Math.min(60, Math.floor((jetzt - geladen) / 1000));
-  const uhr = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  if ($('uhr').textContent !== uhr) { $('uhr').textContent = $('raster-uhr').textContent = uhr; filmeAuffrischen(); }
+  const jetzt = new Date();
+  $('uhr').textContent = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   $('tag').textContent = `${jetzt.toLocaleDateString('de-DE', { weekday: 'long' })}\n${jetzt.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`;
-  [...$('takt').children].forEach((l, i) => l.classList.toggle('an', i < sek));
 }
 setInterval(() => { if (daten && !document.hidden) ticken(); }, 1000);
+
+/* ---------- Metallband ----------
+   Nur auf dem großen Bildschirm und nur in der Übersicht. Höchstens 30 Bilder pro Sekunde, auf langsamen Rechnern weniger. */
+let band = null, stufe = 0, anteil = 0, bandSeit = 0, bandZuletzt = 0;
+const gross = matchMedia('(min-width:1200px) and (min-height:640px)'), wenigBewegung = matchMedia('(prefers-reduced-motion:reduce)');
+function bandGroesse() {
+  if (!band) return;
+  const s = Math.min(innerWidth / 1680, innerHeight / 1050), k = Math.min(1.25, s * devicePixelRatio) / (stufe === 3 ? 2 : 1), c = $('band');
+  c.width = Math.round(1680 * k); c.height = Math.round(1050 * k);
+}
+function lichtfarbe() {
+  if (farbton === 'weiss') return [1, 1, 1];
+  const t = ton(farbton), g = el('canvas', { width: 1, height: 1 }).getContext('2d');
+  g.fillStyle = `oklch(${t.l} ${t.c} ${t.h})`; g.fillRect(0, 0, 1, 1);
+  return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => x / 255 * 1.12);
+}
+function bandMalen(jetzt) {
+  requestAnimationFrame(bandMalen);
+  if (!daten || seite !== 'uebersicht' || !gross.matches || jetzt - bandZuletzt < (wenigBewegung.matches ? 1000 : stufe ? 64 : 31)) return;
+  bandZuletzt = jetzt;
+  if (!band) { band = metall($('band')); bandSeit = jetzt; bandGroesse(); }
+  const ms = Date.now(), k = daten.konten;
+  anteil += (k.woche / Math.max(1, k.gesamt) - anteil) * .045;
+  band.malen({ t: ms % 864e5 / 1e3, sek: ms % 6e4 / 1e3, voll: anteil, da: 1 - (1 - Math.min(1, (jetzt - bandSeit) / 1500)) ** 3, ton: bandFarbe ??= lichtfarbe() });
+  stufe = band.schonen(jetzt);
+}
+addEventListener('resize', bandGroesse);
+requestAnimationFrame(bandMalen);
+
 // Jede Minute auffrischen, solange die Seite offen ist und niemand gerade sucht
 setInterval(() => { if (daten && !document.hidden && document.activeElement?.id !== 'suche') laden(); }, TAKT);
 // Nach zwei Minuten ohne Maus, Tippen oder Tasten werden Namen und Texte geschwärzt, damit im Raum niemand mitliest.
