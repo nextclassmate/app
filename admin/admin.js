@@ -198,8 +198,24 @@ function balken(liste) {
   return el('ul', { class: 'balken' }, liste.map((x) => mitTipp(el('li', {}, el('span', {}, x.name), el('b', {}, x.text ?? de(x.wert)), el('u', {}, el('i', { style: `--w:${x.wert / max * 100}%` }))), x.tipp)));
 }
 // Alles mit der Klasse geheim wird geschwärzt, wenn am Bildschirm eine Weile niemand etwas macht
-const person = (p) => el('li', {}, el('div', {}, el('strong', {}, el('span', { class: 'geheim' }, p.name), p.ich ? ' (du)' : ''), el('small', {}, `Dabei seit ${lang(p.seit)}`)),
+const person = (p, genau) => el('li', {}, el('div', {}, el('strong', {}, el('span', { class: 'geheim' }, p.name), p.ich ? ' (du)' : ''), el('small', {}, `Dabei seit ${lang(p.seit)}${genau === true && p.wieder != null ? (p.wieder ? ', danach wieder benutzt' : ', danach noch nicht wieder benutzt') : ''}`)),
   el('span', { class: `pille${p.zuletzt === daten.heute ? ' an' : ''}` }, her(p.zuletzt)));
+
+/* ---------- Echt oder nicht? ----------
+   Der Server schickt je Konto nur die Kürzel der Hinweise (_admin_hinweise in admin-board.sql), nie die Daten dahinter. */
+const HINWEIS = {
+  adresse: 'Nicht über die App angelegt: Die Anmelde-Adresse passt nicht zu NextClassmate.',
+  programm: 'Angemeldet mit einem Programm statt mit einem normalen Browser.',
+  leer: 'Die App hat zu diesem Konto nie etwas gespeichert. Normal passiert das sofort beim Anlegen.',
+  serie: 'Mindestens 5 Konten sind innerhalb einer Stunde entstanden. Oft ist das einfach eine Klasse, die sich zusammen anmeldet.',
+};
+function echtKachel() {
+  if (!daten.liste.some((p) => p.hinweise)) return kachel('echt', 'Echt oder nicht?', null, leer(SQL_ALT));
+  const l = daten.liste.filter((p) => p.hinweise?.length);
+  return kachel('echt', 'Echt oder nicht?', null, el('p', { class: 'gross' }, punktzahl(de(l.length)), el('small', {}, `von ${zahlwort(daten.liste.length, 'Konto', 'Konten')} mit Hinweis`)),
+    l.length ? el('ul', { class: 'eintraege' }, l.map((p) => el('li', {}, el('strong', { class: 'geheim' }, p.name), p.hinweise.map((h) => el('p', {}, HINWEIS[h] || h))))) : el('p', {}, 'Bei keinem Konto spricht etwas dafür, dass es nicht aus der App kommt.'),
+    el('p', { class: 'fuss' }, 'Ein Hinweis ist kein Beweis, und ohne Hinweis kann ein Konto trotzdem falsch sein. Ein ungewöhnlicher Name zählt nicht: Den darf sich jeder frei aussuchen.'));
+}
 
 /* ---------- Was ist neu? ----------
    Im Browser wird nur eine Prüfzahl je Eintrag gemerkt, nie der Text. */
@@ -297,7 +313,7 @@ function wacheKachel() {
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('meldungen', 'Meldungen', 'flag', (m) => m.tag), zeile('feedback', 'Feedback', 'message-square', (f) => f.tag), zeile('fehler', 'Fehler', 'bug', (f) => f.zuletzt)));
 }
 function leuteKachel() {
-  return kachel('besuch', 'Zuletzt dabei', mehr('nutzer', `Alle ${daten.liste.length}`), el('ul', { class: 'leute' }, daten.liste.slice(0, 9).map(person)));
+  return kachel('besuch', 'Zuletzt dabei', mehr('nutzer', `Alle ${daten.liste.length}`), el('ul', { class: 'leute' }, daten.liste.slice(0, 9).map((p) => person(p))));
 }
 function bereicheKachel() {
   const l = daten.bereiche, summe = l.reduce((a, x) => a + x.anzahl, 0);
@@ -333,11 +349,11 @@ function eintraege(art, titel, zeile, nichts) {
 }
 function nutzerSeite() {
   const ul = el('ul', { class: 'leute viele' });
-  const fuellen = () => { const l = daten.liste.filter((p) => p.name.includes(suche.trim().toLowerCase())); ul.replaceChildren(...(l.length ? l.map(person) : [el('li', {}, 'Niemand gefunden.')])); };
+  const fuellen = () => { const l = daten.liste.filter((p) => p.name.includes(suche.trim().toLowerCase())); ul.replaceChildren(...(l.length ? l.map((p) => person(p, true)) : [el('li', {}, 'Niemand gefunden.')])); };
   fuellen();
-  return el('div', {}, kachel('', `${zahlwort(daten.konten.gesamt, 'Konto', 'Konten')}`, null,
+  return el('div', {}, echtKachel(), kachel('', `${zahlwort(daten.konten.gesamt, 'Konto', 'Konten')}`, null,
     el('input', { class: 'suche', id: 'suche', type: 'search', placeholder: 'Benutzername suchen', 'aria-label': 'Benutzername suchen', value: suche, oninput: (e) => { suche = e.target.value; fuellen(); } }), ul),
-  el('p', { class: 'hinweis' }, 'Wer die App ohne Konto benutzt, taucht hier nicht auf. Pro Person siehst du nur den Tag, nicht die Uhrzeit. Noten, Hausaufgaben und andere Einträge zeigt das Board nicht.'));
+  el('p', { class: 'hinweis' }, 'Wer die App ohne Konto benutzt, taucht hier nicht auf. Pro Person siehst du nur den Tag, nicht die Uhrzeit. IP-Adressen, Noten, Hausaufgaben und andere Einträge zeigt das Board nicht.'));
 }
 function nutzungSeite() {
   const tageListe = Array.from({ length: Math.min(tage, 30) }, (_, i) => plus(daten.heute, -i));

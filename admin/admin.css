@@ -136,6 +136,8 @@ ul{list-style:none}
 .saeulen .s b{font:600 1rem/1.1 "Geist",sans-serif}
 .saeulen .n{color:var(--leise);font-size:.85rem;line-height:1.2;white-space:nowrap}
 
+.echt{margin-bottom:.9rem}
+.echt li p{color:var(--warn);line-height:1.4}
 .leute{margin-top:.5rem}
 .leute li{display:flex;align-items:center;gap:.8rem;min-height:3.3rem;border-bottom:1px solid var(--spur)}
 .leute:not(.viele) li:nth-child(n+6){display:none}

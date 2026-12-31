@@ -254,6 +254,25 @@ exception when others then
   raise notice 'pg_cron oder pg_net ist nicht eingeschaltet: Es kommen keine Push-Nachrichten von allein.';
 end $$;
 
+-- Ist ein Konto echt? Vier Hinweise je Konto, immer nur ja oder nein. Sie beweisen nichts und sperren niemanden.
+-- Browser-Kennung, Anmelde-Adresse und Uhrzeiten bleiben auf dem Server. Die IP-Adresse und der Inhalt der Einträge werden nicht angesehen.
+create or replace function public._admin_hinweise() returns table (uid uuid, hinweise jsonb)
+language sql stable security definer set search_path = '' as $$
+  select u.id, to_jsonb(array_remove(array[
+      -- Die App legt jedes Konto als name@klassly.local an, eine andere Adresse kommt nicht aus der App
+      case when lower(coalesce(u.email, '')) not like '%@klassly.local' then 'adresse' end,
+      -- Alle offenen Anmeldungen kommen von einem Programm statt von einem normalen Browser
+      case when s.programm then 'programm' end,
+      -- Die App legt beim Registrieren sofort einen Datensatz an. Fehlt er noch nach einer Stunde, kam das Konto vielleicht nicht aus der App
+      case when u.created_at < now() - interval '1 hour' and not exists (select 1 from public.planner p where p.user_id = u.id) then 'leer' end,
+      -- Mindestens 5 Konten innerhalb einer Stunde
+      case when (select count(*) from auth.users v where v.created_at between u.created_at - interval '30 minutes' and u.created_at + interval '30 minutes') >= 5 then 'serie' end
+    ], null))
+    from auth.users u
+    left join (select user_id, bool_and(user_agent !~* '^mozilla/' or user_agent ~* 'headless') as programm from auth.sessions group by user_id) s on s.user_id = u.id;
+$$;
+revoke all on function public._admin_hinweise() from public, anon, authenticated;
+
 -- Alles für das Board auf einmal. Nur das Admin-Konto bekommt eine Antwort.
 -- Nicht dabei sind Inhalte (Noten, Hausaufgaben, Termine), IP-Adressen und genaue Uhrzeiten pro Person.
 create or replace function public.admin_board(tage int default 7) returns jsonb
@@ -275,8 +294,9 @@ begin
   with k as (
     select p.id, p.username, p.created_at, z.zuletzt,
            (p.created_at at time zone 'Europe/Berlin')::date as seit,
-           (z.zuletzt at time zone 'Europe/Berlin')::date as tag
-      from public.profiles p join public._admin_zuletzt() z on z.uid = p.id
+           (z.zuletzt at time zone 'Europe/Berlin')::date as tag,
+           z.zuletzt > p.created_at + interval '1 hour' as wieder, h.hinweise
+      from public.profiles p join public._admin_zuletzt() z on z.uid = p.id join public._admin_hinweise() h on h.uid = p.id
   ), ev as (
     select e.*, (e.at at time zone 'Europe/Berlin')::date as tag,
            (e.device not like 's-%' and e.kind not in ('crash', 'feedback')) as statistik
@@ -292,7 +312,7 @@ begin
         'heute', count(*) filter (where tag = heute),
         'woche', count(*) filter (where tag > heute - 7),
         'monat', count(*) filter (where tag > heute - 30)) from k),
-    'liste', coalesce((select jsonb_agg(jsonb_build_object('name', username, 'seit', seit, 'zuletzt', tag, 'ich', id = me)
+    'liste', coalesce((select jsonb_agg(jsonb_build_object('name', username, 'seit', seit, 'zuletzt', tag, 'ich', id = me, 'wieder', wieder, 'hinweise', hinweise)
         order by tag desc, username) from k), '[]'::jsonb),
     'neu_tage', coalesce((select jsonb_object_agg(seit, c) from (select seit, count(*) c from k where seit >= von group by seit) x), '{}'::jsonb),
     'konten_tage', coalesce((select jsonb_object_agg(tag, konten) from public.admin_tage where tag >= von - n), '{}'::jsonb),
