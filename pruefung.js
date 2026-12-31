@@ -98,7 +98,7 @@ function renderPruefung() {
     d.liste.length > 0 && el('section', { class: 'pr-bisher' }, wHead('Deine Ergebnisse'),
       el('div', { class: 'ui-group' }, d.liste.slice(0, 8).map((x) => el('div', { class: 'ui-row' }, el('span', { class: 'ui-row-t' }, el('b', {}, x.titel), el('small', {}, `${parseIso(x.tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, ${x.kurz ? 'kurz' : 'ganz'}, ${x.hat} von ${x.von} Punkten`)), el('b', { class: 'pr-z' }, prNoteText(x.art, x.note))))),
       el('div', { class: 'nc-btns' }, d.lauf?.status === 'fertig' && el('button', { type: 'button', class: 'btn', onclick: () => prAuf(d.lauf) }, 'Letzte Prüfung ansehen'), el('button', { type: 'button', class: 'btn', onclick: () => { prFrage('Ergebnisse löschen?', 'Alle Noten und Antworten aus abgegebenen Prüfungen verschwinden von diesem Gerät.', 'Löschen', () => { prSpeichern({ lauf: offen, liste: [] }); renderPruefung(); }, 'Behalten'); } }, 'Löschen'))),
-    el('p', { class: 'pr-klein' }, 'Alle Aufgaben sind von uns geschrieben, keine stammt aus einer echten Prüfung. Wir gehören zu keinem Ministerium. Themen, Zeiten und Notenschlüssel sind je nach Bundesland anders, frag im Zweifel deine Lehrkraft. Deine Antworten bleiben auf diesem Gerät.'),
+    el('p', { class: 'pr-klein' }, 'Alle Aufgaben sind extra für NextClassmate geschrieben, mit Hilfe von KI, und keine stammt aus einer echten Prüfung. Es können Fehler darin sein. Wir gehören zu keinem Ministerium. Themen, Zeiten und Notenschlüssel sind je nach Bundesland anders, frag im Zweifel deine Lehrkraft. Deine Antworten bleiben auf diesem Gerät.'),
   ].filter(Boolean));
 }
 
