@@ -211,7 +211,7 @@ function ltAnbieten() {
   clearTimeout(ltUhr);
   const erster = localStorage.getItem('schulplaner.firstOpen');
   if (ltLaden() || localStorage.getItem(LT_GEFRAGT) || !erster || erster === todayIso() || !localStorage.getItem(BETA_KEY)) return;
-  if (document.querySelector('dialog[open], #ia-sheet')) return; // beim nächsten Öffnen wieder
+  if (ncGefragt || document.querySelector('dialog[open], #ia-sheet')) return; // beim nächsten Öffnen wieder
   if (currentView !== 'today' || ncBusy() || document.hidden || document.activeElement?.matches('input, textarea, select, [contenteditable]')) { ltUhr = setTimeout(ltAnbieten, 15000); return; }
   localStorage.setItem(LT_GEFRAGT, '1');
   const dlg = el('dialog', { class: 'lt-frag', 'aria-labelledby': 'lt-frag-titel' }), bild = el('div', { class: 'lt-frag-bild', 'aria-hidden': 'true' });
