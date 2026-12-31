@@ -624,18 +624,6 @@ dialog[open]::backdrop { animation: fadeIn .2s ease; }
 /* Fokus-Karte bei den Hausaufgaben */
 
 /* Einführung */
-.tutorial { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(84px + env(safe-area-inset-bottom)); background: rgba(11, 24, 72, .35); backdrop-filter: blur(2px); }
-.tutorial[hidden] { display: none; }
-.tut-card { width: min(440px, 100%); background: var(--card); border-radius: 24px; padding: 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); text-align: center; }
-.tut-card.in { animation: dlgIn .35s var(--ease-spring); }
-.tut-art { width: 64px; height: 64px; margin: -54px auto 8px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--taste); box-shadow: 0 10px 24px color-mix(in srgb, var(--glow, #7a5af8) 35%, transparent); }
-.tut-card h2 { margin: 6px 0 6px; font-size: 21px; }
-.tut-card p { margin: 0 0 14px; color: var(--muted); }
-.tut-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
-.tut-dots span { width: 7px; height: 7px; border-radius: 99px; background: var(--line); transition: width .25s var(--ease-out), background .25s; }
-.tut-dots span.on { width: 22px; background: var(--accent); }
-.tut-actions { display: flex; gap: 10px; }
-.tut-actions .big { flex: 1; min-height: 50px; font-size: var(--s-mittel); }
 .wide-btn { width: 100%; margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -840,7 +828,6 @@ dialog::backdrop { background: rgba(11, 24, 72, .35); backdrop-filter: blur(6px)
 
 /* Schwebende Tab-Leiste mit gleitender Markierung */
 #toast { bottom: calc(100px + env(safe-area-inset-bottom)); border-radius: var(--r-lg); font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
-.tutorial { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 
 /* Stunden und Listen etwas luftiger */
 .list.lessons li.lesson.now { border-radius: var(--r-lg); background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -898,7 +885,6 @@ dialog::backdrop { background: rgba(11, 24, 72, .35); backdrop-filter: blur(6px)
 /* ---------- Kompaktere Tab-Leiste 2.6 (7 Tabs) ---------- */
 body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
-.tutorial { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* Unterrichtszeiten im Hausaufgabenheft */
 

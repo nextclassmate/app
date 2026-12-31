@@ -22,6 +22,7 @@ Reines HTML, CSS und JavaScript, kein Build-Schritt. GitHub Pages veröffentlich
 - Dokumentation: [`docs/`](docs/README.md) mit der Systemarchitektur und Grafiken. Nach größeren Umbauten anpassen.
 - Lokal starten: `python3 -m http.server 8000`
 - Anmeldung beim ersten Öffnen: `anmeldung.js` (Seiten und Zeichnungen), Schimpfwort-Filter für Namen in `namen.js`.
+- Einführung für Neue: `einfuehrung.js` und `einfuehrung.css`, drei Aufgaben zum Mitmachen (abhaken, einsortieren, Test verschieben). Startet einmal nach der Anmeldung und in den Einstellungen über „Einführung ansehen“. Ändert sich die Leiste unten, dort die Namen der Seiten (`geschafft('homework', …)`) prüfen.
 - Stundenplan und Heft: das Aussehen steht in `plan-heft.css` (wird nach `tablet.css` geladen), der Aufbau in `app.js` (`renderTimetable`, `ttTagesplan`) und `heft.js`.
 - Stundenplan teilen: `plan-teilen.js` packt den Plan in einen QR-Code (`#plan/…`, ohne Server, ohne Namen und Lehrkräfte). Alte Codes müssen lesbar bleiben, der Aufbau steht oben in der Datei. Die Bibliotheken liegen in `vendor/qr`.
 - Ordner: `dateien.js` (Ablage in IndexedDB, Ordner je Fach und eigene, Themen aus dem Lernstoff, Notizen, Papierkorb, Ansicht), `blatt.js` (Arbeitsblatt scannen, aufhellen, PDF), `dateien.css`. Das Zuschneiden kommt aus `scan.js`. Nichts davon wird übertragen oder synchronisiert. PDFs zeichnet pdf.js 6.5.438 aus `vendor/pdfjs` (legacy-Fassung), geladen erst beim ersten PDF.

@@ -3416,32 +3416,7 @@ function checkAnswer(given, correct) {
 // Ansicht „Lernen“, Lernrunden und Kartenquiz: siehe karten.js
 
 /* ---------- Wochenrückblick ---------- */
-/* ---------- Einführung (Tutorial) ---------- */
-const TUTORIAL_KEY = 'schulplaner.tutorial';
-const TUT_STEPS = [
-  { art: 'graduation-cap', title: 'Willkommen bei NextClassmate', text: 'Hier findest du Erklärungen zu jedem Fach, kannst üben und deinen Schulalltag planen.' },
-  { art: 'search', title: 'Etwas nicht verstanden?', text: 'Tippe oben auf die Lupe und gib das Thema ein, zum Beispiel „Bruchrechnung“. Du bekommst eine Erklärung mit Beispielen und Aufgaben.' },
-  { art: 'calendar-check', title: 'Nichts mehr vergessen', text: 'Unter „Plan“ stehen Kalender, Hausaufgaben, Stundenplan und Noten. Auf „Heute“ siehst du dann, was ansteht. Wenn du nicht weiterweißt, findest du unter „Einstellungen“ die Hilfe.' },
-];
-let tutStep = 0;
-function showTutorial(fromStart = true) {
-  if (fromStart) tutStep = 0;
-  const s = TUT_STEPS[tutStep];
-  const card = $('.tut-card');
-  card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
-  $('#tut-art').replaceChildren(uiIcon(s.art));
-  $('#tut-title').textContent = s.title;
-  $('#tut-text').textContent = s.text;
-  $('#tut-dots').replaceChildren(...TUT_STEPS.map((_, i) => el('span', { class: i === tutStep ? 'on' : '' })));
-  $('#tut-next').textContent = tutStep === TUT_STEPS.length - 1 ? 'Los geht’s' : 'Weiter';
-  $('#tut-skip').hidden = tutStep === TUT_STEPS.length - 1;
-  $('#tutorial').hidden = false;
-}
-function endTutorial() {
-  $('#tutorial').hidden = true;
-  localStorage.setItem(TUTORIAL_KEY, '1');
-  kopfNeu = true; showView('today');
-}
+/* Einführung für Neue: siehe einfuehrung.js */
 /* Beta-Hinweis: einmal zeigen */
 const BETA_KEY = 'schulplaner.beta';
 function maybeBetaNotice() {
@@ -3456,12 +3431,6 @@ $('#feedback-btn').addEventListener('click', () => {
   const body = `\n\n---\nVersion: ${document.querySelector('#view-settings .muted.small.center')?.textContent.match(/Version [\d.]+/)?.[0] || ''}\nGerät: ${navigator.userAgent}`;
   location.href = `mailto:moldoc.kontakt@icloud.com?subject=${encodeURIComponent('NextClassmate Beta: Feedback')}&body=${encodeURIComponent('Was ist passiert oder was wünschst du dir?' + body)}`;
 });
-$('#tut-next').addEventListener('click', () => {
-  if (tutStep >= TUT_STEPS.length - 1) endTutorial();
-  else { tutStep++; showTutorial(false); }
-});
-$('#tut-skip').addEventListener('click', endTutorial);
-$('#tutorial-again').addEventListener('click', () => showTutorial(true));
 
 
 /* ---------- Packliste für morgen ---------- */

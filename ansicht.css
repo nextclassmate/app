@@ -161,7 +161,7 @@ dialog.focus-dlg[data-optik] { overflow: hidden; background: var(--tief); } [dat
 .nico { position: relative; display: inline-block; line-height: 0; } .nico img { display: block; width: auto; height: 100%; } .nico .nico-p { position: absolute; inset: 0; width: 100%; } .nico[data-pose="kopf"] img { width: 100%; height: auto; }
 .nico-res { height: 150px; margin-bottom: 14px; } .geo-res-main .nico-res, .nc-leer .nico-res { display: block; width: max-content; margin-inline: auto; } .nc-empty-ic .nico { height: 130px; }
 .flix-fox { width: auto; height: 96px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .22)); } .flix-fox .fx-all { display: block; height: 100%; transform-origin: 50% 100%; } .flix-fox .nico { height: 100%; }
-.tut-art { object-fit: contain; padding: 22px 0 0; background: #e4e8f4; } :root[data-theme="dark"] .tut-art { background: #2a3044; }
+
 #view-today .td-now .nico { height: 112px; align-self: end; margin-bottom: -26px; } #view-today .td-now.frei { grid-template-columns: minmax(0, 1fr) auto auto; } #view-today .td-now.frei .nico { margin-bottom: 0; height: 96px; }
 .w-hero { position: relative; } .w-hero > .nico { position: absolute; right: 0; bottom: 0; height: 150px; }
 .hilfe-top .nico { height: 74px; margin: -6px 12px -10px 0; } .hilfe-top h2 { flex: 1; }
