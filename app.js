@@ -513,10 +513,10 @@ const NAV_PLAN = ['homework', 'timetable', 'grades'], NAV_TOOLS = ['werkzeuge', 
 let musikTools = false; // Musikinstrumente aus „Tools“ geöffnet: Dann führt der Pfeil dorthin zurück und nicht ins Fach Musik
 const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'dateien' : NAV_MEHR.includes(name) ? 'settings' : 'lernplan';
 // Unterseiten: wohin der Pfeil oben links zurückführt
-const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings' };
+const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings', pruefung: 'ueben' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
 const navZiel = (name) => name === 'events' ? 'homework' : name === 'tages' ? 'ueben' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
-const isPractice = (name) => ['probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg'].includes(name);
+const isPractice = (name) => ['probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg', 'pruefung'].includes(name);
 let navReady = false; // erst nach dem Start wandern Seitenwechsel in den Verlauf, damit „Zurück“ funktioniert
 const viewHash = (name) => `#${name === 'dateien' && typeof daHash === 'function' ? daHash() : name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
 function showView(name) {
@@ -663,6 +663,7 @@ function render() {
   if (currentView === 'rekorde' && typeof renderRekorde === 'function') renderRekorde();
   if (currentView === 'spick' && typeof renderSpick === 'function') renderSpick();
   if (currentView === 'lernweg' && typeof renderLernweg === 'function') renderLernweg();
+  if (currentView === 'pruefung' && typeof renderPruefung === 'function') renderPruefung();
   if (currentView === 'klasse') renderKlasse();
   if (currentView === 'calc' && typeof renderCalc === 'function') renderCalc();
   if (currentView === 'music' && typeof renderMusic === 'function') renderMusic();
