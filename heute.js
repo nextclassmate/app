@@ -70,6 +70,20 @@ function dayStatus(now) {
   const nh = holidayOn(iso(addDays(now, 1)));
   return { art: 'aus', tag, k: 'Geschafft', v: nh ? `Ab morgen ${nh.name}` : 'Schluss für heute', d: nh ? `Frei bis ${formatDate(nh.end, false)}` : start || 'Zeit für dich.', color: 'var(--green)' };
 }
+/* ---------- Morgens: der Tag auf einen Blick ---------- */
+// Vor der ersten Stunde eines Schultags zählt nur, was heute ist. Alles Weitere liegt dann in einer Zeile „Nach der Schule“.
+const tdFrueh = (s) => s.art === 'gleich' && s.k === 'Erste Stunde';
+const tdTests = (datum) => state.events.filter((e) => e.date === datum && DR_TESTS.includes(e.type));
+// Alle Fächer des Tages mit dem, was anders ist als sonst: Ausfall, Vertretung, Test
+function tdTagListe(now) {
+  const ds = iso(now), tests = tdTests(ds), out = [];
+  lessonsOfDay(weekdayIndex(now), weekOf(now)).forEach((l) => {
+    const c = changeOf(ds, l), aus = c?.type === 'ausfall', n = (c?.type === 'vertretung' && c.subject) || l.cell.subject, t = lessonTimes(l), test = !aus && tests.find((e) => sameSubject(e.subject || '', n));
+    const hin = aus ? 'Fällt aus' : [test && (EVENT_TYPES[test.type] || 'Test'), c?.type === 'vertretung' && 'Vertretung'].filter(Boolean).join(', '), v = out[out.length - 1];
+    if (v && v.hin === hin && sameSubject(v.n, n)) v.b = toMinutes(t.end); else out.push({ n, a: toMinutes(t.start), b: toMinutes(t.end), aus, hin });
+  });
+  return out;
+}
 /* ---------- Der Schultag als Zeitleiste ---------- */
 function lessonRow(l, date, isToday, mins) {
   const t = lessonTimes(l), subject = l.cell.subject, ch = changeOf(date, l);
@@ -109,12 +123,12 @@ function tdKopf(icon, titel, rechts, falte) {
 }
 const tdFalte = (k) => `td-falte ${tdOffen.has(k) ? 'offen' : ''}`;
 /* ---------- Zu tun: Hausaufgaben, Lernplan, Karten und Tasche in einer Liste ---------- */
-let tdTasche = false, tdAlle = false;
+let tdTasche = false, tdAlle = false, tdSpaeter = false;
 function tdAufgaben(packTag) {
   const heute = todayIso(), bis = iso(packTag), out = [];
   const zeile = (o) => out.push(o);
   // Hausaufgaben bis zum nächsten Schultag; Erledigtes bleibt bis dahin sichtbar
-  state.homework.filter((h) => (h.done ? h.due >= heute : true) && h.due <= bis).sort((a, b) => a.due.localeCompare(b.due)).forEach((h) => zeile({ fertig: h.done, fach: h.subject, t: h.text || 'Hausaufgabe', wann: h.done ? '' : h.due < heute ? 'Überfällig' : dayName(parseIso(h.due)), spaet: !h.done && h.due < heute, haken: () => toggleHomework(h.id), auf: () => hwAuf(h) }));
+  state.homework.filter((h) => (h.done ? h.due >= heute : true) && h.due <= bis).sort((a, b) => a.due.localeCompare(b.due)).forEach((h) => zeile({ heute: h.due <= heute, am: h.due, fertig: h.done, fach: h.subject, t: h.text || 'Hausaufgabe', wann: h.done ? '' : h.due < heute ? 'Überfällig' : dayName(parseIso(h.due)), spaet: !h.done && h.due < heute, haken: () => toggleHomework(h.id), auf: () => hwAuf(h) }));
   refHeute().forEach(zeile);
   // Lernen für den nächsten Test
   const test = typeof drTests === 'function' && drTests().find((e) => daysBetween(heute, e.date) <= 14);
@@ -132,17 +146,26 @@ function tdAufgaben(packTag) {
   if (karten) zeile({ icon: 'layers', t: `${karten} ${karten === 1 ? 'Karteikarte' : 'Karteikarten'} wiederholen`, wann: 'Heute', auf: () => startLearn(decks(), false) });
   return out;
 }
-function tdTun(packTag) {
-  const l = tdAufgaben(packTag), pack = tdPack(packTag), offen = l.filter((x) => !x.fertig), fertig = l.filter((x) => x.fertig);
+// Tests von heute stehen ganz oben, bis die Stunde vorbei ist
+function tdTestZeilen(now) {
+  const tag = tdTagListe(now), mins = nowMinutes(), ende = Math.max(0, ...tag.filter((x) => !x.aus).map((x) => x.b));
+  return tdTests(iso(now)).map((e) => ({ e, x: tag.find((x) => !x.aus && sameSubject(x.n, e.subject || '')) })).filter(({ x }) => mins < (x ? x.b : ende)).map(({ e, x }) => el('li', { class: 'tu tu-test' }, uiIcon('calendar-check', 'tu-ic'),
+    el('button', { type: 'button', class: 'tu-t', onclick: () => viewTest(e) }, el('b', {}, EVENT_TYPES[e.type] || 'Test'), el('span', {}, e.subject && fachName(e.subject))), el('span', { class: 'tu-wann' }, x ? `${fmtMinutes(x.a)} Uhr` : 'Heute')));
+}
+function tdTun(packTag, now, frueh) {
+  const alles = tdAufgaben(packTag), tests = tdTestZeilen(now), pack = tdPack(frueh ? now : packTag);
+  const l = frueh ? alles.filter((x) => x.heute).sort((a, b) => b.am.localeCompare(a.am)) : alles, spaeter = frueh ? alles.filter((x) => !x.heute && !x.fertig) : [], offen = l.filter((x) => !x.fertig), fertig = l.filter((x) => x.fertig);
   const reihe = (x) => el('li', { class: `tu ${x.fertig ? 'fertig' : ''}` },
     x.haken ? el('button', { type: 'button', class: `hw-check ${x.fertig ? 'on' : ''}`, 'aria-label': `${x.t}: ${x.fertig ? 'als offen markieren' : 'als erledigt markieren'}`, onclick: x.haken }, uiIcon('check')) : uiIcon(x.icon || 'book-open', 'tu-ic'),
     el('button', { type: 'button', class: 'tu-t', onclick: x.auf }, el('b', {}, x.t), el('span', {}, x.fach && fachName(x.fach), x.s)),
     x.wann && el('span', { class: `tu-wann ${x.spaet ? 'spaet' : ''}` }, x.wann));
   const alle = [...offen, ...fertig], zeig = tdAlle || alle.length < 7 ? alle : alle.slice(0, 5);
   return el('section', { class: 'card td-tun' },
-    el('div', { class: 'td-h' }, el('h2', {}, 'Aufgaben'), offen.length > 0 && el('span', {}, `${offen.length} offen`), el('button', { type: 'button', class: 'nc-more', onclick: () => showView('homework') }, 'Alle')),
-    !offen.length && el('p', { class: 'td-frei' }, el('b', {}, 'Alles erledigt.'), ' Du hast aktuell keine offenen Aufgaben.'),
-    el('ul', {}, zeig.map(reihe), zeig.length < alle.length && el('li', {}, el('button', { type: 'button', class: 'nc-link', onclick: () => { tdAlle = true; renderToday(); } }, `${alle.length - zeig.length} ${zeig.length >= offen.length ? 'erledigte' : 'weitere'} anzeigen`)), pack?.zeile),
+    el('div', { class: 'td-h' }, el('h2', {}, frueh ? 'Heute fällig' : 'Aufgaben'), offen.length > 0 && el('span', {}, `${offen.length} offen`), el('button', { type: 'button', class: 'nc-more', onclick: () => showView('homework') }, 'Alle')),
+    !offen.length && !(frueh && tests.length) && el('p', { class: 'td-frei' }, el('b', {}, frueh && !fertig.length ? 'Heute ist nichts fällig.' : 'Alles erledigt.'), !frueh && ' Du hast aktuell keine offenen Aufgaben.'),
+    el('ul', {}, tests, zeig.map(reihe), zeig.length < alle.length && el('li', {}, el('button', { type: 'button', class: 'nc-link', onclick: () => { tdAlle = true; renderToday(); } }, `${alle.length - zeig.length} ${zeig.length >= offen.length ? 'erledigte' : 'weitere'} anzeigen`)), pack?.zeile,
+      spaeter.length > 0 && el('li', { class: `tu-tasche ${tdSpaeter ? 'offen' : ''}` }, el('div', { class: 'tu' }, uiIcon('clock', 'tu-ic'), el('button', { type: 'button', class: 'tu-t', 'aria-expanded': String(tdSpaeter), onclick: () => { tdSpaeter = !tdSpaeter; renderToday(); } }, el('b', {}, 'Nach der Schule'), el('span', {}, `${spaeter.length} ${spaeter.length === 1 ? 'Aufgabe' : 'Aufgaben'}`)), uiIcon('chevron-down', 'ui-chev'))),
+      tdSpaeter && spaeter.map(reihe)),
     el('div', { class: 'td-neu' }, el('button', { type: 'button', class: 'btn', onclick: () => openHomework() }, uiIcon('plus'), 'Hausaufgabe'), el('button', { type: 'button', class: 'btn', onclick: () => openEvent() }, uiIcon('plus'), 'Test')));
 }
 // Tasche packen: eine Zeile, die sich aufklappen lässt
@@ -188,7 +211,7 @@ function renderToday() {
   renderHero(now, tdAufgaben(packDay));
   // Ohne Stundenplan steht der Weg zum Test direkt unter dem Kopf, sonst unter den Aufgaben
   const weg = $('#today-schnell'); weg.replaceChildren(...(typeof schnellKarte === 'function' ? [schnellKarte()] : [])); if (hasPlan) $('#today-tun').after(weg); else $('#today-hero').after(weg);
-  $('#today-tun').replaceChildren(...(hasPlan || state.homework.length || state.events.length ? [tdTun(packDay)] : []));
+  $('#today-tun').replaceChildren(...(hasPlan || state.homework.length || state.events.length ? [tdTun(packDay, now, tdFrueh(dayStatus(now)))] : []));
   if (typeof nhKarte === 'function') $('#today-hilfe').replaceChildren(...[nhKarte()].filter(Boolean));
   if (typeof wk !== 'undefined' && !wk.index) wIndex().then(() => currentView === 'today' && renderToday()).catch(() => {});
   $('#today-day').replaceChildren(!hasPlan ? todayStart() : el('section', { class: 'card td-day' },
