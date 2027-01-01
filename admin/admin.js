@@ -311,7 +311,7 @@ function wacheKachel() {
     const n = neue(art), da = daten[art].length;
     return el('li', {}, el('button', { class: n ? 'neu' : null, onclick: () => gehe(art) },
       el('span', {}, el('strong', {}, name), el('small', {}, !da ? 'Nichts offen' : `${menge(art)} insgesamt, ${art === 'feedback' && b.length ? `im Schnitt ${sterneSchnitt(b)} Sterne` : `zuletzt ${alter(tag[art](daten[art][0]))}`}`)),
-      el('b', {}, n ? `${de(n)} neu` : da ? 'Gesehen' : 'Keine')));
+      el('b', {}, n ? `${de(n)}${n >= HOECHSTENS[art] ? '+' : ''} neu` : da ? 'Gesehen' : 'Keine')));
   };
   const art = ['meldungen', 'fehler', 'feedback'].find(neue);
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('fehler', 'Fehler'), zeile('feedback', 'Feedback'), zeile('meldungen', 'Meldungen')),
