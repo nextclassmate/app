@@ -2930,7 +2930,7 @@ function questsCard(compact = false) {
   const q = todayQuests();
   const items = [
     { k: 'hw', icon: 'notebook-pen', text: 'Eine Hausaufgabe abhaken', coins: 10, go: () => showView('homework') },
-    { k: 'pack', icon: 'backpack', text: 'Tasche für morgen packen', coins: 5, go: () => { showView('today'); tdTasche = true; renderToday(); setTimeout(() => $('#today-pack')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } },
+    { k: 'pack', icon: 'backpack', text: 'Tasche packen', coins: 5, go: () => { showView('today'); tdTasche = true; renderToday(); setTimeout(() => $('#today-pack')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } },
     { k: 'focus', icon: 'brain', text: 'Lernen: Karten, Quiz, Lernplan oder Fokus', coins: '5+', go: () => showView('cards') },
   ];
   if (!q.pack && daysBetween(todayIso(), iso(nextSchoolDay(new Date()))) > 3) { items[1].text = 'Ranzen hat Ferien'; q.pack = true; }
@@ -4531,7 +4531,15 @@ setTimeout(maybeBetaNotice, 1200);
 
 // Jede Minute aktualisieren (z. B. "Jetzt"-Markierung)
 setInterval(() => { if (currentView === 'today' && !document.querySelector('dialog[open]') && !document.activeElement?.matches('#view-today input')) renderToday(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) render(); });
+// Am nächsten Tag wieder über das Symbol geöffnet: Dann beginnt die App mit „Heute“ und nicht dort, wo man gestern aufgehört hat
+let gesehenAm = todayIso();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { gesehenAm = todayIso(); return; }
+  if (document.querySelector('dialog[open]')) return;
+  const neu = gesehenAm !== todayIso(), tippt = document.activeElement?.matches('input, textarea, [contenteditable]'); gesehenAm = todayIso();
+  if (neu) { tdAlle = tdTasche = tdSpaeter = tdGanz = false; if (!tippt && !document.body.classList.contains('logged-out')) { showView('today'); window.scrollTo(0, 0); } }
+  render();
+});
 
 // Plan-Tab: Stundenplan mit einem Tipp für die ganze Klasse hochladen
 
