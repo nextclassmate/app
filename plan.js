@@ -12,10 +12,21 @@ $('#tt-start').append(
     planRow('camera', 'var(--green)', 'Vom Foto übernehmen', 'Gedruckter Plan oder Screenshot', () => scanPlan()),
     planRow('qr-code', 'var(--indigo)', 'Plan vom Freund holen', 'QR-Code scannen, fertig', () => planScannen()),
     planRow('clock', 'var(--orange)', 'Unterrichtszeiten', 'Schulbeginn, Stunden und Pausen', () => openTimes())));
+// Nach dem allerersten Plan: einmal anbieten, ihn weiterzugeben. Kein Fenster, das aufspringt, und gespeichert wird nichts:
+// Wegtippen, benutzen oder die App neu öffnen, dann ist die Karte weg. Danach steht „Mitschüler einladen“ unter dem Plan
+const ttEinladen = el('section', { class: 'tt-einladen papier', hidden: true, 'aria-labelledby': 'tt-einladen-titel' },
+  uiTile('user-plus', 'var(--indigo)'),
+  el('div', {}, el('h2', { id: 'tt-einladen-titel' }, 'Dein Plan steht'), el('p', { class: 'muted small' }, 'Deine Mitschüler können ihn übernehmen und müssen nichts eintippen.')),
+  el('button', { type: 'button', class: 'tt-einladen-x', 'aria-label': 'Nicht jetzt', onclick: () => { ttEinladen.neu = false; ttEinladenZeig(); } }, uiIcon('x')),
+  el('button', { type: 'button', class: 'btn primary', onclick: () => { ttEinladen.neu = false; ncDanach(() => planTeilen()); dlgWeg(); } }, 'Mitschüler einladen'));
+// Die Karte verschwindet erst, wenn das Fenster davor liegt, sonst springt der Plan sichtbar nach oben
+const dlgWeg = () => setTimeout(ttEinladenZeig, 400);
+function ttEinladenZeig() { ttEinladen.hidden = !ttEinladen.neu || !hasOwnPlan(); } // ruft renderTimetable in app.js auf
+$('#tt-start').after(ttEinladen);
 // Voriger Plan, sichtbar nur, solange es einen gibt (renderTimetableSettings in app.js)
 const ttAlt = planRow('history', 'var(--gray, #64748b)', 'Vorigen Plan zurückholen', 'Der Plan, den du ersetzt hast', () => ptTauschen()); ttAlt.id = 'tt-alt'; ttAlt.hidden = true;
 $('#tt-foot').append(
-  planRow('qr-code', 'var(--indigo)', 'Mit Freunden teilen', 'QR-Code zeigen, ohne Noten und Namen', () => planTeilen()),
+  planRow('user-plus', 'var(--indigo)', 'Mitschüler einladen', 'Plan per QR-Code oder Link weitergeben', () => planTeilen()),
   planRow('scan-line', 'var(--indigo)', 'Plan vom Freund holen', 'QR-Code scannen', () => planScannen()), ttAlt,
   planRow('camera', 'var(--green)', 'Vom Foto übernehmen', 'Gedruckter Plan oder Screenshot', () => scanPlan()),
   planRow('clock', 'var(--orange)', 'Unterrichtszeiten', 'Schulbeginn, Stunden und Pausen', () => openTimes()),
@@ -138,6 +149,7 @@ function savePainter() {
   }
   const before = planCopy({ timetable: state.timetable, periods: state.periods, days: state.settings.days, ab: state.settings.ab || null });
   Object.values(tt).forEach((c) => { if (!state.subjects[c.subject]) state.subjects[c.subject] = { color: paint.colors?.[c.subject] || PALETTE[0] }; });
+  if (!hasOwnPlan() && Object.keys(tt).length) ttEinladen.neu = true;
   state.timetable = tt;
   state.periods = scan && paint.useTimes ? scan.times.concat(snap.periods.filter((p) => toMinutes(p.start) >= toMinutes(scan.times[scan.times.length - 1].end))) : snap.periods;
   state.settings.days = Math.max(state.settings.days, snap.days);
