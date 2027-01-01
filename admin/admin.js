@@ -317,11 +317,15 @@ function wacheKachel() {
   return kachel('wache', 'Braucht dich', null, el('ul', {}, zeile('fehler', 'Fehler'), zeile('feedback', 'Feedback'), zeile('meldungen', 'Meldungen')),
     el('p', { class: 'fuss' }, art ? `${{ meldungen: 'Neueste Meldung', fehler: 'Neuester Fehler', feedback: 'Neuestes Feedback' }[art]}: ${alter(daten[art].map(tag[art]).sort().at(-1))}` : 'Nichts Neues'));
 }
-function bereicheKachel() {
-  const l = daten.bereiche, summe = l.reduce((a, x) => a + x.anzahl, 0);
-  if (!summe) return kachel('bereiche', 'Was benutzt wird', null, leer('Noch keine Zahlen. Hier zählen nur Geräte, die der Statistik zugestimmt haben.'));
-  return kachel('bereiche', 'Was benutzt wird', mehr('nutzung', `${de(summe)}-mal geöffnet`),
-    balken(l.slice(0, 4).map((x) => ({ name: bereich(x.name), wert: x.anzahl, text: `${Math.round(x.anzahl / summe * 100)} %`, tipp: `${bereich(x.name)}\n${de(x.anzahl)}-mal geöffnet` })), summe));
+// Wer heute und gestern da war. Der Server kennt nur den letzten Tag: Wer an beiden Tagen da war, steht unter Heute
+function daKachel() {
+  const spalte = (name, tag) => {
+    const l = daten.liste.filter((p) => p.zuletzt === tag), platz = l.length > 6 ? 5 : 6;
+    return el('div', {}, el('h3', {}, name, el('b', {}, de(l.length))),
+      l.length ? el('ul', {}, l.slice(0, platz).map((p) => el('li', {}, el('span', { class: 'geheim' }, p.name), p.ich ? ' (du)' : ''))) : el('p', { class: 'unter' }, 'Niemand'),
+      l.length > platz ? el('button', { onclick: () => gehe('nutzer') }, `und ${de(l.length - platz)} weitere`) : null);
+  };
+  return kachel('da', 'Wer da war', mehr('nutzer'), el('div', { class: 'tage' }, spalte('Heute', daten.heute), spalte('Gestern', plus(daten.heute, -1))));
 }
 function neueKachel() {
   const alle = abschnitte(), k = daten.konten, proSaeule = Math.ceil(alle.length / 7), gruppen = [];
@@ -336,7 +340,7 @@ const tabelle = (kopf, zeilen) => el('table', {}, el('thead', {}, el('tr', {}, k
 
 /* ---------- Seiten ---------- */
 const SEITEN = {
-  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, kernKachel(), schalenKachel(), verlaufKachel(), wacheKachel(), bereicheKachel()) },
+  uebersicht: { name: 'Übersicht', icon: 'layout-grid', bau: () => el('div', { class: 'zentrale' }, kernKachel(), schalenKachel(), verlaufKachel(), wacheKachel(), daKachel()) },
   nutzer: { name: 'Nutzer', icon: 'users', bau: nutzerSeite },
   nutzung: { name: 'Nutzung', icon: 'chart-column', bau: nutzungSeite },
   feedback: { name: 'Feedback', icon: 'message-square', anzahl: () => neue('feedback'), bau: () => el('div', {}, sterneKachel(), el('div', {}, eintraege('feedback', 'Feedback und Vorschläge', feedbackZeile, 'Noch kein Feedback. Es kommt ohne Namen an.'))) },
