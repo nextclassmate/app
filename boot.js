@@ -22,6 +22,21 @@ if (window.top !== window.self) {
   throw new Error('NextClassmate läuft nicht in einem fremden Rahmen');
 }
 
+/* Alte Browser (vor Herbst 2020, etwa Chrome 85 oder Safari 13) kennen Befehle nicht, ohne die die App nicht startet.
+   Statt einer leeren Seite steht dort dann, was zu tun ist. Darum hier nur alte Schreibweisen benutzen. */
+if (!Element.prototype.replaceChildren) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div');
+    d.id = 'nc-alt'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;overflow:auto;padding:20vh 24px 24px;background:#0b1430;color:#fff;font:18px/1.5 system-ui,sans-serif;text-align:center';
+    var h = document.createElement('h1'), p = document.createElement('p');
+    h.style.cssText = 'font-size:26px;margin:0 0 12px'; p.style.cssText = 'max-width:32em;margin:0 auto';
+    h.textContent = 'Dein Browser ist zu alt';
+    p.textContent = 'NextClassmate startet hier leider nicht. Aktualisiere deinen Browser oder dein Gerät, oder öffne nextclassmate.de auf einem anderen Gerät. Was du hier gespeichert hast, bleibt erhalten.';
+    d.appendChild(h); d.appendChild(p); document.body.appendChild(d);
+  });
+}
+
 /* iPhone und iPad vergrößern beim Antippen eines Feldes die ganze Seite und merken sich das. Dann lässt sich alles hin- und herschieben.
    maximum-scale=1 verhindert das und setzt eine alte Vergrößerung zurück. In Safari geht Zoomen mit zwei Fingern weiterhin. */
 (function () {
