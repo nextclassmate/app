@@ -22,7 +22,7 @@ function prmBasis(r) {
     { art: 'zahl', minus: true, f: `Löse die Gleichung $${a}(x - ${b}) = ${c === 1 ? '' : c}x${prG(d)}$.`, felder: [{ l: '$x =$', w: x }], p: 2, weg: [`Die Klammer richtig aufgelöst: $${a}x - ${a * b}$`], l: `$${a}x - ${a * b} = ${c === 1 ? '' : c}x${prG(d)}$, also $${a - c === 1 ? '' : a - c}x = ${d + a * b}$ und $x = ${x}$.` },
     r.wahl(`Welcher Term ist gleich $(x + ${s})^2 - x^2$?`, [`$${2 * s}x + ${s * s}$`, `$${s * s}$`, `$${s}x + ${s * s}$`, `$${2 * s}x + ${2 * s}$`], 1, `Erste binomische Formel: $x^2 + ${2 * s}x + ${s * s} - x^2 = ${2 * s}x + ${s * s}$.`),
     { art: 'zahl', f: `In einem Beutel sind ${rot} rote und ${bl} blaue Kugeln. Du ziehst eine Kugel. Wie groß ist die Wahrscheinlichkeit für Rot? Gib einen Bruch oder eine gerundete Dezimalzahl an.`, felder: [{ w: rot / (rot + bl), tol: 0.0051 }], p: 1, l: `${rot} von ${rot + bl} Kugeln sind rot: $P = \\frac{${rot}}{${rot + bl}} \\approx ${prT(rot / (rot + bl), 3)}$.` },
-    { art: 'zeilen', f: 'Richtig oder falsch?', o: ['Richtig', 'Falsch'], z: r.mix([['$\\sqrt{50}$ liegt zwischen 7 und 8.', 0], ['$(-3)^2$ ist dasselbe wie $-3^2$.', 1], ['Jede Raute ist auch ein Parallelogramm.', 0], ['Die Hälfte von $2^{10}$ ist $1^{10}$.', 1]]).slice(0, 2), p: 2, l: '$7^2 = 49$ und $8^2 = 64$, darum liegt $\\sqrt{50}$ dazwischen. $(-3)^2 = 9$, aber $-3^2 = -9$. Bei einer Raute sind gegenüberliegende Seiten parallel, sie ist also ein Parallelogramm. Die Hälfte von $2^{10}$ ist $2^9$.' },
+    r.zeilen('Richtig oder falsch?', ['Richtig', 'Falsch'], [['$\\sqrt{50}$ liegt zwischen 7 und 8.', 0, '$7^2 = 49$ und $8^2 = 64$, darum liegt $\\sqrt{50}$ dazwischen.'], ['$(-3)^2$ ist dasselbe wie $-3^2$.', 1, '$(-3)^2 = 9$, aber $-3^2 = -9$.'], ['Jede Raute ist auch ein Parallelogramm.', 0, 'Bei einer Raute sind gegenüberliegende Seiten parallel, sie ist also ein Parallelogramm.'], ['Die Hälfte von $2^{10}$ ist $1^{10}$.', 1, 'Die Hälfte von $2^{10}$ ist $2^9$.']], 2),
   ] };
 }
 function prmTarif(r) {
@@ -71,7 +71,7 @@ function prmKoerper(r) {
     ] };
 }
 function prmZins(r) {
-  const K = r.w([500, 800, 1200, 2000]), p = r.w([2, 3, 4, 5]), q = 1 + p / 100, n = r.w([4, 5, 6]), e = K * q ** n, v = Math.ceil(Math.log(2) / Math.log(q)), K1 = r.w([600, 900, 1500]), m = r.w([2, 3]), X = Math.round(K1 * q ** m * 100) / 100;
+  const K = r.w([500, 800, 1200, 2000]), p = r.w([3, 4, 5]), q = 1 + p / 100, n = r.w([4, 5, 6]), e = K * q ** n, v = Math.ceil(Math.log(2) / Math.log(q)), K1 = r.w([600, 900, 1500]), m = r.w([2, 3]), X = Math.round(K1 * q ** m * 100) / 100;
   return { t: 'Geld wächst', zettel: ['mathe/exponentielles-wachstum'], stamm: `Mia legt ${K} € an. Jedes Jahr kommen ${p} % Zinsen dazu. Die Zinsen bleiben auf dem Konto und werden mitverzinst.`, a: [
     { art: 'zahl', f: 'Mit welchem Faktor wächst das Geld jedes Jahr?', felder: [{ w: q }], p: 1, l: `$100\\,\\% + ${p}\\,\\% = ${100 + p}\\,\\%$, also Faktor $${prT(q)}$.` },
     { art: 'zahl', f: `Wie viel Geld ist nach ${n} Jahren auf dem Konto? Runde auf Cent.`, felder: [{ e: '€', w: e, tol: 0.02 }], p: 2, weg: [`Richtig angesetzt: $${K} \\cdot ${prT(q)}^${n}$`], l: `$${K} \\cdot ${prT(q)}^${n} \\approx ${prT(e, 2)}$, also ${prEuro(e)} €.` },

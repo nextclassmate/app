@@ -25,6 +25,8 @@ function prZufall(s) {
   const r = { n, z: (a, b) => a + Math.floor(n() * (b - a + 1)), w: (l) => l[Math.floor(n() * l.length)], mix: (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(n() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } };
   // Auswahlaufgabe: die erste Antwort ist die richtige, danach wird gemischt
   r.wahl = (f, o, p, l) => { const m = r.mix(o); return { art: 'wahl', f, o: m, r: m.indexOf(o[0]), p, l }; };
+  // Mehrere kurze Aussagen [Text, richtige Spalte, Erklärung]: n davon, die Lösung erklärt genau die gezeigten
+  r.zeilen = (f, o, z, p, n = p) => { const m = r.mix(z).slice(0, n); return { art: 'zeilen', f, o, z: m.map(([t, x]) => [t, x]), p, l: m.map((x) => x[2]).join(' ') }; };
   return r;
 }
 const prK = (n, st = 6) => String(+Number(n).toFixed(st)).replace('.', ',').replace('-', '−'); // Zahl im Text
@@ -49,13 +51,14 @@ function prMerken() { if (!pr.lauf) return; prZeit(); prSpeichern({ ...prDaten()
 /* ---------- Antworten prüfen ---------- */
 // „3,5“, „1.200“, „−2“, „3/4“ und „12 cm“ gehen alle. Bei „1.200“ gilt beides, 1200 und 1,2
 function prZahlen(t) {
-  t = String(t ?? '').replace(/[\s\u00a0\u202f']/g, '').replace(/[−–]/g, '-').replace(/^[a-z]\w*=/i, '').replace(/(€|%|°|[a-zµ][a-zµ²³/]*)$/i, '');
+  t = String(t ?? '').replace(/[\s\u00a0\u202f']/g, '').replace(/[−–]/g, '-').replace(/^[^\d=≈,.+-]+[^=≈]*[=≈]/, '').replace(/^(≈|~|ca\.?|etwa|€)/i, '').replace(/(€|%|°|[a-zµ][a-zµ²³/]*)$/i, '');
   const b = t.match(/^(-?[\d.,]+)\/([\d.,]+)$/); if (b) { const z = prZahlen(b[1])[0], n = prZahlen(b[2])[0]; return n ? [z / n] : []; }
   if (!/^[+-]?(\d[\d.,]*|,\d+)$/.test(t)) return [];
   if (t.includes(',')) { const n = Number(t.replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? [n] : []; }
   const l = [Number(t)]; if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) l.push(Number(t.replace(/\./g, ''))); return l.filter(Number.isFinite);
 }
-const prPasst = (t, f) => prZahlen(t).some((n) => Math.abs(n - f.w) <= (f.tol || 0) + 1e-9 * Math.max(1, Math.abs(f.w)));
+// „36 %“ zählt als 0,36, wenn hinter dem Feld keine Prozent stehen
+const prPasst = (t, f) => prZahlen(t).map((n) => (/%\s*$/.test(t) && f.e !== '%' ? n / 100 : n)).some((n) => Math.abs(n - f.w) <= (f.tol || 0) + 1e-9 * Math.max(1, Math.abs(f.w)));
 const prWort = (t) => String(t ?? '').trim().toLowerCase().replace(/[’`´]/g, "'").replace(/\s+/g, ' ').replace(/[.!?]$/, '');
 function prFelder(a, ant) { // welche Felder stimmen
   const l = Array.isArray(ant) ? ant : [];
@@ -168,7 +171,7 @@ function prEingabe(a, id) {
   if (a.art === 'wahl') return el('div', { class: 'pr-wahl', role: 'group' }, a.o.map((o, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(l.ant[id] === i), onclick: () => { const neu = l.ant[id] === i ? null : i; setz(neu); [...b.parentNode.children].forEach((y, j) => y.setAttribute('aria-pressed', String(j === neu))); } }, prZeile(o)); return b; }));
   if (a.art === 'zeilen') return el('div', { class: 'pr-zeilen' }, a.z.map(([t], i) => el('div', {}, el('p', {}, prZeile(t)), el('div', { class: 'pr-tabs', role: 'group' }, a.o.map((o, j) => { const b = el('button', { type: 'button', 'aria-pressed': String((l.ant[id] || [])[i] === j), onclick: () => { feld(i, j); [...b.parentNode.children].forEach((y) => y.setAttribute('aria-pressed', String(y === b))); } }, o); return b; })))));
   if (a.art === 'text') return el('div', {}, el('textarea', { class: 'pr-text', rows: a.gross ? 14 : 4, 'aria-label': 'Deine Antwort', placeholder: a.gross ? 'Hier schreiben. Oder auf Papier, dann bleibt das Feld leer.' : 'Kurz antworten', oninput: (e) => setz(e.target.value) }, l.ant[id] || ''));
-  return el('div', { class: 'pr-felder' }, a.felder.map((f, i) => el('label', {}, f.l && prZeile(f.l), el('input', { type: 'text', inputmode: a.art === 'zahl' && !(f.w < 0) && !a.minus ? 'decimal' : 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', value: (l.ant[id] || [])[i] || '', 'aria-label': f.l ? null : 'Antwort', oninput: (e) => feld(i, e.target.value) }), f.e && el('span', {}, f.e))));
+  return el('div', { class: 'pr-felder' }, a.felder.map((f, i) => el('label', {}, f.l && prZeile(f.l), el('input', { type: 'text', inputmode: a.art === 'zahl' && f.e && !a.minus ? 'decimal' : 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', value: (l.ant[id] || [])[i] || '', 'aria-label': f.l ? null : 'Antwort', oninput: (e) => feld(i, e.target.value) }), f.e && el('span', {}, f.e))));
 }
 function prAbgabe() {
   const l = pr.lauf, n = l.aufg.reduce((s, x, i) => s + x.a.filter((a, k) => prLeer(a, l.ant[prId(i, k)])).length, 0);
