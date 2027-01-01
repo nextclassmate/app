@@ -14,7 +14,7 @@
 .luft :is(.w-body, .w-q, .w-a) em:not(.katex *) { font-style: normal; font-weight: 650; }
 
 /* Große Schrift auch im Lernplan, in den Ordnern und in den übrigen Leseseiten */
-.gross :is(#view-lernplan, #view-dateien, #view-schnell, #view-lerntyp, #view-spick, #view-rekorde) { zoom: 1.16; }
+.gross :is(#view-lernplan, #view-dateien, #view-schnell, #view-spick) { zoom: 1.16; }
 .gross .lp-wahl { flex-wrap: wrap; overflow: visible; } .gross .lp-wahl > div { flex: 1 0 100%; }
 @media (max-width: 560px) { .gross .tb-buehne { --zeile: 41px; } .gross .haupt-tabs:has(button:nth-child(3)) { gap: 0; } .gross .haupt-tabs:not(:has(button:nth-child(3))) { gap: 20px; justify-content: flex-start; } .luft main .haupt-tabs button { letter-spacing: 0 !important; word-spacing: 0; } }
 /* Beides zusammen auf schmalen Handys */

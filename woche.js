@@ -20,6 +20,5 @@ function weekCard() {
     el('span', { class: 'kz-t' }, wahl ? `Lernzeit am ${DAY_NAMES[tage.indexOf(wahl)]}` : 'Lernzeit diese Woche'),
     el('p', { class: 'kz-n' }, zahl, el('small', {}, wort === 'Stunden' ? 'Std.' : 'Min.')),
     el('div', { class: 'wo-tage' }, tage.map(tag)),
-    el('dl', { class: 'wo-zahlen' }, WO_ARTEN.slice(0, 2).map((a) => el('div', {}, el('dt', {}, a.name), el('dd', {}, summe(a))))),
-    el('button', { type: 'button', class: 'wo-monat', onclick: () => showView('rekorde') }, 'Deine Lern-Rekorde', uiIcon('chevron-right', 'ui-chev')));
+    el('dl', { class: 'wo-zahlen' }, WO_ARTEN.slice(0, 2).map((a) => el('div', {}, el('dt', {}, a.name), el('dd', {}, summe(a))))));
 }

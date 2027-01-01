@@ -1,4 +1,4 @@
-/* NextClassmate – Der Lernplan hinter „Morgen Test?“ (abend.js) */
+/* NextClassmate – Der Plan für den Abend vor dem Test (abend.js) */
 /* Themen auswählen */
 .ab-haken { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line-2); border-radius: 50%; color: transparent; } .ab-haken svg { width: 16px; height: 16px; stroke-width: 3; } .sn-zeile.an .ab-haken { background: var(--taste); border-color: var(--taste-rand); color: var(--taste-text); }
 .ab-leiste { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 20px; padding: 12px 12px 12px 18px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--card); box-shadow: 0 6px 24px rgb(16 20 30 / .14); } .ab-leiste[hidden] { display: none; }

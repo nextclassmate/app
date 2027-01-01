@@ -1,9 +1,8 @@
 /* NextClassmate – Heute (tag.js, heute.js, woche.js): der Tag als Satz auf der Erkennungsfarbe (--feld), darunter die Karten */
 @font-face { font-family: 'Bodoni Tag'; src: url(vendor/fonts/bodoni-tag.woff2) format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Bodoni Tag'; src: url(vendor/fonts/bodoni-tag-ext.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
-/* r1 bis r3 sind die Farben der Diagramme. Mit der Landschaft ist „Heute“ immer dunkel (applyTheme setzt .nacht). */
+/* r1 bis r3 sind die Farben der Diagramme. */
 :root { --r1: var(--mittel); --r2: var(--text); --r3: var(--accent); }
-:root.nacht[data-theme="dark"][data-accent] { --bg: color-mix(in srgb, var(--tief) 84%, #000); --card: color-mix(in srgb, var(--tief) 92%, #fff); --fill: color-mix(in srgb, var(--tief) 84%, #fff); --fill-2: color-mix(in srgb, var(--tief) 88%, #fff); --line: color-mix(in srgb, var(--tief) 84%, #fff); --r1: var(--mittel); }
 
 #view-today:not([hidden]) { animation: none; } #view-today .hw-check.on { background: var(--r1) !important; border-color: var(--r1) !important; color: #fff !important; }
 
@@ -21,7 +20,7 @@
 @media (max-width: 899px) {
   /* Auf dem Handy reicht die Farbe bis an den Rand, samt Kopfzeile */
   #today-hero:has(.hs) { margin: -8px -16px 16px; } .gross #today-hero:has(.hs) { margin-inline: calc(-16px / 1.16); }
-  :root:not(.nacht) body[data-view="today"] .nc-top { background: var(--kopf); color: #fff; border-color: transparent; } :root:not(.nacht) body[data-view="today"] .nc-top :is(.nc-icon, #settings-btn) { color: #fff; } :root:not(.nacht) body[data-view="today"] .nc-top .nc-icon:is(:hover, :active) { background: rgb(255 255 255 / .14); }
+  :root body[data-view="today"] .nc-top { background: var(--kopf); color: #fff; border-color: transparent; } :root body[data-view="today"] .nc-top :is(.nc-icon, #settings-btn) { color: #fff; } :root body[data-view="today"] .nc-top .nc-icon:is(:hover, :active) { background: rgb(255 255 255 / .14); }
 }
 @media (min-width: 641px) and (max-width: 899px) { #today-hero:has(.hs) { margin-inline: -20px; } .gross #today-hero:has(.hs) { margin-inline: calc(-20px / 1.16); } }
 @media (min-width: 900px) { .hs { border-radius: var(--r-lg); padding: 28px 32px; } .hs-satz { max-width: 21em; padding: 0; --g: 58px; --platz: 640px; } .hs-satz.eng { --g: 50px; } .hs-satz.eng2 { --g: 40px; } }
@@ -30,7 +29,7 @@
 /* Werte unter der Landschaft */
 .hk p, .hk dl, .hk dd { margin: 0; }
 .hk .r1 { --c: var(--r1); } .hk .r2 { --c: var(--r2); } .hk .r3 { --c: var(--r3); }
-.hk-hallo { margin: 20px 0 0; font-size: 28px; font-weight: 780; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; } .ls-rest .hk-hallo { margin: 0 0 18px; } .hk-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 18px; } .hk-werte div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 3px solid var(--c); padding-top: 8px; } .hk-werte dd { font-size: 27px; font-weight: 750; line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; } .hk-werte small { font-size: var(--s-knopf); font-weight: 600; letter-spacing: 0; color: var(--muted); } .hk-werte dt { font-size: var(--s-klein); color: var(--muted); }
+.hk-hallo { margin: 20px 0 0; font-size: 28px; font-weight: 780; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; } .hk-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 18px; } .hk-werte div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border-top: 3px solid var(--c); padding-top: 8px; } .hk-werte dd { font-size: 27px; font-weight: 750; line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; } .hk-werte small { font-size: var(--s-knopf); font-weight: 600; letter-spacing: 0; color: var(--muted); } .hk-werte dt { font-size: var(--s-klein); color: var(--muted); }
 .hk-danach { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; margin-top: 22px; padding: 13px 0; border: solid var(--line); border-width: 1px 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .hk-danach span { min-width: 0; } .hk-danach small { display: block; font-size: var(--s-klein); color: var(--muted); } .hk-danach b { font-size: 18px; font-weight: 650; overflow-wrap: anywhere; } .hk-danach i { display: inline-block; margin-left: 8px; font-style: normal; color: var(--muted); } .hk-danach time { font-size: var(--s-titel); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .hk .hk-satz { margin-top: 22px; padding: 14px 0; border: solid var(--line); border-width: 1px 0; font-size: var(--s-text); line-height: 1.45; text-wrap: pretty; } .hk .hk-neben { margin-top: 12px; font-size: var(--s-neben); color: var(--muted); } .hk .hk-knopf { width: 100%; margin-top: 24px; min-height: 50px; } .hk-knopf + .hk-neben, .hk-satz + .hk-neben { text-align: left; }
 
@@ -44,7 +43,7 @@
 @media (max-width: 899px) {
   body[data-view="today"] #view-title { font-size: var(--s-text); font-weight: 600; letter-spacing: 0; }
   #view-today .td-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 12px; } #view-today .td-grid :is(.td-a, .td-b) { display: contents; } .td-grid [id] { grid-column: 1 / -1; } .td-grid [id]:empty { display: none; }
-  #today-tun { order: 1; } .td-grid #today-schnell { order: 1; } #today-hilfe { order: 2; } #today-typ { order: 2; } #today-tipp { order: 2; } #today-day { order: 3; } #today-noten { order: 4; } #today-bald { order: 5; } #today-holiday { order: 7; }
+  #today-tun { order: 1; } .td-grid #today-schnell { order: 1; } #today-ziel { order: 2; } #today-hilfe { order: 2; } #today-tipp { order: 2; } #today-day { order: 3; } #today-noten { order: 4; } #today-bald { order: 5; } #today-holiday { order: 7; }
 }
 @media (min-width: 900px) { .hk-werte { gap: 22px; } .hk-werte dd { font-size: 44px; } .hk-werte small { font-size: var(--s-gross); } .hk-werte dt { font-size: var(--s-knopf); } }
 

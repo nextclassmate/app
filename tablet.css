@@ -5,8 +5,7 @@
 
 @media (min-width: 641px) {
   /* Suchfelder, Karten und Listen reichen bis zum rechten Rand */
-  .f-suche, .w-search, #view-wissen .sn-karte, #cards-main, #schnell-main, .mix, #lerntyp-main, .lt-intro, .lt-top, #lerntyp-main > .ui-bar, .lt-antworten, .set-wrap, #view-settings > * { max-width: none; }
-  .lt-intro p { max-width: 68ch; }
+  .f-suche, .w-search, #view-wissen .sn-karte, #cards-main, #schnell-main, .mix, .set-wrap, #view-settings > * { max-width: none; }
   .segmented button, .wz-seg button { white-space: nowrap; }
 }
 
@@ -21,7 +20,6 @@
   .set-teil { min-width: 0; }
   .set-teil > .ui-label:first-child { margin-top: 0; }
   #cards-main > .ui-group:has(> .ui-row:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
-  .lt-antworten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #font-letters:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px 24px; align-items: start; }
   #font-letters > .capture { grid-row: 1 / 3; }
   #font-letters > .card { width: 100%; max-width: none; margin: 0; }

@@ -1,4 +1,4 @@
-/* NextClassmate – „Morgen Test?“, der Plan für den Abend: kurzer Check, die schwächsten Themen zuerst, Probetest und Merkzettel.
+/* NextClassmate – Der Plan für den Abend vor dem Test, Teil vom Lernplan: kurzer Check, die schwächsten Themen zuerst, Probetest und Merkzettel.
    Am nächsten Tag wartet auf „Heute“ eine kurze Runde mit dem, was noch wackelt. Der Plan lässt sich als Link an die Klasse schicken,
    im Link stehen nur Themen und Datum. Alles läuft auf dem Gerät. Lädt nach schnell.js und benutzt dessen Lese- und Übungsseiten. */
 'use strict';
@@ -87,7 +87,7 @@ function abAusTest(e) {
 function abHub() { Object.assign(sn, { teil: 'abend', neu: true }); if (currentView === 'schnell') renderSchnell(true); else showView('schnell'); }
 function abZurueck() {
   if (sn.teil === 'plan') { const { ids, date } = pl; schnellWahl(ids[0].split('/')[0], ids); sn.datum = date; return true; }
-  if (sn.teil === 'abend') { showView('today'); return true; }
+  if (sn.teil === 'abend') { showView('lernplan'); return true; }
   if (sn.ab || AB_TEILE.includes(sn.teil)) { abHub(); return true; }
   return false;
 }

@@ -54,7 +54,7 @@ function dayStatus(now) {
   const tag = held.map((l) => ({ n: subj(l), a: T(l)[0], b: T(l)[1] }));
   const cur = held.find((l) => { const [a, b] = T(l); return mins >= a && mins < b; });
   const next = held.find((l) => T(l)[0] > mins);
-  // Was danach kommt, für die Zeile unter der Landschaft
+  // Was danach kommt, für die Zeile unter dem Kopf
   const kurz = (l) => l && { l, v: subj(l), room: room(l), start: T(l)[2] };
   const dann = kurz(cur ? next : held[held.indexOf(next) + 1]);
   if (cur) {
@@ -209,8 +209,8 @@ function renderToday() {
     if (i >= vorbei || tdGanz) rows.push(lessonRow(l, d1, isToday, mins));
   });
   renderHero(now, tdAufgaben(packDay));
-  // Ohne Stundenplan steht der Weg zum Test direkt unter dem Kopf, sonst unter den Aufgaben
-  const weg = $('#today-schnell'); weg.replaceChildren(...(typeof schnellKarte === 'function' ? [schnellKarte()] : [])); if (hasPlan) $('#today-tun').after(weg); else $('#today-hero').after(weg);
+  // Nur wenn etwas angefangen ist: weiter damit. Neue Pläne beginnen unter „Lernplan“
+  const weg = $('#today-schnell'); weg.replaceChildren(...[typeof schnellKarte === 'function' && schnellKarte()].filter(Boolean)); if (hasPlan) $('#today-tun').after(weg); else $('#today-hero').after(weg);
   $('#today-tun').replaceChildren(...(hasPlan || state.homework.length || state.events.length ? [tdTun(packDay, now, tdFrueh(dayStatus(now)))] : []));
   if (typeof nhKarte === 'function') $('#today-hilfe').replaceChildren(...[nhKarte()].filter(Boolean));
   if (typeof wk !== 'undefined' && !wk.index) wIndex().then(() => currentView === 'today' && renderToday()).catch(() => {});
@@ -220,7 +220,6 @@ function renderToday() {
     vorbei > 0 && vorbei < lessons.length && el('button', { type: 'button', class: 'nc-link', onclick: () => { tdGanz = !tdGanz; renderToday(); } }, tdGanz ? 'Vergangene ausblenden' : vorbei === 1 ? 'Vergangene Stunde anzeigen' : `${vorbei} vergangene Stunden anzeigen`)));
   const noten = tdNoten(); $('#today-noten').replaceChildren(...(noten ? [noten] : []));
   const bald = tdBald(); $('#today-bald').replaceChildren(...(bald ? [bald] : []));
-  if (typeof ltHeute === 'function') $('#today-typ').replaceChildren(...[ltHeute()].filter(Boolean)); // Vorschläge zum Lerntyp (lerntyp.js)
 }
 
 /* ---------- Schulranzen: antippen, und es wandert in die Tasche ---------- */
