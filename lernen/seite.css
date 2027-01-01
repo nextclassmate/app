@@ -11,7 +11,7 @@ h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0} a{color:inherit;text-underline
 .leise{color:var(--muted);font-size:16px}
 /* Kopf */
 .krumen{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:22px;font-size:16px;color:var(--muted)} .krumen a{padding:8px 0;margin:-8px 0;color:var(--text)}
-.titel{display:grid;grid-template-columns:minmax(0,1fr) 208px;gap:32px;align-items:center;margin:14px 0 30px} h1{font-size:clamp(36px,7.4vw,62px);line-height:1.04;font-weight:780;letter-spacing:-.035em;text-wrap:balance;hyphens:auto}
+.titel{display:grid;grid-template-columns:minmax(0,1fr) 208px;gap:32px;align-items:center;margin:14px 0 30px} h1{font-size:clamp(31px,9.2vw,62px);line-height:1.04;font-weight:780;letter-spacing:-.035em;text-wrap:balance}
 .bi{display:block;aspect-ratio:4/3;overflow:hidden;border-radius:16px;background:#0b0c0f} .bi svg{display:block;width:100%;height:100%} .bi:has(>svg>.fs){background:#fff} .bi path{fill:none;stroke-linecap:round;stroke-linejoin:round} .bi text{fill:#fff;font:650 19px var(--font);text-anchor:middle} .bi .fb,.bi .fr{fill:var(--mittel)} .bi .fw{fill:#fff} .bi .fg{fill:var(--accent)} .bi .fs{fill:#0b0c0f} .bi .fx{fill:#272930} .bi :is(.lb,.lw,.lg,.ls),.bi :is(.lb,.lw,.lg,.ls)>*{fill:none;stroke-linecap:round;stroke-linejoin:round} .bi .lb{stroke:var(--mittel)} .bi .lw{stroke:#fff} .bi .lg{stroke:var(--accent)} .bi .ls{stroke:#0b0c0f}
 .kurz{background:#fff;color:#0e1430;border-radius:16px;padding:22px 26px 24px;font-size:20px;line-height:1.5} .kurz h2{font-size:16px;font-weight:700;color:#3a4f9a;margin-bottom:4px}
 .inhalt{margin:26px 0 0} .inhalt ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px 24px} .inhalt a{display:block;padding:7px 0;font-size:17px;color:var(--accent)}
