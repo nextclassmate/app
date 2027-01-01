@@ -1,5 +1,5 @@
 /* Ordner (dateien.js) und der Scanner für Arbeitsblätter (blatt.js) */
-.da-knoepfe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin-bottom: var(--a5); } .da-knoepfe .btn { min-height: 50px; padding: 0 10px; white-space: nowrap; }
+.da-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 560px; margin-bottom: var(--a5); } .da-knoepfe .btn { min-height: 50px; padding: 0 10px; white-space: nowrap; } @media (max-width: 519px) { .da-knoepfe { gap: 8px; } .da-knoepfe .btn { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 64px; padding: 0 2px; font-size: var(--s-neben); } } @media (max-width: 359px) { .da-knoepfe .btn { font-size: var(--s-klein); } }
 .nc-tabrow.ordner-tabs { justify-content: flex-start; gap: 24px; }
 /* Ordner: alle in derselben Farbe, das Symbol sagt, welches Fach es ist */
 .da-ordner { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 18px 12px; margin-bottom: var(--a5); } @media (min-width: 360px) and (max-width: 759px) { .da-ordner { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (min-width: 760px) { .da-ordner { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 18px; } }
@@ -71,6 +71,11 @@ dialog.da-voll { width: 100vw; height: 100dvh; max-width: none; max-height: none
 .au-zeug { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 520px; margin: 0 auto; }
 .au-zeug button { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 2px; border: 0; border-radius: var(--r-md); background: none; color: var(--muted); font: inherit; font-size: var(--s-klein); cursor: pointer; } .au-zeug button[aria-pressed="true"] { background: var(--fill); color: var(--text); } .au-zeug .ui-i { width: 22px; height: 22px; }
 .au-farben { display: flex; justify-content: center; gap: 6px; } .au-farben button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .au-farben button::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--f); box-shadow: 0 0 0 2px #fff; } .au-farben button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--text); }
+
+/* ---------- Seiten zum Schreiben (schreibseiten.js) ---------- */
+.hs-papier { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .hs-papier button { display: grid; gap: 6px; min-width: 0; padding: 6px 6px 10px; border: 2px solid var(--line); border-radius: var(--r-md); background: none; color: var(--text); font: inherit; font-size: var(--s-neben); cursor: pointer; } .hs-papier button[aria-pressed="true"] { border-color: var(--accent); font-weight: 600; }
+.hs-papier span { display: block; height: 96px; overflow: hidden; border-radius: 6px; background: #fff; } .hs-papier canvas { display: block; width: 280px; height: auto; }
+.hs-dazu { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 64px; margin-bottom: 20px; border: 2px dashed var(--muted); border-radius: var(--r-md); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* ---------- Mit dem Blatt lernen (lernblatt.js) ---------- */
 .da-drei { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .da-drei .btn { min-width: 0; padding-inline: 6px; } @media (max-width: 420px) { .da-drei .btn { display: grid; justify-items: center; gap: 3px; font-size: var(--s-neben); } }

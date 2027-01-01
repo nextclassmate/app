@@ -1,5 +1,6 @@
 /* NextClassmate – Aufs Blatt schreiben: Stift, Textmarker und die eigene Handschrift auf Scans, PDFs und Bildern (dateien.js).
    Das Original bleibt unverändert. Was dazukommt, liegt getrennt daneben: im Eintrag „inhalt“ unter schrift, je Seite eine Liste.
+   Auch die leeren Seiten aus schreibseiten.js (art „heft“) werden hier beschrieben.
    Alle Maße sind Anteile der Seitenbreite, deshalb passt es in jeder Größe. Nichts davon verlässt das Gerät. */
 'use strict';
 
@@ -45,6 +46,7 @@ const auDrauf = (d) => ['scan', 'pdf', 'bild'].includes(d.art);
 const auLaden = async (id) => (await daTun('readonly', (l, i) => i.get(id)))?.schrift || [];
 // Zeichnet Seite für Seite auf Canvas. holen(i) → Canvas in der Breite, zu() räumt auf
 async function auSeiten(d, teile) {
+  if (d.art === 'heft') { const q = { papiere: d.papiere.slice(), n: d.papiere.length, holen: (i, b) => hsPapier(q.papiere[i], b), zu: () => {} }; return q; }
   if (d.art === 'pdf') { const l = await daPdfAuf(teile[0]), pdf = await l.promise; return { n: pdf.numPages, holen: (i, b) => daPdfSeite(pdf, i + 1, b), zu: () => l.destroy() }; }
   const bild = async (i, b) => {
     const im = new Image(), u = URL.createObjectURL(new Blob([teile[d.art === 'scan' ? i : 0]], { type: d.art === 'scan' ? 'image/jpeg' : d.mime }));
@@ -82,17 +84,23 @@ const auInhalt = (i, id, neu) => { i.get(id).onsuccess = (e) => { if (e.target.r
 const auOrt = (e, s) => { const r = s.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width]; };
 const auRund = (v) => Math.round(v * 1e4) / 1e4;
 function auBuehne(d, q, dlg, rolle, malen) {
-  const seiten = Array.from({ length: q.n }, (_, i) => el('div', { class: 'au-seite', role: 'group', 'aria-label': `Seite ${i + 1}`, 'data-nr': i, style: `aspect-ratio:${d.masse?.[i] ? d.masse[i].join('/') : '210/297'}` }));
+  const blatt = (i) => el('div', { class: 'au-seite', role: 'group', 'aria-label': `Seite ${i + 1}`, 'data-nr': i, style: `aspect-ratio:${d.masse?.[i] ? d.masse[i].join('/') : '210/297'}` }), seiten = Array.from({ length: q.n }, (_, i) => blatt(i));
+  const zaehlen = () => seiten.forEach((s, i) => { s.dataset.nr = i; s.setAttribute('aria-label', `Seite ${i + 1}`); });
+  const breite = (s) => Math.min(2000, s.clientWidth * Math.min(2, devicePixelRatio || 1));
   const stapel = el('div', { class: 'au-stapel' }, seiten), finger = new Map(); let griff = null, zoom = 1, pencil = false; rolle.append(stapel);
   // Gezeichnet wird nur, was in der Nähe ist
   const auge = new IntersectionObserver((l) => l.forEach(async ({ target: s, isIntersecting }) => {
     s.nah = isIntersecting; const nr = +s.dataset.nr;
     if (!isIntersecting) { $$('canvas', s).forEach((c) => { c.width = c.height = 0; c.remove(); }); return; }
     if (s.malt || $('.au-grund', s)) return; s.malt = true;
-    try { const c = await q.holen(nr, Math.min(2000, s.clientWidth * Math.min(2, devicePixelRatio || 1))); s.style.aspectRatio = `${c.width}/${c.height}`; if (s.nah && dlg.open) { c.className = 'au-grund'; s.prepend(c); await malen(nr); } } catch (e) { /* Fenster zu oder Seite beschädigt */ } finally { s.malt = false; }
+    try { const c = await q.holen(nr, breite(s)); s.style.aspectRatio = `${c.width}/${c.height}`; if (s.nah && dlg.open) { c.className = 'au-grund'; s.prepend(c); await malen(+s.dataset.nr); } } catch (e) { /* Fenster zu oder Seite beschädigt */ } finally { s.malt = false; }
   }), { root: rolle, rootMargin: '80% 0px' });
   const mitte = () => { const [a, b = a] = [...finger.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, l: Math.hypot(a[0] - b[0], a[1] - b[1]) }; };
+  // Leeres Papier neu zeichnen: nach dem Vergrößern scharf, oder weil es jetzt ein anderes ist
+  const grund = (nr) => { const s = seiten[nr], alt = $('.au-grund', s); if (!alt || !q.papiere) return; const c = q.holen(nr, breite(s)); c.className = 'au-grund'; alt.replaceWith(c); alt.width = alt.height = 0; };
   return {
+    grund, rein: (nr) => { const s = blatt(nr); if (nr) seiten[nr - 1].after(s); else stapel.prepend(s); seiten.splice(nr, 0, s); zaehlen(); auge.observe(s); },
+    raus: (nr) => { const [s] = seiten.splice(nr, 1); auge.unobserve(s); s.remove(); zaehlen(); },
     seiten, finger, auf: () => seiten.forEach((s) => auge.observe(s)),
     zu: () => { auge.disconnect(); q.zu(); $$('canvas', dlg).forEach((c) => { c.width = c.height = 0; }); },
     // Wahr heißt: Zwei Finger, oder ein Finger neben dem Stift, bewegen gerade das Blatt
@@ -111,25 +119,37 @@ function auBuehne(d, q, dlg, rolle, malen) {
       } else { rolle.scrollLeft -= n.x - griff.x; rolle.scrollTop -= n.y - griff.y; }
       griff = n; return true;
     },
-    los: (e) => { finger.delete(e.pointerId); if (!griff) return false; if (finger.size) griff = mitte(); else { griff = null; seiten.forEach((s, i) => { if (s.nah) malen(i); }); } return true; },
+    los: (e) => { finger.delete(e.pointerId); if (!griff) return false; if (finger.size) griff = mitte(); else { griff = null; seiten.forEach((s, i) => { if (s.nah) { grund(i); malen(i); } }); } return true; },
   };
 }
 
 /* ---------- Fenster zum Schreiben ---------- */
-async function aufsBlatt(d, fertig) {
+// frisch: gerade erst angelegte Seiten. Bleiben sie leer, verschwinden sie beim Schließen wieder
+async function aufsBlatt(d, fertig, frisch) {
   let q, schrift, teile; try { teile = await daInhalt(d.id); schrift = (await auLaden(d.id)).slice(); q = await auSeiten(d, teile); } catch (e) { toast('Diese Datei lässt sich hier nicht beschriften.'); return; }
   if (q.n > AU_SEITEN) { q.zu(); toast(`Schreiben geht bei Dateien bis ${AU_SEITEN} Seiten`); return; }
   const w = { zeug: 'stift', f: { stift: AU_FARBEN.stift[0][0], marker: AU_FARBEN.marker[0][0] }, zurueck: [], neu: false };
   const dlg = el('dialog', { class: 'da-voll au', tabindex: '-1', 'aria-label': `${d.name} beschriften` }), rolle = el('div', { class: 'au-rolle' }), leiste = el('div', { class: 'au-leiste' });
-  const undo = el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Rückgängig', disabled: true, onclick: () => { const z = w.zurueck.pop(); if (!z) return; schrift[z[0]] = z[1]; w.neu = true; undo.disabled = !w.zurueck.length; if (wahl?.nr === z[0]) wahlWeg(); malen(z[0]); } }, uiIcon('undo-2'));
-  const setze = (nr, liste) => { w.zurueck.push([nr, schrift[nr] || []]); if (w.zurueck.length > 60) w.zurueck.shift(); schrift[nr] = liste; w.neu = true; undo.disabled = false; malen(nr); };
+  const undo = el('button', { type: 'button', class: 'sc-x', 'aria-label': 'Rückgängig', disabled: true, onclick: () => { const z = w.zurueck.pop(); if (!z) return; schrift[z[0]] = z[1]; geaendert(); undo.disabled = !w.zurueck.length; if (wahl?.nr === z[0]) wahlWeg(); malen(z[0]); } }, uiIcon('undo-2'));
+  // Eigene Seiten sichern sich beim Schreiben von selbst. Bei Scans und PDFs erst am Ende, dort müsste jedes Mal die ganze Datei mit
+  let uhr = 0; const geaendert = () => { w.neu = true; if (d.art !== 'heft') return; clearTimeout(uhr); uhr = setTimeout(() => { if (dlg.zu) return; if (strich) geaendert(); else sichern().catch((e) => toast(daFehler(e))); }, 2500); };
+  // dazu: nur ein neuer Strich mit dem Stift. Der kommt oben drauf, die Seite muss dafür nicht neu gezeichnet werden
+  const setze = (nr, liste, dazu) => {
+    w.zurueck.push([nr, schrift[nr] || []]); if (w.zurueck.length > 60) w.zurueck.shift(); schrift[nr] = liste; geaendert(); undo.disabled = false;
+    const c = dazu?.t === 'stift' && $('.au-folie:not(.live)', seiten[nr]); if (c) auStrich(c.getContext('2d'), dazu, c.width); else malen(nr);
+  };
 
   const buehne = auBuehne(d, q, dlg, rolle, async (nr) => { await auSchriftDa(schrift[nr] || []); malen(nr); }), { seiten } = buehne;
-  function malen(nr) { const s = seiten[nr]; if (!s.nah) return; const neu = auFolie(s, schrift[nr] || []), alt = $('.au-folie', s); if (alt) { alt.replaceWith(neu); alt.width = alt.height = 0; } else s.append(neu); }
+  function malen(nr) { const s = seiten[nr]; if (!s.nah) return; const neu = auFolie(s, schrift[nr] || []), alt = $('.au-folie:not(.live)', s); if (alt) { alt.replaceWith(neu); alt.width = alt.height = 0; } else s.append(neu); }
 
   /* --- Stift, Marker, Radierer --- */
   let strich = null, live = null; const ort = auOrt, rund = auRund;
-  const abbruch = () => { live?.remove(); live = null; if (strich?.weg && strich.vor !== strich.jetzt) { schrift[strich.nr] = strich.vor; malen(strich.nr); } strich = null; };
+  // Schnell gewischt liegen die Punkte weit auseinander, dazwischen wird auch radiert
+  const wisch = (x, y) => { const [a, b] = strich.ort, n = Math.ceil(Math.hypot(x - a, y - b) / 0.012); for (let i = 1; i <= n; i++) radiere(a + (x - a) * i / n, b + (y - b) * i / n); strich.ort = [x, y]; };
+  // Die Fläche für den Strich, der gerade entsteht, bleibt liegen: Beim schnellen Schreiben wäre eine neue je Strich zu langsam
+  const leeren = () => { if (live) live.getContext('2d').clearRect(0, 0, live.width, live.height); };
+  const liveAuf = (s) => { if (live?.parentNode === s && live.breit === s.clientWidth) { s.append(live); return; } if (live) { live.remove(); live.width = live.height = 0; } live = auFolie(s, []); live.breit = s.clientWidth; live.classList.add('live'); s.append(live); };
+  const abbruch = () => { leeren(); if (strich?.weg && strich.vor !== strich.jetzt) { schrift[strich.nr] = strich.vor; malen(strich.nr); } strich = null; };
   const radiere = (x, y) => {
     const vorher = schrift[strich.nr] || [], r = 0.014, bleibt = vorher.filter((s) => {
       if (s.t === 'text') return !(x > s.x && x < s.x + s.b && y > s.y && y < s.y + auZeilen(s).zeilen.length * s.g / AU_LOG);
@@ -140,27 +160,28 @@ async function aufsBlatt(d, fertig) {
       }
       return true;
     });
-    if (bleibt.length !== vorher.length) { schrift[strich.nr] = strich.jetzt = bleibt; malen(strich.nr); }
+    if (bleibt.length !== vorher.length) { schrift[strich.nr] = strich.jetzt = bleibt; if (!strich.malt) { const z = strich; z.malt = true; requestAnimationFrame(() => { z.malt = false; if (strich === z) malen(z.nr); }); } }
   };
-  const zeichneLive = () => { if (!live || !strich) return; live.wartet = false; const x = live.getContext('2d'); x.clearRect(0, 0, live.width, live.height); auStrich(x, strich.s, live.width); };
+  const zeichneLive = () => { if (live) live.wartet = false; if (!live || !strich?.s) return; const x = live.getContext('2d'); x.clearRect(0, 0, live.width, live.height); auStrich(x, strich.s, live.width); };
   rolle.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.au-text') || e.button > 0) return;
     if (e.pointerType === 'touch' && strich?.pen) return; // Handballen, während der Stift schreibt
     if (buehne.runter(e)) { abbruch(); return; }
     const s = e.target.closest('.au-seite'); if (!s) return;
     e.preventDefault(); if (wahl) { wahlWeg(); return; }
+    if (strich) abbruch(); // der Handballen lag schon da, bevor der Stift kam
     const nr = +s.dataset.nr, [x, y] = ort(e, s);
     if (w.zeug === 'text') { textFenster(nr, x, y); return; }
     rolle.setPointerCapture(e.pointerId);
-    if (w.zeug === 'weg') { strich = { weg: true, id: e.pointerId, nr, seite: s, vor: schrift[nr] || [], pen: e.pointerType === 'pen' }; strich.jetzt = strich.vor; radiere(x, y); return; }
+    if (w.zeug === 'weg') { strich = { weg: true, id: e.pointerId, nr, seite: s, vor: schrift[nr] || [], pen: e.pointerType === 'pen' }; strich.jetzt = strich.vor; strich.ort = [x, y]; radiere(x, y); return; }
     strich = { id: e.pointerId, nr, seite: s, pen: e.pointerType === 'pen', s: { t: w.zeug, f: w.f[w.zeug], p: [rund(x), rund(y)] } };
-    live = auFolie(s, []); live.classList.add('live'); s.append(live); zeichneLive();
+    liveAuf(s); zeichneLive();
   });
   rolle.addEventListener('pointermove', (e) => {
     if (buehne.zug(e)) return;
     if (!strich || e.pointerId !== strich.id) return;
     const punkte = e.getCoalescedEvents?.() || []; (punkte.length ? punkte : [e]).forEach((p) => {
-      const [x, y] = ort(p, strich.seite); if (strich.weg) { radiere(x, y); return; }
+      const [x, y] = ort(p, strich.seite); if (strich.weg) { wisch(x, y); return; }
       const l = strich.s.p, n = l.length; if (Math.hypot(x - l[n - 2], y - l[n - 1]) > 0.0012) l.push(rund(x), rund(y));
     });
     if (live && !live.wartet) { live.wartet = true; requestAnimationFrame(zeichneLive); }
@@ -169,8 +190,8 @@ async function aufsBlatt(d, fertig) {
     if (buehne.los(e)) return;
     if (!strich || e.pointerId !== strich.id) return;
     if (e.type === 'pointercancel') { abbruch(); return; }
-    const z = strich; strich = null; live?.remove(); live = null;
-    if (z.weg) { if (z.jetzt !== z.vor) { schrift[z.nr] = z.vor; setze(z.nr, z.jetzt); } } else setze(z.nr, [...(schrift[z.nr] || []), z.s]);
+    const z = strich; strich = null;
+    if (z.weg) { if (z.jetzt !== z.vor) { schrift[z.nr] = z.vor; setze(z.nr, z.jetzt); } } else { setze(z.nr, [...(schrift[z.nr] || []), z.s], z.s); leeren(); }
   };
   rolle.addEventListener('pointerup', los); rolle.addEventListener('pointercancel', los);
   rolle.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); // sonst scrollt Safari mit dem Apple Pencil
@@ -219,17 +240,21 @@ async function aufsBlatt(d, fertig) {
   /* --- Sichern --- */
   let kette = Promise.resolve();
   const sichern = () => {
-    if (!w.neu) return kette; w.neu = false; const stand = schrift.slice();
+    clearTimeout(uhr); if (!w.neu) return kette; w.neu = false; const stand = schrift.slice(), heft = q.papiere && { papiere: q.papiere.slice(), seiten: q.n, masse: hsMasse(q.papiere), am: Date.now() };
     return (kette = kette.catch(() => {}).then(async () => {
       const mini = daMini(await auSeiteFertig(q, 0, stand[0], 440)), da = (await daAlle()).find((x) => x.id === d.id); if (!da) return;
-      await daTun('readwrite', (l, i) => { l.put({ ...da, mini, schrift: auHat(stand) }); auInhalt(i, d.id, { schrift: stand }); }); d = { ...da, mini, schrift: auHat(stand) };
+      await daTun('readwrite', (l, i) => { l.put({ ...da, ...heft, mini, schrift: auHat(stand) }); auInhalt(i, d.id, { schrift: stand }); }); d = { ...da, ...heft, mini, schrift: auHat(stand) };
     }).catch((e) => { w.neu = true; throw e; }));
   };
-  const zu = async () => { if (dlg.zu) return; dlg.zu = true; try { await sichern(); dlg.close(); } catch (e) { dlg.zu = false; toast(daFehler(e)); } };
+  const zu = async () => { if (dlg.zu) return; dlg.zu = true; try { if (frisch && q.n === 1 && !auHat(schrift)) { clearTimeout(uhr); await kette.catch(() => {}); await daWeg([d.id]); toast('Leere Seite nicht gespeichert'); } else await sichern(); dlg.close(); } catch (e) { dlg.zu = false; toast(daFehler(e)); } };
   const weg = () => { if (document.hidden) sichern().catch(() => {}); };
   document.addEventListener('visibilitychange', weg);
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); zu(); });
-  dlg.addEventListener('close', () => { document.removeEventListener('visibilitychange', weg); buehne.zu(); dlg.remove(); fertig(d); });
-  dlg.append(el('header', { class: 'sc-top' }, undo, el('b', { class: 'keep-emo' }, d.name), el('button', { type: 'button', class: 'btn primary', onclick: zu }, 'Fertig')), rolle, leiste);
+  dlg.addEventListener('close', () => { clearTimeout(uhr); document.removeEventListener('visibilitychange', weg); buehne.zu(); dlg.remove(); fertig(d); });
+  const titel = el('b', { class: 'keep-emo' }, d.name), mehr = q.papiere && hsWerkzeug({ q, buehne, rolle, dlg, sichern, neu: geaendert, d: () => d, setD: (neu) => { d = neu; titel.textContent = d.name; frisch = false; },
+    // Kommt eine Seite dazu oder weg, rücken die Seiten dahinter weiter, auch beim Rückgängigmachen
+    rein: (nr) => { wahlWeg(); while (schrift.length < nr) schrift.push([]); schrift.splice(nr, 0, []); w.zurueck.forEach((z) => { if (z[0] >= nr) z[0]++; }); },
+    raus: (nr) => { wahlWeg(); schrift.splice(nr, 1); w.zurueck = w.zurueck.filter((z) => z[0] !== nr); w.zurueck.forEach((z) => { if (z[0] > nr) z[0]--; }); undo.disabled = !w.zurueck.length; } });
+  dlg.append(el('header', { class: 'sc-top' }, undo, titel, mehr, el('button', { type: 'button', class: 'btn primary', onclick: zu }, 'Fertig')), rolle, leiste);
   document.body.append(dlg); dlg.showModal(); dlg.focus(); buehne.auf();
 }
