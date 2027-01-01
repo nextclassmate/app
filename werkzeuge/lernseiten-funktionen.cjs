@@ -137,7 +137,7 @@ Ausführlicher steht das im Lernzettel [[lernen/lernplan|Einen Lernplan machen]]
 - **Abitur:** Mathe im Grundkurs und im Leistungskurs, Biologie
 
 Die Uhr läuft mit. Am Ende vergleichst du mit den Lösungen und siehst, welche Note es ungefähr wäre. In Mathe bekommst du jedes Mal neue Zahlen.`,
-    inhalt: `> Merke: Diese Prüfungen sind nicht offiziell. Alle Aufgaben sind extra für NextClassmate geschrieben, mit Hilfe von KI, keine stammt aus einer echten Prüfung. Die Zeiten lehnen sich an Brandenburg an, der Notenschlüssel für Klasse 10 auch. Andere Bundesländer haben andere Vorgaben.
+    inhalt: `> Merke: Diese Prüfungen sind nicht offiziell. Alle Aufgaben sind extra für NextClassmate geschrieben, mit Hilfe von KI, keine stammt aus einer echten Prüfung. Keine Lehrkraft hat die Aufgaben und Lösungen geprüft, es können Fehler darin sein. Die Zeiten lehnen sich an Brandenburg an, der Notenschlüssel für Klasse 10 auch. Andere Bundesländer haben andere Vorgaben.
 
 ## So nutzt du eine Probeprüfung richtig
 
