@@ -16,7 +16,7 @@
 .gross .tb-buehne { --nh: min(330px, calc((100vw / 1.16 - 132px) / .823)); }
 
 @media (max-width: 560px) { .tb-tafel time { display: none; } .tb-text, .hs.tb > .hs-neben { padding-left: 16px; } }
-@media (max-width: 899px) { :root:not(.nacht) body[data-view="today"]:has(.tb) .nc-top { background: var(--kopf); } }
+@media (max-width: 899px) { :root body[data-view="today"]:has(.tb) .nc-top { background: var(--kopf); } }
 @media (min-width: 641px) { .tb-titel { font-size: min(76px, calc(700px / var(--w) / .58)); } .tb-z1 { font-size: var(--s-gross); } .tb-z2 { font-size: var(--s-mittel); } .tb-text { padding: 18px 28px 0; } .hs.tb > .hs-neben { padding-left: 28px; } }
 @media (min-width: 641px) { :root .tb-buehne { --nh: 520px; --oben: 6px; --zeile: 49px; height: 440px; } .tb-nico { left: 20px; } .tb-tafel { left: calc(34px + var(--nh) * .823); right: 28px; } .tb-tafel li { font-size: 22px; gap: 16px; padding: 0 18px; border-radius: var(--r-md); } .tb-tafel time { font-size: var(--s-mittel); } }
 @media (min-width: 900px) {

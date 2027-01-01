@@ -53,9 +53,9 @@
   .ab-leiste, #view-today .td-grid .card, .en-bild, .th-antwort, .th-karte, .fk-a, .fk-was, .dr-test, .cool-card, .memo-c.done.by-flix .memo-front,
   .p8-parties .on, .p8-post, .tl.now .tl-card, .ki-satz > span, .wz-seg button.on, .wz-tile, .kr-pad button, .wz-field, .st-item,
   .qa-chip, .qa-pair, .qa-bin, .k-mode, .flash .front, .flash .back, .k-ans.no, .k-ans.yes,
-  .lp-klotz:not(.test), .lpr .w-a, .lpr-wie button, .lp-pq, .lp-pp, .lt-antworten button, .lw-station, .lw-fragt > div:last-child, .lw-knopf,
+  .lp-klotz:not(.test), .lpr .w-a, .lpr-wie button, .lp-pq, .lp-pp, .lw-station, .lw-fragt > div:last-child, .lw-knopf,
   .lw-teil, .lw-raster button, .lw-fall, .lw-ereignis, .ui-group, .ui-pick, .ui-right, .ui-wrong, .np-noten button,
-  .np-stell button, .tt-info, .tg-tage, .tt-wrap, .sc-error, .pt-more .switch-row, .rk-monat, .rk-wert, .cx-body,
+  .np-stell button, .tt-info, .tg-tage, .tt-wrap, .sc-error, .pt-more .switch-row, .cx-body,
   .cx-ins button, .sn-feld, .ms-tile.active, .pv-card, .memo-setup .memo-opt.on, .cool-slots .on, .cool-pb.ok, .cool-bub, .du-nico > b,
   .sx-say, .sx-tip, .sx-in, .sx-keys button, .sx-fb, .sx-cell, .sx-tile, .sx-word, .sx-paper,
   .sx-pb, .sx-foot, .card:not(.sp-play), .list-card, .test-item, .pd.done,
@@ -68,7 +68,7 @@
   .hw-list, .geo-modes, .hw-fertig, .tm-ferien, .k-today ~ .ui-group, .leer, .w-search, .f-suche, .w-tile, .en-karte,
   .w-tipp, .wa-f, .dr-schritte button, .dr-quiz, .ans, .tt-set, #view-timetable .tt-set, #grades-hero:not([hidden]), .td-blick > div,
   #rewards-hero > .be-kopf, .q-item, .shop-item, .kl-neu, .to-instr, .grade-card .g-chip, dialog:not(.focus-dlg, .ms-zoom), .lp-blatt, .lp-leer,
-  .lpr-erg, .lt-typ, .w-art .w-body, .heft-deckel, .papier
+  .lpr-erg, .w-art .w-body, .heft-deckel, .papier
 ) {
   --bg: var(--p-bg, #17181d); --card: var(--p-card, #0b0c0f); --fill-2: var(--p-fill-2, #15161a); --fill: var(--p-fill, #212329); --line: var(--p-line, #272930); --line-2: #42454f; --glass: var(--card);
   --text: #fff; --muted: #adb1be; --tief: #000; --taste-text: #0b0c0f; --on-accent: #0b0c0f; --an-text: #0b0c0f; --wahl-text: #0b0c0f;
@@ -128,7 +128,7 @@ dialog, dialog.hilfe { border: 0; border-radius: var(--r-xl); background: var(--
 
 /* ---------- Hervorgehobene Fläche: eine Stufe heller, Schrift weiß ---------- */
 .an-feld input:focus, .f-suche input:focus, .w-search input:focus { outline: 0; }
-.lp-blatt, .lp-leer, .lpr-erg, .lt-typ { background: var(--card); color: var(--text); border-radius: var(--r-xl); }
+.lp-blatt, .lp-leer, .lpr-erg { background: var(--card); color: var(--text); border-radius: var(--r-xl); }
 
 /* ---------- Keine Verläufe: alte Verlaufsflächen werden zu einer ruhigen Farbe ---------- */
 :root, :root[data-theme="dark"], :root[data-accent], :root[data-accent][data-theme="dark"] { --grad: var(--feld) !important; --glow: transparent; }

@@ -31,8 +31,11 @@ function lpZettel(e, thema) {
   return (worte.length && [...sucheIn(thema, { fach: f }), ...sucheIn(worte.join(' '), { fach: f })].find((a) => worte.every((w) => ` ${sNorm(a.t)}`.includes(w)))) || null;
 }
 const lpFuenf = (n) => Math.max(5, Math.round(n / 5) * 5);
+// Ohne Themen gibt es nichts zu planen: Dann fragt die Seite danach (lpBlatt). Ein Referat braucht keine
+const lpOhneThemen = (e) => e.type !== 'referat' && !topicsOf(e).length;
 function lpAufgaben(e) {
-  const themen = [...new Set(topicsOf(e))], liste = themen.length ? themen : ['Stoff durchgehen'], out = [], runden = Math.min(8, Math.max(1, Number(e.runden) || 1));
+  if (lpOhneThemen(e)) return [];
+  const themen = [...new Set(topicsOf(e))], liste = themen.length ? themen : ['Referat vorbereiten'], out = [], runden = Math.min(8, Math.max(1, Number(e.runden) || 1));
   liste.forEach((t) => {
     const z = themen.length ? lpZettel(e, t) : null, sicher = z && !e.plan && wData().gelesen[`${z.f}/${z.i}`]?.r === 2, stand = LP_FAKTOR[e.stand?.[t]] ? e.stand[t] : 1;
     out.push({ id: `${e.id}|${t}|l`, e, z, t, art: 'lernen', min: lpFuenf((z ? Math.min(30, 10 + Math.round(z.w * 0.4) * 5) : 20) * LP_FAKTOR[stand]), sicher });
@@ -112,7 +115,7 @@ function lpHaken(a) {
 function lpHeute() {
   if (!(wk.index || wk.fail)) return null;
   if (!lpTests().length) { lpErinnernAbgleich({ heute: todayIso(), tage: {} }); return null; } // der letzte Test ist gelöscht: nicht weiter erinnern
-  const p = lpPlan(), ohne = p.tests.find((e) => e.type !== 'referat' && !topicsOf(e).length && fachOf(e.subject));
+  const p = lpPlan(), ohne = p.tests.find(lpOhneThemen);
   const l = (p.tage[p.heute] || []).map((a) => ({ fertig: a.fertig, fach: a.e.subject, t: lpTitel(a), s: `${a.min} Min., ${lpWas(a.e)} ${drWann(a.e.date)}`, auf: () => lprAuf(a), haken: () => lpHaken(a) }));
   if (ohne) l.push({ icon: 'calendar-check', fach: ohne.subject, t: 'Themen für den Test auswählen', s: `${lpWas(ohne)} ${drWann(ohne.date)}`, auf: () => { showView('lernplan'); lpNeuAuf(ohne); } });
   return l;

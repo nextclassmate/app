@@ -272,7 +272,7 @@ $('#ordner-edit').addEventListener('click', daOrdnerMenue);
 function daTools() {
   const k = (art, titel, bild, auf) => toKachel(art, titel, '', bild, auf);
   return el('section', { class: 'da-tools' }, el('div', { class: 'da-kopf' }, el('h2', { class: 'ui-label' }, 'Tools'), el('button', { type: 'button', class: 'nc-link', onclick: () => showView('werkzeuge') }, 'Alle Tools')),
-    el('div', { class: 'da-toolreihe' }, k('rechner', 'Rechner', toRechner(), () => rechnerAuf()), k('fokus', 'Fokus', toFokus(fokusW.min), () => showView('fokus')), k('schrift', 'Schrift', toSchrift(), () => showView('font')), k('spiele', 'Spiele', toSpiele(), () => showView('spiele')), biKachel('musik', 'Musik', '', () => showView('musik'))));
+    el('div', { class: 'da-toolreihe' }, k('rechner', 'Rechner', toRechner(), () => rechnerAuf()), k('fokus', 'Fokus', toFokus(fokusW.min), () => showView('fokus')), k('schrift', 'Schrift', toSchrift(), () => showView('font')), biKachel('referat', 'Referat', '', () => refStart())));
 }
 
 async function renderDateien() {

@@ -12,7 +12,6 @@ dialog.pm { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24p
 .pm-text { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- Referat-Helfer (referat.js) ---------- */
-@media (min-width: 900px) { .to-gross.sechs { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 860px; } }
 .np-kopf h2 { min-width: 0; overflow-wrap: anywhere; }
 .rf-in { gap: 14px; } .rf-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -8px; } .rf-info .nc-link { flex: none; min-height: 44px; } .rf-teil { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-height: 300px; align-content: start; }
 .rf-stand { display: grid; gap: 8px; } .rf-stand p { font-size: var(--s-neben); color: var(--muted); } .rf-reihe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; } .rf-reihe .nc-link { min-height: 44px; }

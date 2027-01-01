@@ -1,6 +1,6 @@
 /* NextClassmate – Einführung zum Mitmachen: drei kleine Aufgaben (abhaken, einsortieren, Test verschieben), dann geht es los.
    Unten steht eine Kopie der echten Leiste. Nach jeder Aufgabe leuchtet dort der Punkt auf, zu dem sie gehört, und das Bild fliegt hinein.
-   Startet einmal nach der Anmeldung (anmeldung.js) und in den Einstellungen über „Einführung ansehen“. Alles hier ist nur Beispiel:
+   Startet nur in den Einstellungen über „Einführung ansehen“, nie von selbst. Alles hier ist nur Beispiel:
    Es wird nichts eingetragen und nichts gesendet. Aussehen in einfuehrung.css, Farben und Knöpfe kommen von .anm. */
 'use strict';
 const TUTORIAL_KEY = 'schulplaner.tutorial', TUT_ZAHL = 4;
