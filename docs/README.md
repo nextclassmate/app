@@ -17,3 +17,5 @@
 3. Was in `main` landet, veröffentlicht GitHub Pages automatisch.
 
 Versionsnummer, Lernzettel und weitere Regeln stehen in der [README](../README.md). Das Format der Lernzettel steht in [`wissen/FORMAT.md`](../wissen/FORMAT.md).
+
+[**Notfall**](notfall.md): Daten aus der täglichen Sicherungskopie zurückholen.
