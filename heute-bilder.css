@@ -25,6 +25,15 @@
   .hs.tb { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); min-height: 0; } :root .tb-buehne { --nh: 450px; --oben: 26px; --zeile: 42px; height: 400px; } .tb-nico { left: 0; } .tb-tafel { left: calc(10px + var(--nh) * .823); right: 30px; } .tb-tafel li { font-size: 19px; } .tb-titel { font-size: min(82px, calc(335px / var(--w) / .58)); } .tb-buehne.allein .tb-nico { right: 90px; }
 }
 
+/* Morgens vor der ersten Stunde: der ganze Tag passt daneben, mit Ausfall, Vertretung und Test */
+.tb-tafel small { flex: none; font-size: var(--s-neben); font-weight: 650; color: var(--licht); } .tb-tafel .an small { color: inherit; }
+.tb-buehne.frueh .tb-tafel { top: 50%; transform: translateY(-50%); } .tb-buehne.frueh .war { opacity: 1; } .tb-buehne.frueh .war :is(span, time) { opacity: .6; }
+@media (max-width: 640px) {
+  :root .tb-buehne.frueh { --nh: min(270px, calc((100vw - 170px) / .823)); --zeile: 42px; height: max(calc(var(--nh) * .9), calc(var(--zahl) * var(--zeile) + 8px)); } :root .tb-buehne.frueh.viel { --zeile: 36px; }
+  :root.gross .tb-buehne.frueh { --nh: min(230px, calc((100vw / 1.16 - 170px) / .823)); }
+  .tb-buehne.frueh .nz { top: auto; bottom: calc(var(--nh) * -.1); } .tb-buehne.frueh .tb-tafel li { display: grid; align-content: center; gap: 0; line-height: 1.15; } .tb-buehne.frueh .tb-tafel small { font-size: 13px; } .tb-buehne.frueh.ns-morgens .nz { left: 20px; }
+}
+
 /* Bewegung: beim ersten Zeigen, danach nur ganz ruhig */
 @media (prefers-reduced-motion: no-preference) {
   .los .tb-nico { animation: tbHoch .7s .1s cubic-bezier(.2, .9, .3, 1) backwards; } .los .tb-tafel li { animation: tbSeite .45s calc(.5s + var(--n) * .06s) cubic-bezier(.2, .9, .3, 1) backwards; } .tb-nico img { transform-origin: 50% 100%; animation: tbAtem 4.5s ease-in-out infinite alternate; }
