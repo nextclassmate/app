@@ -752,7 +752,7 @@ function renderTimetable() {
   }
   const empty = !Object.values(state.timetable).some((c) => c && c.subject);
   $('#tt-start').hidden = !empty; $('#plan-edit').hidden = empty || currentView !== 'timetable'; $('#tt-ansicht').hidden = empty; $$('.tt-foot, .tt-mehr').forEach((x) => { x.hidden = empty; });
-  renderTimetableSettings();
+  renderTimetableSettings(); ttEinladenZeig();
   const tagweise = !empty && state.settings.planAnsicht === 'tag';
   $('#tt-tag').hidden = !tagweise; $('#tt-grid-wrap').hidden = empty || tagweise;
   $$('#tt-ansicht button').forEach((b) => { const an = (b.dataset.ansicht === 'tag') === tagweise; b.classList.toggle('active', an); b.setAttribute('aria-selected', String(an)); });
@@ -3826,7 +3826,7 @@ async function shareInvite() {
     `Hey! 👋 Komm in unsere Klasse „${k.cls.name}“ bei NextClassmate. Da teilen wir Hausaufgaben, Tests und was im Unterricht dran war. Mit diesem Link kannst du direkt beitreten (Code: ${k.cls.code}):`,
     inviteLink(), 'Einladung kopiert ✓');
 }
-$('#share-app').addEventListener('click', shareApp);
+$('#share-app').addEventListener('click', () => { if (MIT_LOHN) shareApp(); else ncDanach(() => planTeilen(false)); });
 
 function renderKlasse() {
   const k = state.klasse;

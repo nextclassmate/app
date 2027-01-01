@@ -1,7 +1,9 @@
-/* NextClassmate – Stundenplan per QR-Code an Freunde geben
+/* NextClassmate – Mitschüler einladen: Stundenplan per QR-Code oder Link weitergeben, oder nur die App zeigen
    Der ganze Plan steckt im Code selbst: https://nextclassmate.de/#plan/… Der Teil nach dem # bleibt im Browser, kein Server bekommt ihn.
    Mit drin: Fächer, Unterrichtszeiten, A/B-Wochen und auf Wunsch Räume. Religion, Ethik und Förderfächer nur auf Wunsch. Nie drin: eigener Name, Lehrkräfte, Noten, Aufgaben, Farben,
    „Mitbringen“ und eigene Ausfälle. Den Link öffnet openHash in app.js, die Knöpfe stehen in plan.js, Aussehen in plan.css.
+   Im Link stehen nie Räume, weil Links weitergeleitet werden. Verschicken tut immer der Nutzer selbst über sein eigenes Gerät, die App sendet nichts,
+   merkt sich nicht, wer wen einlädt, und belohnt es nicht. Das muss so bleiben (Werberecht, Minderjährige).
    Codes erzeugt vendor/qr/qrcode.min.js, gelesen werden sie mit vendor/qr/jsqr.min.js. Beide laden erst beim Antippen. */
 'use strict';
 
@@ -74,42 +76,52 @@ const dlgSucher = el('dialog', { id: 'dlg-sucher', tabindex: '-1', 'aria-label':
 document.body.append(dlgTeilen, dlgHolen, dlgSucher);
 [dlgTeilen, dlgHolen].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
-function ptQr(text) {
+function ptQr(text, name = 'QR-Code mit deinem Stundenplan') {
   const q = qrcode(0, text.length > 700 ? 'L' : 'M'); q.addData(text, 'Byte'); q.make();
   const n = q.getModuleCount(), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
   let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
   p.setAttribute('d', d); p.setAttribute('fill', '#000');
   // Rand von vier Feldern, den brauchen Kameras zum Erkennen
-  Object.entries({ viewBox: `-4 -4 ${n + 8} ${n + 8}`, 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR-Code mit deinem Stundenplan' }).forEach(([k, v]) => svg.setAttribute(k, v));
+  Object.entries({ viewBox: `-4 -4 ${n + 8} ${n + 8}`, 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': name }).forEach(([k, v]) => svg.setAttribute(k, v));
   svg.append(p); return svg;
 }
-async function planTeilen() {
-  if (!ptStunden().length) { toast('Trag zuerst deinen Stundenplan ein'); return; }
+// Ohne Stundenplan gibt es nur die App zum Zeigen
+async function planTeilen(mitPlan = true) {
   try { if (!window.qrcode) await loadScript('vendor/qr/qrcode.min.js?v=2.0.4'); } catch (e) { toast('Das hat nicht geklappt. Prüf dein Internet und versuch es nochmal.'); return; }
-  const mitName = ptFaecher().filter(ptHatName), heikel = ptFaecher().filter((n) => !mitName.includes(n) && ptHeikel(n)), wahl = { ohne: new Set([...mitName, ...heikel]), raeume: false };
-  const platz = el('div', { class: 'pt-qr' }), drin = el('span', {}), chips = el('div', { class: 'pt-faecher', role: 'group', 'aria-label': 'Fächer im Code' });
+  const hatPlan = ptStunden().length > 0;
+  const mitName = ptFaecher().filter(ptHatName), heikel = ptFaecher().filter((n) => !mitName.includes(n) && ptHeikel(n)), wahl = { plan: hatPlan && mitPlan, ohne: new Set([...mitName, ...heikel]), raeume: false };
+  const platz = el('div', { class: 'pt-qr' }), drin = el('span', {}), chips = el('div', { class: 'pt-faecher', role: 'group', 'aria-label': 'Fächer, die dabei sind' });
+  const wie = el('p', { class: 'muted small' }), nurPlan = el('div', { class: 'pt-nurplan' }), art = el('div', { class: 'segmented' });
+  const senden = el('button', { type: 'button', class: 'btn primary', onclick: () => ptSenden(wahl) }, uiIcon('share'), ' Link teilen');
   const zeig = () => {
-    const leer = ptFaecher().every((n) => wahl.ohne.has(n));
-    platz.replaceChildren(leer ? el('p', {}, 'Wähle unten mindestens ein Fach.') : ptQr(`${APP_URL}#plan/${ptPacken(wahl)}`));
-    drin.textContent = wahl.raeume ? 'Fächer, Zeiten und Räume. ' : 'Fächer und Zeiten. ';
+    const leer = wahl.plan && ptFaecher().every((n) => wahl.ohne.has(n));
+    art.replaceChildren(...[['Mit Stundenplan', true], ['Nur die App', false]].map(([t, p]) => el('button', { type: 'button', class: p === wahl.plan ? 'active' : '', 'aria-pressed': String(p === wahl.plan), onclick: () => { wahl.plan = p; buzz(5); zeig(); art.children[p ? 0 : 1].focus({ preventScroll: true }); } }, t)));
+    art.hidden = !hatPlan; nurPlan.hidden = !wahl.plan; senden.disabled = leer;
+    wie.textContent = wahl.plan ? 'Code scannen lassen oder Link teilen. Dein Mitschüler kann den Plan dann übernehmen und muss nichts eintippen.' : 'Code scannen lassen oder Link teilen. Damit öffnet sich nur die App, von dir ist nichts dabei.';
+    platz.replaceChildren(leer ? el('p', {}, 'Wähle unten mindestens ein Fach.') : wahl.plan ? ptQr(`${APP_URL}#plan/${ptPacken(wahl)}`) : ptQr(APP_URL, 'QR-Code, der NextClassmate öffnet'));
+    drin.textContent = wahl.raeume ? 'Fächer, Zeiten und im QR-Code die Räume. ' : 'Fächer und Zeiten. ';
     chips.replaceChildren(...ptFaecher().map((n) => { const an = !wahl.ohne.has(n); return el('button', { type: 'button', class: `chip-pick ${an ? 'on' : ''}`, style: `--c:${subjectColor(n)}`, 'aria-pressed': String(an),
       onclick: () => { if (an) wahl.ohne.add(n); else wahl.ohne.delete(n); buzz(5); const i = ptFaecher().indexOf(n); zeig(); chips.children[i].focus({ preventScroll: true }); } }, n); }));
   };
+  nurPlan.append(...[
+    el('p', { class: 'small' }, el('b', {}, 'Dabei: '), drin, el('b', {}, 'Nicht dabei: '), 'dein Name, Lehrkräfte, Noten und Aufgaben.'),
+    heikel.length > 0 && el('p', { class: 'small', role: 'note' }, `Erst mal nicht dabei, weil es etwas Persönliches verraten kann: ${heikel.join(', ')}. Tippe es unten an, wenn es mit soll.`),
+    mitName.length > 0 && el('p', { class: 'small', role: 'note' }, `Nicht dabei, weil ein Name drinsteht: ${mitName.join(', ')}.`),
+    el('details', { class: 'dlg-more' }, el('summary', {}, 'Fächer und Räume auswählen', uiIcon('chevron-down')),
+      el('p', { class: 'muted small' }, 'Tippe Fächer an, um sie wegzulassen oder mitzugeben.'), chips,
+      el('label', { class: 'switch-row' }, el('span', {}, el('b', {}, 'Räume mitgeben'), el('small', {}, 'Nur im QR-Code, nie im Link')), el('input', { type: 'checkbox', class: 'switch', onchange: (e) => { wahl.raeume = e.target.checked; zeig(); } }))),
+    el('p', { class: 'muted small' }, 'Gib das nur Leuten, die du kennst, und stell es nicht öffentlich ins Netz: Der Plan zeigt, wann du Unterricht hast. Hat dein Mitschüler die App schon auf dem Home-Bildschirm, scannt er dort unter „Plan vom Freund holen“.')].filter(Boolean));
   zeig();
   dlgTeilen.replaceChildren(el('div', { class: 'dlg' },
-    el('h2', { id: 'teilen-titel' }, 'Stundenplan teilen'),
-    el('p', { class: 'muted small' }, 'Dein Freund scannt den Code mit der Handy-Kamera und hat danach denselben Plan.'),
-    platz,
-    el('p', { class: 'small' }, el('b', {}, 'Im Code: '), drin, el('b', {}, 'Nicht im Code: '), 'dein Name, Lehrkräfte, Noten und Aufgaben.'),
-    el('label', { class: 'switch-row' }, el('span', {}, el('b', {}, 'Räume mitgeben'), el('small', {}, 'Dann sieht dein Freund auch, wo du Unterricht hast')), el('input', { type: 'checkbox', class: 'switch', onchange: (e) => { wahl.raeume = e.target.checked; zeig(); } })),
-    heikel.length > 0 && el('p', { class: 'small', role: 'note' }, `Erst mal nicht dabei, weil es etwas Persönliches verraten kann: ${heikel.join(', ')}. Tippe es unten an, wenn es mit soll.`),
-    el('details', { class: 'dlg-more' }, el('summary', {}, 'Fächer auswählen', uiIcon('chevron-down')),
-      el('p', { class: 'muted small' }, 'Tippe Fächer an, um sie wegzulassen oder mitzugeben.'), chips),
-    mitName.length > 0 && el('p', { class: 'small', role: 'note' }, `Nicht dabei, weil ein Name drinsteht: ${mitName.join(', ')}.`),
-    el('p', { class: 'muted small' }, 'Hat dein Freund die App schon auf dem Home-Bildschirm? Dann scannt er dort unter „Plan vom Freund holen“. Zeig den Code nur Leuten, die du kennst: Er zeigt, wann und mit Räumen auch wo du Unterricht hast.'),
-    el('div', { class: 'dlg-actions' }, el('span', { class: 'spacer' }), el('button', { type: 'button', class: 'btn primary', onclick: () => dlgTeilen.close() }, 'Fertig'))));
+    el('h2', { id: 'teilen-titel' }, 'Mitschüler einladen'), art, wie, platz, nurPlan,
+    el('div', { class: 'dlg-actions' }, el('span', { class: 'spacer' }), el('button', { type: 'button', class: 'btn', onclick: () => dlgTeilen.close() }, 'Fertig'), senden)));
   $('details', dlgTeilen).open = mitName.length + heikel.length > 0;
   dlgTeilen.showModal(); dlgTeilen.focus();
+}
+// Öffnet das Teilen-Menü des Geräts. An wen es geht und was dabeisteht, entscheidet der Nutzer dort selbst
+function ptSenden(wahl) {
+  if (wahl.plan) shareText('Stundenplan', 'Hier ist mein Stundenplan für NextClassmate. Wenn du den Link öffnest, kannst du ihn übernehmen. Die App ist kostenlos und geht ohne Konto.', `${APP_URL}#plan/${ptPacken({ ...wahl, raeume: false })}`, 'Text und Link kopiert');
+  else shareText('NextClassmate', 'Das ist NextClassmate, eine App für Stundenplan, Hausaufgaben und Lernen. Sie ist kostenlos und geht ohne Konto.', APP_URL, 'Text und Link kopiert');
 }
 
 /* ---------- Plan vom Freund ansehen und übernehmen ---------- */
@@ -146,7 +158,7 @@ function planHolen(code) {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone;
   dlgHolen.replaceChildren(el('div', { class: 'dlg' },
     el('h2', { id: 'holen-titel' }, eigener ? 'Deinen Plan ersetzen?' : 'Plan übernehmen?'),
-    el('p', { class: 'muted small' }, eigener ? 'Du hast schon einen Stundenplan. Übernimmst du diesen, kannst du deinen alten danach jederzeit zurückholen.' : 'Diesen Stundenplan hat dir jemand gezeigt. Du kannst danach alles ändern.'),
+    el('p', { class: 'muted small' }, eigener ? 'Du hast schon einen Stundenplan. Übernimmst du diesen, kannst du deinen alten danach jederzeit zurückholen.' : 'Diesen Stundenplan hat dir jemand gegeben. Du kannst danach alles ändern.'),
     platz,
     ios && el('p', { class: 'muted small' }, 'Hast du die App schon auf dem Home-Bildschirm? Dann öffne sie dort und scann den Code unter „Plan vom Freund holen“. Safari und die App speichern getrennt.'),
     el('div', { class: 'dlg-actions' }, el('span', { class: 'spacer' }),
@@ -164,6 +176,7 @@ function ptUebernehmen(snap, farbe) {
   if (eigener) state.planBackup = planCopy(ptJetzt());
   Object.entries(farbe).forEach(([n, color]) => { if (!state.subjects[n]) state.subjects[n] = { color }; });
   ptSetzen(planCopy(snap));
+  if (!eigener) ttEinladen.neu = true;
   save(); dlgHolen.close(); showView('timetable');
   if (eigener) undoToast('Plan übernommen', () => {
     neu.forEach((n) => delete state.subjects[n]); ptSetzen(jetzt); if (davor) state.planBackup = davor; else delete state.planBackup;

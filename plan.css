@@ -196,8 +196,14 @@
 .pt-qr { align-self: center; width: min(340px, 100%); border-radius: var(--r-lg); background: #fff; color: #000; overflow: hidden; } .pt-qr svg { display: block; width: 100%; } .pt-qr p { padding: 40px 20px; text-align: center; }
 .pt-faecher { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; } .pt-faecher .chip-pick:not(.on) { opacity: .6; text-decoration: line-through; }
 .pt-vorschau { display: grid; gap: 10px; } #tt-alt[hidden] { display: none; }
-#dlg-holen .dlg-actions { position: sticky; z-index: 3; bottom: 0; margin: 0 -20px -20px; padding: 12px 20px; background: var(--card); border-top: 1px solid var(--line); }
+.pt-dlg .dlg-actions { position: sticky; z-index: 3; bottom: 0; margin: 0 -20px -20px; padding: 12px 20px; background: var(--card); border-top: 1px solid var(--line); }
 #dlg-sucher { padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: var(--bg); color: var(--text); overflow: hidden; }
 #dlg-sucher[open] { display: flex; flex-direction: column; }
 .pt-sucher { align-self: center; width: min(100%, 420px); aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden; background: #000; } .pt-sucher[hidden] { display: none; } .pt-sucher video { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 760px) { #dlg-sucher { margin: auto; width: min(560px, 94vw); height: min(720px, 94dvh); border-radius: var(--r-lg); } }
+
+/* ---------- Nach dem ersten Plan: Mitschüler einladen (plan.js) ---------- */
+.tt-einladen { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 12px; align-items: start; margin: 0 0 16px; padding: 16px; border-radius: var(--r-lg); background: var(--card); color: var(--text); } .tt-einladen[hidden] { display: none; }
+.tt-einladen h2 { margin: 0 0 2px; font-size: var(--s-mittel); } .tt-einladen p { margin: 0; } .tt-einladen .btn { grid-column: 1 / -1; }
+.tt-einladen-x { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 0; padding: 0; border: 0; background: none; color: var(--muted); } .tt-einladen-x svg { width: 20px; height: 20px; }
+.pt-nurplan { display: grid; gap: 10px; } .pt-nurplan[hidden], .pt-dlg .segmented[hidden] { display: none; } .pt-nurplan p { margin: 0; } .pt-dlg .btn:disabled { opacity: .45; }
