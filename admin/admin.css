@@ -101,6 +101,13 @@ ul{list-style:none}
 .wache .neu strong{color:var(--hell)}.wache .neu b{color:var(--warn)}
 .wache .fuss{display:none}
 
+/* Wer heute und gestern da war */
+.tage{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem;margin-top:.8rem}
+.da h3{display:flex;justify-content:space-between;margin:0 0 .4rem;padding-bottom:.5rem;border-bottom:1px solid var(--spur);font:600 1.25rem/1.2 "Geist",sans-serif;letter-spacing:-.02em}
+.da h3 b{font-weight:600}
+.da li{line-height:1.9;font-weight:500;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.da .tage button{padding:0;color:var(--leise);line-height:1.9}.da .tage button:hover{color:var(--hell)}
+
 .linie{flex:1;margin-top:.5rem;min-height:150px;position:relative;touch-action:pan-y;font-size:.88rem}
 .linie svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .linie text{fill:var(--leise);font-size:.88rem}
@@ -228,7 +235,7 @@ ul{list-style:none}
   .schale .riese{height:calc(290*var(--u));line-height:calc(290*var(--u));margin:0;font-size:calc(330*var(--u)*var(--passt,1));letter-spacing:-.065em}
   .zentrale .schale h2{display:block;font:600 calc(34*var(--u))/1.2 "Geist",sans-serif;letter-spacing:-.018em;color:var(--hell);margin:calc(12*var(--u)) 0 calc(6*var(--u))}
   .schale .anteil{display:none}
-  .verlauf,.wache,.bereiche{top:calc(592*var(--u));height:calc(382*var(--u))}
+  .verlauf,.wache,.da{top:calc(592*var(--u));height:calc(382*var(--u))}
   .verlauf{left:calc(56*var(--u));width:calc(470*var(--u))}
   .verlauf .zeile,.verlauf .fuss{display:none}
   .verlauf .linie{margin:calc(14*var(--u)) calc(-12*var(--u)) 0;min-height:0;font-size:1em}.verlauf .linie text{font-size:1em}
@@ -239,11 +246,10 @@ ul{list-style:none}
   .wache button{min-height:0;height:calc(98*var(--u));padding:0}
   .wache .neu b{color:var(--hell)}.wache small{display:none}.wache strong{font-size:calc(34*var(--u))}.wache b{font-size:calc(30*var(--u));letter-spacing:-.02em}
   .zentrale .wache .fuss{display:block;margin-top:auto;padding:0}
-  .bereiche{left:calc(1122*var(--u));width:calc(502*var(--u))}
-  .bereiche .balken{margin:calc(20*var(--u)) 0 0;min-height:0;justify-content:space-between;gap:0}
-  .bereiche .balken li{gap:calc(14*var(--u)) 1rem;font-size:calc(28*var(--u));font-weight:600;letter-spacing:-.02em}
-  .bereiche .balken b{font-size:1em}
-  .bereiche .balken u{height:calc(8*var(--u))}
+  .da{left:calc(1122*var(--u));width:calc(502*var(--u))}
+  .da .tage{margin-top:calc(22*var(--u));gap:calc(30*var(--u))}
+  .da h3{font-size:calc(34*var(--u));padding-bottom:calc(14*var(--u));margin-bottom:calc(10*var(--u))}
+  .da li,.da .tage button,.da .unter{font-size:calc(26*var(--u));line-height:calc(43*var(--u))}
 }
 
 /* Nachts liegt ein schwarzer Schleier über allem. 62 % Schwarz, damit es zur Tafel auf dem Monitor darüber passt */
