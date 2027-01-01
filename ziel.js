@@ -1,5 +1,5 @@
-/* NextClassmate – Mein Ziel: ein Vorsatz fürs Jahr, der jeden Tag einen kleinen Schritt vorschlägt.
-   Zum Neujahr (NJ_VON bis NJ_BIS) begrüßt ein Vollbild beim Öffnen einmal und fragt nach dem Ziel. Danach steht die Karte auf „Heute“.
+/* NextClassmate – Mein Ziel: ein Vorsatz zum neuen Jahr, der jeden Tag einen kleinen Schritt vorschlägt.
+   Es gibt ihn nur zum Neujahr (NJ_VON bis NJ_BIS): Ein Vollbild fragt beim Öffnen einmal nach dem Ziel, und die Karte steht auf „Heute“ unter den Aufgaben. Danach ist beides weg, ein gewähltes Ziel bleibt gespeichert.
    Gespeichert wird nur auf diesem Gerät (schulplaner.ziel), absichtlich nicht in state: So geht es weder ins Konto noch in die Sicherung oder die Statistik.
    Erledigt ist ein Tag, wenn die App den Schritt mitbekommt (state.stats) oder man ihn selbst abhakt. Verpasste Tage zählen nie gegen einen, jede Woche beginnt neu.
    Kein Versprechen besserer Noten in den Texten. Aussehen in ziel.css. */
@@ -22,7 +22,7 @@ const ZL_LERNEN = ['quiz', 'plan', 'cards'];
 /* ---------- Speichern ---------- */
 function zlLaden() { try { const z = JSON.parse(localStorage.getItem(ZL_KEY)); return z && Object.hasOwn(ZL_ARTEN, z.art) ? { ...z, tage: ZL_TAGE.some(([n]) => n === z.tage) ? z.tage : 5, haken: z.haken && typeof z.haken === 'object' ? z.haken : {} } : null; } catch (e) { return null; } }
 function zlSpeichern(z) {
-  const ab = iso(addDays(new Date(), -400)); // wie die Lern-Rekorde: gut ein Jahr
+  const ab = iso(addDays(new Date(), -400)); // gut ein Jahr
   try { localStorage.setItem(ZL_KEY, JSON.stringify({ ...z, haken: Object.fromEntries(Object.entries(z.haken || {}).filter(([d]) => d >= ab)) })); return true; } catch (e) { toast('Speichern fehlgeschlagen'); return false; }
 }
 const zlTitel = (z) => (z.art === 'eigen' ? z.text : z.art === 'fach' ? `In ${wName(z.fach)} dranbleiben` : ZL_ARTEN[z.art].n);
@@ -82,10 +82,11 @@ function zlSchritt(z) {
 
 /* ---------- Karte auf „Heute“ ---------- */
 function zlKarte() {
+  if (!njAn()) return null;
   const z = zlLaden();
   if (!z) {
-    if (!njAn() || localStorage.getItem(NJ_KEY) === 'weg') return null;
-    return el('section', { class: 'card zl zl-neu' }, el('div', { class: 'nh-kopf' }, el('h2', {}, NJ_SPRUCH.join(' ')), el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Neujahrskarte ausblenden', onclick: () => { localStorage.setItem(NJ_KEY, 'weg'); zlZeigen(); toast('Ausgeblendet. Über die Lupe findest du „Mein Ziel“ jederzeit.'); } }, uiIcon('x'))),
+    if ( localStorage.getItem(NJ_KEY) === 'weg') return null;
+    return el('section', { class: 'card zl zl-neu' }, el('div', { class: 'nh-kopf' }, el('h2', {}, NJ_SPRUCH.join(' ')), el('button', { type: 'button', class: 'nc-icon', 'aria-label': 'Neujahrskarte ausblenden', onclick: () => { localStorage.setItem(NJ_KEY, 'weg'); zlZeigen(); toast('Ausgeblendet. Bis zum 5. Januar findest du „Mein Ziel“ über die Lupe.'); } }, uiIcon('x'))),
       el('p', { class: 'muted' }, `Was nimmst du dir für ${NJ_JAHR} vor?`), el('button', { type: 'button', class: 'btn primary', onclick: () => zlAuf() }, 'Ziel auswählen'));
   }
   const heute = todayIso(), da = zlDa(z, heute), selbst = zlVonSelbst(z, heute), n = zlZahl(z), voll = n >= z.tage, s = zlSchritt(z), tage = zlWoche();
@@ -143,7 +144,7 @@ function zlAuf(ab = 1) {
   function gruss() {
     const jahr = todayIso() >= `${NJ_JAHR}`, himmel = el('canvas', { class: 'zl-himmel', 'aria-hidden': 'true' });
     nico('jubelt'); platz.prepend(himmel, el('b', { class: 'zl-jahr', 'aria-hidden': 'true' }, NJ_JAHR));
-    titel([NJ_SPRUCH[0], el('br'), NJ_SPRUCH[1]], el('p', {}, `${jahr ? 'Frohes neues Jahr' : 'Guten Rutsch'}! Such dir ein Ziel für ${NJ_JAHR} aus. Die App schlägt dir dann jeden Tag einen kleinen Schritt vor.`));
+    titel([NJ_SPRUCH[0], el('br'), NJ_SPRUCH[1]], el('p', {}, `${jahr ? 'Frohes neues Jahr' : 'Guten Rutsch'}! Such dir ein Ziel aus. Bis zum 5. Januar schlägt dir die App jeden Tag einen kleinen Schritt vor, damit der Anfang leichter wird.`));
     fuss.replaceChildren(knopf('Ziel auswählen', () => geh(1)), el('button', { type: 'button', class: 'an-link', onclick: zu }, 'Nicht jetzt'));
     zlFeuerwerk(himmel);
   }
@@ -173,7 +174,7 @@ function zlAuf(ab = 1) {
   }
   function fertig() {
     const z = zlLaden(), s = zlSchritt(z); nico('daumen');
-    titel('Abgemacht!', el('p', {}, el('b', {}, zlTitel(z)), z.tage === 7 ? ', jeden Tag.' : `, an ${z.tage} Tagen in der Woche.`), el('p', {}, 'Deinen Schritt findest du jeden Tag auf „Heute“. Klappt es mal nicht, ist das okay. Jede Woche fängt neu an.'), el('p', { class: 'zl-klein' }, 'Dein Ziel bleibt auf diesem Gerät. Du kannst es jederzeit ändern oder löschen.'));
+    titel('Abgemacht!', el('p', {}, el('b', {}, zlTitel(z)), z.tage === 7 ? ', jeden Tag.' : `, an ${z.tage} Tagen in der Woche.`), el('p', {}, 'Deinen Schritt findest du bis zum 5. Januar jeden Tag auf „Heute“. Danach machst du ohne die Karte weiter. Klappt es mal nicht, ist das okay.'), el('p', { class: 'zl-klein' }, 'Dein Ziel bleibt auf diesem Gerät. Bis zum 5. Januar änderst oder löschst du es über die Karte, danach löschst du es in den Einstellungen mit „Alle Daten löschen“.'));
     fuss.replaceChildren(...(s.knopf && !zlDa(z, todayIso()) ? [knopf('Gleich anfangen', () => { zu(); s.tun(); }), el('button', { type: 'button', class: 'an-link', onclick: zu }, 'Später')] : [knopf('Fertig', zu)]));
   }
   function zeig() {
@@ -197,4 +198,4 @@ function njGruss() {
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(njGruss, 500));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(njGruss, 500); });
-S_ORTE.push(['Mein Ziel', 'flag', () => zlAuf(), 'ziel vorsatz neujahr vorsatze gewohnheit motivation wochenziel']);
+if (njAn()) S_ORTE.push(['Mein Ziel', 'flag', () => zlAuf(), 'ziel vorsatz neujahr vorsatze gewohnheit motivation wochenziel']);

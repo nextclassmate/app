@@ -492,11 +492,8 @@ function lessonLabel(l) {
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = state.settings.theme;
-  // Nur die Landschaft auf „Heute“ ist immer dunkel, alles andere folgt der Einstellung
-  const heute = currentView === 'today' && Object.keys(state.timetable).length > 0 && typeof lsAn === 'function' && lsAn() && !document.body.classList.contains('logged-out');
-  const dark = heute || t === 'dark' || (t === 'auto' && darkQuery.matches);
-  document.documentElement.classList.toggle('nacht', heute);
-  document.documentElement.dataset.theme = dark || heute ? 'dark' : 'light'; document.documentElement.dataset.grund = dark && !heute ? 'navy' : ''; // Navy-Seite mit schwarzen Karten (design.css)
+  const dark = t === 'dark' || (t === 'auto' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.dataset.grund = dark ? 'navy' : ''; // Navy-Seite mit schwarzen Karten (design.css)
   document.documentElement.dataset.accent = state.settings.accent;
   document.documentElement.classList.toggle('gross', !!state.settings.gross);
   tagLeiste();
@@ -508,15 +505,15 @@ darkQuery.addEventListener('change', applyTheme);
 let currentView = 'today';
 
 // Welcher Punkt in der Leiste zu welcher Seite gehört
-// Fünf Punkte in der Leiste: Heute, Lernplan (mit Themen, Üben und Karteikarten), KI-Bot, Ordner (mit Tools) und Plan. Dazu die Einstellungen. Jede Seite gehört zu genau einem davon
+// Vier Punkte in der Leiste: Heute, Lernplan (mit Themen, Üben und Karteikarten), Ordner (mit Tools) und Plan, mit MIT_KI dazu der KI-Bot. Dazu die Einstellungen. Jede Seite gehört zu genau einem davon
 const NAV_PLAN = ['homework', 'timetable', 'grades'], NAV_TOOLS = ['werkzeuge', 'dateien', 'musik', 'calc', 'fokus', 'font', 'spiele'], NAV_MEHR = ['settings', 'klasse', 'rewards'];
 let musikTools = false; // Musikinstrumente aus „Tools“ geöffnet: Dann führt der Pfeil dorthin zurück und nicht ins Fach Musik
 const navGroup = (name) => ['today', 'ki'].includes(name) ? name : NAV_PLAN.includes(name) ? 'homework' : NAV_TOOLS.includes(name) || (name === 'music' && musikTools) ? 'dateien' : NAV_MEHR.includes(name) ? 'settings' : 'lernplan';
 // Unterseiten: wohin der Pfeil oben links zurückführt
 const NAV_ZURUECK = { settings: 'today', calc: 'werkzeuge', fokus: 'werkzeuge', font: 'werkzeuge', spiele: 'werkzeuge', musik: 'werkzeuge', klasse: 'settings', rewards: 'settings', pruefung: 'ueben' };
 // Frühere und ausgeblendete Seiten: Alte Links führen an die passende Stelle
-const navZiel = (name) => name === 'events' ? 'homework' : name === 'tages' ? 'ueben' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
-const isPractice = (name) => ['probieren', 'lerntyp', 'schnell', 'rekorde', 'spick', 'lernweg', 'pruefung'].includes(name);
+const navZiel = (name) => name === 'events' ? 'homework' : name === 'tages' || name === 'rekorde' ? 'ueben' : name === 'lerntyp' ? 'wissen' : name === 'profil' || (name === 'rewards' && !MIT_LOHN) ? 'settings' : (name === 'klasse' && !MIT_KLASSE) || (name === 'ki' && !MIT_KI) ? 'today' : name;
+const isPractice = (name) => ['probieren', 'schnell', 'spick', 'lernweg', 'pruefung'].includes(name);
 let navReady = false; // erst nach dem Start wandern Seitenwechsel in den Verlauf, damit „Zurück“ funktioniert
 const viewHash = (name) => `#${name === 'dateien' && typeof daHash === 'function' ? daHash() : name === 'schnell' && typeof schnellHash === 'function' ? schnellHash() : name === 'wissen' && typeof wissenHash === 'function' ? wissenHash() : name === 'probieren' && typeof probierenHash === 'function' ? probierenHash() : name === 'lernweg' && typeof lwHash === 'function' ? lwHash() : name}`;
 function showView(name) {
@@ -658,9 +655,7 @@ function render() {
   if (currentView === 'probieren' && typeof renderProbieren === 'function') renderProbieren();
   if (currentView === 'ki' && typeof renderKi === 'function') renderKi();
   if (currentView === 'schnell' && typeof renderSchnell === 'function') schnellZeigen();
-  if (currentView === 'lerntyp' && typeof renderLerntyp === 'function') renderLerntyp();
   if (currentView === 'lernplan' && typeof renderLernplan === 'function') renderLernplan();
-  if (currentView === 'rekorde' && typeof renderRekorde === 'function') renderRekorde();
   if (currentView === 'spick' && typeof renderSpick === 'function') renderSpick();
   if (currentView === 'lernweg' && typeof renderLernweg === 'function') renderLernweg();
   if (currentView === 'pruefung' && typeof renderPruefung === 'function') renderPruefung();
@@ -1190,7 +1185,7 @@ function openHomework(h = null, preset = null) {
   $('#homework-delete').hidden = !h;
   f.subject.value = h ? h.subject : (preset?.subject || '');
   f.text.value = h ? h.text : '';
-  f.due.value = h ? h.due : (preset?.due || iso(addDays(new Date(), 1)));
+  f.due.value = h ? h.due : (preset?.due || iso(nextSchoolDay(new Date())));
   f.due.dataset.touched = h || preset?.due ? '1' : '';
   $('#homework-due-hint').textContent = '';
   renderHwChips(f); renderDueChips(f); dlgFehler(f, '');
@@ -1212,7 +1207,9 @@ function renderHwChips(f) {
 // Fällig mit einem Tipp: nächste Stunde des Fachs, morgen, in einer Woche
 function renderDueChips(f) {
   const name = Object.keys(state.subjects).find((x) => sameSubject(x, f.subject.value.trim())), next = name && nextLessonDate(name), after = next && nextLessonDate(name, parseIso(next));
-  const opts = [next && [`Nächste ${name}-Stunde`, next], after && ['Übernächste', after], ['Morgen', iso(addDays(new Date(), 1))], ['In einer Woche', iso(addDays(new Date(), 7))]].filter(Boolean);
+  // Ohne Stunde im Plan der nächste Schultag: nie ein freier Tag oder mitten in den Ferien
+  const morgen = iso(addDays(new Date(), 1)), schule = iso(nextSchoolDay(new Date())), woche = iso(addDays(new Date(), 7));
+  const opts = [next && [`Nächste ${name}-Stunde`, next], after && ['Übernächste', after], [schule === morgen ? 'Morgen' : 'Nächster Schultag', schule], woche > schule && iso(nextSchoolDay(addDays(parseIso(woche), -1))) === woche && ['In einer Woche', woche]].filter(Boolean);
   const seen = new Set();
   $('#hw-due-chips').replaceChildren(...opts.filter(([, d]) => !seen.has(d) && seen.add(d)).map(([n, d]) => el('button', { type: 'button', class: `chip-pick plain ${f.due.value === d ? 'on' : ''}`,
     onclick: () => { f.due.value = d; f.due.dataset.touched = '1'; f.due.dispatchEvent(new Event('change')); } }, n, el('small', {}, ` ${parseIso(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}`))));
@@ -1223,10 +1220,7 @@ $('#dlg-homework form').subject.addEventListener('change', (e) => {
   if (f.due.dataset.touched) { renderDueChips(f); return; }
   const typed = e.target.value.trim();
   const name = Object.keys(state.subjects).find((s) => s.toLowerCase() === typed.toLowerCase()) || typed;
-  const next = nextLessonDate(name);
-  if (next) {
-    f.due.value = next;
-  }
+  f.due.value = nextLessonDate(name) || iso(nextSchoolDay(new Date()));
   renderDueChips(f);
 });
 $('#dlg-homework form').due.addEventListener('input', (e) => { e.target.dataset.touched = '1'; $('#homework-due-hint').textContent = ''; });
@@ -1707,7 +1701,8 @@ function enterApp() {
 }
 function afterLogin() {
   // Wer ohne Konto startet, ist sofort drin. Name, Schule und Klasse stehen in den Einstellungen
-  if (isAccount() && !state.profile?.name) { showProfileStep(); return; }
+  const p = state.profile || {};
+  if (isAccount() && !p.name && !p.grade && !p.school && !p.land) { showProfileStep(); return; }
   enterApp();
 }
 function showProfileStep() {
@@ -2026,7 +2021,7 @@ function fremdFrage(voll) {
   const knopf = (wert, text, cls = 'btn') => el('button', { value: wert, class: cls }, text);
   const d = el('dialog', { 'aria-labelledby': 'fremd-titel' }, el('form', { method: 'dialog', class: 'dlg' }, el('h2', { id: 'fremd-titel' }, 'Hier liegen Daten von einem anderen Konto'),
     el('p', {}, 'Auf diesem Gerät war vorher ein anderes Konto angemeldet. Dessen Einträge sind noch hier gespeichert, zum Beispiel Noten und Termine.'),
-    el('p', { class: 'muted small' }, getSync().offen ? 'Achtung: Die letzten Änderungen des anderen Kontos sind noch nicht hochgeladen. Wenn du sie von hier entfernst, sind sie weg.' : 'Im anderen Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde von diesem Gerät gehen verloren.'),
+    el('p', { class: 'muted small' }, getSync().offen ? 'Achtung: Die letzten Änderungen des anderen Kontos sind noch nicht hochgeladen. Wenn du sie von hier entfernst, sind sie weg.' : 'Im anderen Konto bleibt alles gespeichert. Nur Spielstände und Lerntage von diesem Gerät gehen verloren.'),
     el('div', { class: 'dlg-actions col' }, knopf('leer', voll ? 'Hier entfernen und mein Konto laden' : 'Hier entfernen und leer anfangen', 'btn primary'), voll ? knopf('abmelden', 'Abbrechen und wieder abmelden') : knopf('nehmen', 'Das sind meine Daten, übernehmen'))));
   d.addEventListener('cancel', (e) => e.preventDefault());
   document.body.append(d); d.showModal();
@@ -2108,7 +2103,7 @@ function refreshAccountCard() {
         const gesichert = !getSync().dirty && !getSync().error, wer = daIch(), dateien = await daZahl();
         await abmelden(!gesichert);
         // Auf geteilten Geräten sollen Noten und Termine nicht für den Nächsten liegen bleiben
-        if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lernrekorde dieses Geräts gehen verloren.' + (dateien ? ` Auch deine Ordner mit ${dateien === 1 ? 'einer Datei' : `${dateien} Dateien`} werden gelöscht. Sie liegen nur hier und nicht im Konto.` : ''))) {
+        if (gesichert && confirm('Deine Daten auch von diesem Gerät löschen? Empfohlen, wenn andere es mitbenutzen. In deinem Konto bleibt alles gespeichert. Nur Spielstände und Lerntage dieses Geräts gehen verloren.' + (dateien ? ` Auch deine Ordner mit ${dateien === 1 ? 'einer Datei' : `${dateien} Dateien`} werden gelöscht. Sie liegen nur hier und nicht im Konto.` : ''))) {
           state = defaultState(); save();
           geraetLeeren(); if (typeof lpErinnernWeg === 'function') await lpErinnernWeg(); await daAllesWeg(wer); location.reload(); return;
         }
@@ -2125,7 +2120,6 @@ function refreshAccountCard() {
     box.replaceChildren(...[
       accountsOn() && btn('Konto verknüpfen', neuesKonto, 'btn primary'),
       accountsOn() && btn('Mit bestehendem Konto anmelden', () => { showLogin(); setLoginMode('login'); }),
-      btn('Abmelden', () => { setAuth(null); ClassStore.online = false; ClassStore.loaded = false; state.klasse.cls = null; state.klasse.posts = []; state.klasse.members = []; save(); showLogin(); toast('Abgemeldet. Deine Daten bleiben auf diesem Gerät.'); }),
     ].filter(Boolean));
   }
 }
@@ -3369,7 +3363,7 @@ function track(kind, n = 1) {
   const d = todayIso();
   const day = state.stats[d] || (state.stats[d] = {});
   day[kind] = (day[kind] || 0) + n;
-  // Etwas mehr als ein Jahr behalten, damit die Lern-Rekorde das ganze Schuljahr zeigen können
+  // Etwas mehr als ein Jahr behalten, damit auch das letzte Schuljahr noch da ist
   const limit = iso(addDays(new Date(), -400));
   Object.keys(state.stats).forEach((k) => { if (k < limit) delete state.stats[k]; });
 }

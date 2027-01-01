@@ -91,5 +91,7 @@ async function renderSpick() {
   if (!a) { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } renderSpick(); return; }
   sz.a = a; szZeigen(box, a);
 }
+// Kachel auf „Üben“
+const spickKachel = () => biKachel('spick', 'Spickzettel', 'Ein Thema auf einer Seite', () => { sz.id = null; try { sessionStorage.removeItem(SZ_KEY); } catch (e) { /* egal */ } showView('spick'); });
 S_ORTE.push(['Spickzettel', 'scissors', 'spick', 'spickzettel zusammenfassung kurz drucken merkzettel ubersicht']);
-if (['ueben', 'lernplan', 'rekorde', 'spick'].includes(currentView)) render(); // wurde schon gezeichnet, bevor diese Datei da war
+if (['ueben', 'lernplan', 'spick'].includes(currentView)) render(); // wurde schon gezeichnet, bevor diese Datei da war

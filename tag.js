@@ -1,4 +1,4 @@
-/* NextClassmate – der Kopf von „Heute“: der Tag als Satz, der sich selbst durchstreicht. Steht ein Stundenplan drin, zeigt dort Nico den Tag (heute-bilder.js), auf Wunsch die Landschaft (landschaft.js).
+/* NextClassmate – der Kopf von „Heute“: der Tag als Satz, der sich selbst durchstreicht. Steht ein Stundenplan drin, zeigt dort Nico den Tag (heute-bilder.js).
    Alle Angaben zum Tag kommen aus tagBild(). */
 'use strict';
 
@@ -20,7 +20,7 @@ function tagBild(now, offen) {
 }
 const LERNZIEL = 25; // Minuten am Tag, so lang wie eine Fokus-Runde
 
-/* ---------- Unter der Landschaft: Schultag, Aufgaben, Lernzeit ---------- */
+/* ---------- Unter dem Kopf: Schultag, Aufgaben, Lernzeit ---------- */
 function ringWerte(t, aufgaben) {
   const { s, tag, ende, mins } = t, a = tag[0]?.a || 0, fertig = aufgaben.length - t.offen, min = (state.stats[todayIso()] || {}).focusMin || 0;
   const teil = tag.length ? Math.min(1, Math.max(0, (mins - a) / (ende - a))) : 0, tage = s.art === 'ferien' ? daysBetween(s.hol.start, s.hol.end) + 1 : 0;
@@ -90,11 +90,11 @@ function renderHero(now, aufgaben) {
   const week = weekOf(now), wx = weatherNow(); loadWeather();
   $('#view-title').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const neben = [week && `${week}-Woche`, wx && `${wx.temp}°, ${wx.text}${wx.rain >= 60 ? ', Regenjacke mitnehmen' : ''}`].filter(Boolean).join(' · ');
-  const bild = tagBild(now, aufgaben.filter((x) => !x.fertig).length), plan = bild.s.art !== 'leer', land = typeof lsAn === 'function' && lsAn() && plan;
-  const k = land ? el('div', {}, lsKopf(bild, aufgaben), kopfText(bild, ringWerte(bild, aufgaben), neben, 'hk ls-rest')) : plan ? tbHeute(bild, neben) : el('div', { class: 'hs' }, neben && el('p', { class: 'hs-neben' }, neben), kopfSatz(bild));
+  const bild = tagBild(now, aufgaben.filter((x) => !x.fertig).length), plan = bild.s.art !== 'leer';
+  const k = plan ? tbHeute(bild, neben) : el('div', { class: 'hs' }, neben && el('p', { class: 'hs-neben' }, neben), kopfSatz(bild));
   if (kopfNeu && !document.body.classList.contains('logged-out')) { k.classList.add('los'); kopfNeu = false; }
   $('#today-hero').replaceChildren(k);
-  if (document.documentElement.classList.contains('nacht') !== land) applyTheme(); else tagLeiste();
+  tagLeiste();
 }
 // Die Browserleiste nimmt auf „Heute“ die Farbe des Kopfs an, sonst die der Seite darunter
 function tagLeiste() {

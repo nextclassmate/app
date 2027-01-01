@@ -18,13 +18,12 @@ function musikAuf(teil, instrument = null) {
 function renderWerkzeuge() {
   const los = (k) => { if (toNeu) k.classList.add('los'); return k; }; // beim ersten Zeigen bewegen sich die Bilder
   $('#werkzeuge-main').replaceChildren(
-    el('div', { class: 'to-gross sechs' },
+    el('div', { class: 'to-gross' },
       toKachel('rechner', 'Rechner', 'Mit Rechenweg und Graphen', toRechner(), () => rechnerAuf()),
       toKachel('schrift', 'Meine Schrift', 'Text in deiner Handschrift', toSchrift(), () => showView('font')),
       toKachel('fokus', 'Fokus-Timer', 'Lernen ohne Ablenkung', toFokus(fokusW.min), () => showView('fokus')),
-      toKachel('spiele', 'Spiele', 'Kurze Pause zwischendurch', toSpiele(), () => showView('spiele')),
-      los(biKachel('musik', 'Musik', 'Instrumente, Metronom, Gehör und Noten', () => showView('musik'))),
-      los(biKachel('referat', 'Referat', 'Schritte, Karten und Stoppuhr', () => refStart()))));
+      los(biKachel('referat', 'Referat', 'Schritte, Karten und Stoppuhr', () => refStart()))),
+    el('h2', { class: 'ui-label' }, 'Musik und Pause'), el('div', { class: 'ui-group' }, lnZeile('music', 'Musik', 'Instrumente, Metronom und Noten', () => showView('musik')), lnZeile('gamepad-2', 'Spiele', 'Für eine kurze Pause', () => showView('spiele'))));
   toNeu = false;
 }
 // Alles zur Musik auf einer Seite: oben die großen Werkzeuge, darunter die Instrumente
@@ -41,3 +40,8 @@ function renderMusik() {
     el('div', { class: 'to-musik' }, instr('klavier', 'Klavier', () => musikAuf('spielen')), Object.entries(MI3_DEFS).map(([k, d]) => instr(k, d.name, () => musikAuf('instrumente', k))),
       instr('drums', 'Schlagzeug', () => { musikAuf('spielen'); setTimeout(() => $('#music-main .mus-drums')?.scrollIntoView(), 60); })));
 }
+
+/* ---------- Reste früherer Fassungen ---------- */
+// „Berge auf Heute“ und Premium gibt es nicht mehr: Schalter, Code, Wunsch nach Bescheid und Scan-Zähler löschen
+localStorage.removeItem('schulplaner.scanfrei');
+if (['heuteBild', 'premiumCode', 'premiumBescheid'].some((k) => k in state.settings)) { delete state.settings.heuteBild; delete state.settings.premiumCode; delete state.settings.premiumBescheid; save(); }

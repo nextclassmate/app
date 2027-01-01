@@ -1,4 +1,4 @@
-/* NextClassmate – „Morgen Test?“: Themen wählen, kurz lesen, üben und am Ende wissen, was sitzt und was nicht.
+/* NextClassmate – Kurz lernen, Teil vom Lernplan: Themen wählen, kurz lesen, üben und am Ende wissen, was sitzt und was nicht.
    Hier stehen die Themenwahl und der Durchgang durch ein einzelnes Thema. Den Plan für den ganzen Abend macht abend.js daraus.
    Nimmt den Lernzettel, seine Karten und Aufgaben. Lädt nach wissen.js, themen.js und dran.js. */
 'use strict';
@@ -24,17 +24,14 @@ function schnellAuf(id, { teil = 'lesen', n = 0, sek = 0 } = {}) {
   snTipp = Date.now(); showView('schnell');
 }
 function schnellWeiter() { const o = snOffen(); if (o) schnellAuf(o.id, o); else schnellWahl(); }
-// Pfeil oben links: von der Themenwahl zurück zu „Heute“, sonst erst zur Auswahl
-function schnellZurueck() { if (abZurueck()) return; if (sn.teil === 'wahl') showView('today'); else schnellWahl(); }
+// Pfeil oben links: von der Themenwahl zurück zum Lernplan, sonst erst zur Auswahl
+function schnellZurueck() { if (abZurueck()) return; if (sn.teil === 'wahl') showView('lernplan'); else schnellWahl(); }
 
-/* ---------- Einstieg auf „Heute“ ---------- */
+/* ---------- Weitermachen auf „Heute“: nur wenn etwas angefangen ist ---------- */
 function schnellKarte() {
-  const o = snOffen(), thema = o && wFind(o.id), test = drTests().find((e) => daysBetween(todayIso(), e.date) <= 3), th = test && drThemen(test).filter(snPasst);
+  const o = snOffen(), thema = o && wFind(o.id), plan = abKarte();
   const karte = (t, s, auf) => el('button', { type: 'button', class: 'sn-karte', onclick: auf }, el('span', {}, el('b', {}, t), el('small', {}, s)), uiIcon('arrow-right'));
-  const plan = typeof abKarte === 'function' && abKarte(); if (plan) return karte(...plan);
-  if (thema) return karte('Weiterlernen', thema.t, schnellWeiter);
-  if (test) return karte(`${test.subject}: ${EVENT_TYPES[test.type] || 'Test'} ${drWann(test.date).replace(/ /g, '\u00a0')}?`, th.length ? 'Dein Lernplan für heute ist fertig.' : 'Sag, was drankommt, und du bekommst deinen Lernplan.', () => abAusTest(test));
-  return karte('Morgen Test?', 'Sag, was drankommt, und du bekommst deinen Lernplan.', () => schnellWahl());
+  return plan ? karte(...plan) : thema ? karte('Weiterlernen', thema.t, schnellWeiter) : null;
 }
 
 /* ---------- 1. Thema finden ---------- */
@@ -199,7 +196,7 @@ function snErgebnis() {
 function schnellZeigen() { if (sn.neu || sn.teil === 'fertig' || $('#schnell-main').dataset.teil !== sn.teil) renderSchnell(); }
 async function renderSchnell(hoch = false) {
   const box = $('#schnell-main');
-  $('#top-back').hidden = false; $('#view-title').textContent = 'Morgen Test?';
+  $('#top-back').hidden = false; $('#view-title').textContent = sn.ab || AB_TEILE.includes(sn.teil) ? 'Plan für den Abend' : sn.teil === 'wahl' ? 'Themen wählen' : 'Kurz lernen';
   if (!wk.index || (sn.id && !sn.a) || abFehlt()) {
     const id = sn.id; box.replaceChildren(wSkeleton());
     try {

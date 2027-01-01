@@ -5,10 +5,8 @@ const TP_KEY = 'schulplaner.tipp', TP_PAUSE = 3; // { d: Tag des letzten Tipps, 
 const TP_LISTE = [
   { id: 'probieren', bild: 'probieren', t: 'Heute kannst du mal was ausprobieren', s: () => { const x = tpUebung(); return x && `${x.n} in ${wName(x.f)}`; }, go: () => tpUebung().go() },
   { id: 'quiz', bild: 'quiz', t: 'Lust auf ein kurzes Quiz?', s: () => 'Such dir ein Fach aus und leg los', go: () => probierenAuf(null, 'quiz') },
-  { id: 'rekorde', bild: 'rekorde', t: 'Schau dir mal deine Lern-Rekorde an', s: () => 'Deine Lerntage und deine längste Serie', go: () => showView('rekorde') },
-  { id: 'karten', bild: 'karten', t: 'Frag dich mal mit Karteikarten ab', s: () => 'Eigene Karten oder fertige Vokabeln', go: () => ltKarten() },
+  { id: 'karten', bild: 'karten', t: 'Frag dich mal mit Karteikarten ab', s: () => 'Eigene Karten oder fertige Vokabeln', go: () => { openDeckId = null; showView('cards'); } },
   { id: 'spick', bild: 'spick', t: 'Willst du heute mal einen Spickzettel schreiben?', s: () => 'Das Wichtigste auf einer Seite', go: () => { sz.id = null; showView('spick'); } },
-  { id: 'lerntyp', bild: 'lerntyp', t: 'Weißt du, wie du am besten lernst?', s: () => !ltLaden() && 'Mach den Lerntyp-Test', go: () => showView('lerntyp') },
 ];
 const tpUebung = () => enTipps(2)[1]; // jeden Tag eine andere, die eigenen Fächer zuerst
 const tpGeht = (x) => !!x.s();
